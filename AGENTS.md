@@ -7,7 +7,7 @@
 - `PLAN.md` is the source of truth. When this file and the plan disagree, ask.
 
 ## Repo map
-- `src/tools/` — deterministic tools, one file each (PLAN.md section 8). No model calls here.
+- `src/tools/` — deterministic tools, one file each (listed per phase in PLAN.md). No model calls here.
 - `src/agents/` — Tirion-backed roles (Reproducer, Sceptic, Fixer, Reporter): prompt builders and result parsers only.
 - `src/workflow/` — the Omega workflow: steps, checkpoints, retries, budget.
 - `src/report/` — builds the morning report from the ledger.
@@ -46,12 +46,18 @@
 - **Never commit secrets or edit `.env`.** Every new variable goes in `.env.example` with no value.
 - **Keep the wiki: the project's second brain.** Tirion's memory is per machine and chats are forgotten; `wiki/` is what every future session can read.
   - Start every session by reading `wiki/index.md` and the current phase's page.
-  - One page per phase: `wiki/phase-<n>-<name>.md` (for example `phase-1-proof-tools.md`). `wiki/index.md` lists the pages, one line each.
+  - One page per phase: `wiki/phase-<n>-<name>.md` (for example `phase-1-proof-tools.md`). Its first line is `Started: YYYY-MM-DDTHH:MMZ`, written when the phase starts. `wiki/index.md` lists the pages, one line each.
   - Record each decision when you make it, as an entry of five lines or fewer: date, **decision**, why, what was rejected, and the files involved.
   - Record dead ends ("tried X, failed because Y") and surprises too, so no session repeats them.
   - Stay concise: a page over about 80 lines gets its old entries summarised. Never restate PLAN.md; link to its section instead.
   - Decisions about how to build go in the wiki. What the night agents decide about issues goes in the ledger, never in the wiki.
-- **No new dependency without a reason** in the commit message. Prefer Node's standard library (`node:test`, `node:child_process`, `fetch`).
+- **Tests are black-box, written by an independent subagent.** The session that writes the code never writes its tests.
+  1. Write the contract first, as the JSDoc on the exported function: its inputs, output shape, every outcome value and error, and two or three examples. Take them from the tool's row in PLAN.md.
+  2. Delegate the tests to a fresh subagent. Give it only the contract and the export's path: not the implementation, not your reasoning, not the code's internals. It writes `test/<area>/<name>.test.js` and its fixtures, and must not open the implementation.
+  3. Make the code pass those tests. Never edit or delete the subagent's tests to make them pass.
+  4. If a test contradicts the contract, or coverage is under 80%, send a new subagent the contract and the reason (for example "cover the timeout outcome"). It changes the tests, not you.
+  5. Say "tests by subagent" in your reply, and record any test dispute in the wiki.
+- **No new dependency without a reason**, given in your reply and the wiki. Prefer Node's standard library (`node:test`, `node:child_process`, `fetch`).
 
 ## Conventions (only non-obvious ones)
 - Tool results are plain JSON objects, because Omega checkpoints them. No class instances, `Date` objects or functions.
@@ -66,9 +72,19 @@
 - `npm run verify` passes, and coverage on new code is at least 80%.
 - Tests were added or updated for every behaviour you changed.
 - After CI runs, the SonarQube MCP shows no new issues and no unreviewed hotspots on the branch.
-- The matching PLAN.md checklist item is ticked.
+- The tests came from an independent subagent (see the black-box rule).
 - The wiki records this session's decisions and dead ends on the current phase's page.
-- Your reply lists the files changed, the commands run with their results, and this session's ID, so it can be exported to `docs/tirion-sessions/`.
+- Your reply lists the files changed and the commands run, with their results.
+
+## When the user says "wrap this phase"
+Do all of these steps, in order, without asking:
+1. Run `npm run verify`. If it fails, stop and report; don't wrap.
+2. Update the phase's wiki page and `wiki/index.md`. In PLAN.md's phase table, set the phase's status to **Done**.
+3. Reply with what was done and anything that failed.
+
+The user exports the Tirion sessions to `docs/tirion-sessions/` themselves. Don't run `tirion sessions` commands.
+
+Never run `git add`, `git commit` or `git push` in this repo, in this procedure or at any other time: the user does all git work here. (The night agents' own code that commits to fork worktrees and opens PRs is a separate thing and stays as designed.)
 
 ## Gotchas
 - **Timezone on Windows:** `TZ=... node` from Git Bash doesn't reach node.exe. Set `process.env.TZ` inside the child process before anything creates a `Date`, and print the offset in its output as proof.
@@ -79,13 +95,13 @@
 - **Shell:** use PowerShell 7 for Tirion's shell. Git Bash isn't sandboxed.
 - **`maxSupersteps`:** its default of 64 counts across resumes. Raise it for a full night.
 - **SonarQube Free plan:**
-  - It only analyses pull requests into `main`.
+  - It only analyses the main branch and pull requests into it (in the fork that is `dev`).
   - Automatic analysis doesn't measure coverage, so the analysis runs in CI.
   - There are no webhooks, so poll the gate.
 - **GitHub API:** unauthenticated requests are limited to 60 an hour. Use the token, and cache issues in `fetch_issues`.
 
 ## Read more
-- The plan: `PLAN.md`. Workflow: section 7. Tools: section 8. SonarQube: section 9. Crash safety: section 10. Safety: section 11.
+- The plan: `PLAN.md`, one section per phase, with the tools and design details each phase needs.
 - Past decisions: `wiki/index.md`.
 - The answer key: `eval/answer-key.md`.
 - Omega cookbook recipes: 39 (crash-safe workflow), 41 (nightly scheduled agent), 52 (CLI workers), 12 (approval-gated tools).
