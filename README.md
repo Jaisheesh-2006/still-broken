@@ -4,12 +4,14 @@ Every open-source project has a pile of old bug reports nobody has time to reche
 
 It runs on Omega (`@future-agi/omega-core`) for orchestration and checkpoints, calls every model through Tirion, and gates every test and fix with SonarQube Cloud. It works only on our dayjs fork and never posts to the real project.
 
-Status: Phase 0 (project skeleton). See `PLAN.md` for the plan and `AGENTS.md` for the rules.
+Status: Phase 1 done (proof tools in `src/tools/`; `npm run record` and `npm run prove`). Phase 2, the Omega pipeline, is next. See `PLAN.md` for the plan and `AGENTS.md` for the rules.
 
 ## Commands
 
 - Install: `npm ci`
 - Verify: `npm run verify` (lint, then tests with coverage)
+- Record one issue by hand: `npm run record -- <issue> <testFile> [--tz <zone>]`
+- Re-check a recorded verdict (no model, no keys; installs dayjs from npm): `npm run prove -- <issue>`
 
 ## Tools used
 

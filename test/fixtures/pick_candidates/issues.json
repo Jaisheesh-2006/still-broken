@@ -1,0 +1,74 @@
+[
+  {
+    "number": 1001,
+    "title": "Invalid date is formatted as a real date",
+    "body": "Using dayjs 1.8.28\n```js\ndayjs('2020-02-30').format()\n```\nI expected Invalid Date",
+    "createdAt": "2020-07-01T00:00:00Z",
+    "labels": ["bug"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1001"
+  },
+  {
+    "number": 1002,
+    "title": "Add a quarter helper",
+    "body": "```js\ndayjs().quarter()\n```\nIt would be nice to have this, it should be built in.",
+    "createdAt": "2020-07-02T00:00:00Z",
+    "labels": ["enhancement"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1002"
+  },
+  {
+    "number": 1003,
+    "title": "Formatting feels off",
+    "body": "Formatting dates in 1.8.28 expected a different result for some inputs.",
+    "createdAt": "2020-07-03T00:00:00Z",
+    "labels": [],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1003"
+  },
+  {
+    "number": 1004,
+    "title": "Quarter format odd",
+    "body": "```js\ndayjs().format('Q')\n```\nSomething odd here.",
+    "createdAt": "2020-07-04T00:00:00Z",
+    "labels": ["bug"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1004"
+  },
+  {
+    "number": 1005,
+    "title": "Strict parse accepts bad input",
+    "body": "dayjs 1.8.27\n```js\ndayjs('31/02/2020', 'DD/MM/YYYY', true).isValid()\n```\nExpected false",
+    "createdAt": "2020-07-05T00:00:00Z",
+    "labels": ["bug"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1005"
+  },
+  {
+    "number": 1006,
+    "title": "diff returns a wrong value across months",
+    "body": "```js\ndayjs('2021-01-31').diff('2021-03-31', 'month')\n```\nThis is wrong, it should be -2.",
+    "createdAt": "2021-03-01T00:00:00Z",
+    "labels": ["bug"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1006"
+  },
+  {
+    "number": 1007,
+    "title": "Old report without a version",
+    "body": "```js\ndayjs().add(1, 'month').format()\n```\nThe output is wrong, it should end the month.",
+    "createdAt": "2010-01-01T00:00:00Z",
+    "labels": ["bug"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1007"
+  },
+  {
+    "number": 1008,
+    "title": "startOf week ignores locale",
+    "body": "Seen on v1.10.0\n```js\ndayjs().locale('de').startOf('week').format()\n```\nExpected Monday.",
+    "createdAt": "2021-02-15T00:00:00Z",
+    "labels": ["bug"],
+    "state": "open",
+    "url": "https://github.com/iamkun/dayjs/issues/1008"
+  }
+]

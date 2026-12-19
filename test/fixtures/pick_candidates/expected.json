@@ -1,0 +1,29 @@
+{
+  "candidates": [
+    {
+      "number": 1001,
+      "title": "Invalid date is formatted as a real date",
+      "reportedVersion": "1.8.28",
+      "versionSource": "issue_text"
+    },
+    {
+      "number": 1006,
+      "title": "diff returns a wrong value across months",
+      "reportedVersion": "1.10.4",
+      "versionSource": "release_at_creation"
+    },
+    {
+      "number": 1008,
+      "title": "startOf week ignores locale",
+      "reportedVersion": "1.10.0",
+      "versionSource": "issue_text"
+    }
+  ],
+  "dropped": [
+    { "number": 1002, "reason": "feature_request" },
+    { "number": 1003, "reason": "no_code_sample" },
+    { "number": 1004, "reason": "no_expected_result" },
+    { "number": 1005, "reason": "linked_fix_pr" },
+    { "number": 1007, "reason": "no_known_version" }
+  ]
+}

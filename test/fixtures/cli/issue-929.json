@@ -1,0 +1,9 @@
+{
+  "number": 929,
+  "title": "customParseFormat strict mode bug",
+  "body": "Using dayjs 1.8.28, dayjs('2020-02-30', 'YYYY-MM-DD', true).isValid() returns true but should be false.",
+  "createdAt": "2020-07-01T10:00:00Z",
+  "labels": ["bug"],
+  "state": "open",
+  "url": "https://example.test/issues/929"
+}

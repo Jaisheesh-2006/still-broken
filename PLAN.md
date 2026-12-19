@@ -4,12 +4,12 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 
 **Every phase ends the same way:** Tirion builds on the phase branch (`phase-<n>-<name>`, see AGENTS.md). You tell it "wrap this phase", and it verifies, updates the wiki and gives you a PR description. Then you export the phase's sessions to `docs/tirion-sessions/`, commit and push the branch, open a PR into `main`, and merge only after CI and the SonarQube gate pass on it.
 
-**How each phase runs:** Tirion builds the phase; tests always come from an independent Tirion subagent (black-box; see AGENTS.md). Claude Code reviews, and Tirion fixes what the review finds.
+**How each phase runs:** Tirion builds the phase; tests always come from an independent Tirion subagent (black-box; see AGENTS.md). Claude Code reviews when you ask, and Tirion fixes what the review finds. While building, use Tirion's `/review`, symbol navigation, the `sonarqube` skill and, for parts in separate files, Orchestrate mode, so the session exports show them.
 
 | Phase | Day | Goal | Status |
 |---|---|---|---|
 | 0. Start | Fri 18 – Sat 19 | Skeleton, CI and SonarQube for `still-broken` | **Done** |
-| 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | 1a **Done**; 1b **Next** |
+| 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | **Done** (1a and 1b) |
 | 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | |
 | 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | |
 | 4. Harden | Tue 22 | Fix what the night exposed; backup 6-hour night | |
@@ -59,7 +59,7 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 - `test-tz` calls Windows' `date` command, which waits for input. Run `npx cross-env TZ=<zone> jest` instead.
 - The plugin tests already fail in America/Whitehorse before any change of ours; CI never runs them in that zone.
 
-### 1b. Proof tools (`src/tools/`, each with unit tests)
+### 1b. Proof tools (`src/tools/`, each with unit tests) (done)
 
 **The blind holdout (done 19 Dec, by Claude Code):**
 - `eval/dev.json`: 15 issues to build and tune with (6 still broken, 4 already fixed, 2 duplicate, 3 could not reproduce).
@@ -73,16 +73,21 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 | `pick_candidates` | Keeps bug reports with a code sample and an expected result; drops feature requests and issues with a linked fix PR |
 | `install_version` | Installs one dayjs version into its own cached folder |
 | `run_repro` | Runs one test on one version, with the timezone set inside node, and returns `passed`, `failed_assertion` or `crashed` |
-| `check_test` | Rejects a test with no assertions, a skipped test, or expected values not taken from the issue |
+| `check_test` | Rejects a test whose expected values are not taken from the issue. Missing assertions and skipped tests are left to SonarQube (Phase 3) |
 | `ledger` | One record per issue, keyed by issue number: verdict, proof files, versions, commit, gate result, cost |
 | `log` | One readable, timestamped line per step in `runs/` |
 | `npm run prove -- <issue>` | For judges: re-runs an issue's saved test on the reported version and on today's, and prints the verdict in under a minute. No model, no keys; the only network use is installing those dayjs versions from npm. Reuses `install_version` and `run_repro` |
 
 **Verdict rules (code decides):**
-- **Still broken:** the test fails on an assertion on today's code. A crash, import error or syntax error doesn't count.
+- **Still broken:** the test fails on an assertion on today's code, and does not pass on the reported version. A crash, import error or syntax error doesn't count.
 - **Already fixed:** the test fails on an assertion on the reported version, passes today, and a fixing version is found.
 - **Duplicate:** the same fixing commit, or the same failing line.
 - **Could not reproduce:** two attempts failed, or the Sceptic vetoed both.
+
+**Checked early on the fork (done 19 Dec):**
+- The scan now runs when `npm test` fails (`if: ${{ !cancelled() && inputs.sonar }}` in `lint-test.yml`, fork PR #2, merged).
+- Fork PR #3, a test with a failing assertion: CI red, gate computed and passed. A still-broken test gets a gate result.
+- Fork PR #4, a test with no assertion: SonarQube raised S2699 (Blocker), **but the gate passed**. The maintainability rating is a ratio of problems to source lines, and test files have no source lines here. So the gate alone doesn't reject a weak test; `sonar_gate` also counts new issues (Phase 3).
 
 **Done when:**
 - One `eval/dev.json` issue, taken through the tools by hand, gets the verdict recorded for it.
@@ -114,7 +119,10 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 - **`run_tirion`:** calls `tirion.exe` headless with:
   - `--prompt`, `--cd <worktree>`, `--access workspace`, `--prompt-permission-mode fail-on-ask`, `--timeout`, `--format result-json`
   - a fixed `--session-id` per issue, with `--resume-existing`
-  - a cost cap (`TIRION_SESSION_COST_CAP_USD`)
+  - a cost cap (`TIRION_SESSION_COST_CAP_USD`) and `--max-model-requests`
+  - `--no-memory-auto-save`, so one issue's answer can't leak into another or skew the accuracy score
+  - `--no-subagents`, and `--deny-tool` for what the role must not use
+  - `--output-schema` for the Sceptic's veto and every other structured answer. It fails before the turn on unsupported routes, so try it on `claude-plan` first
 
   It reads the JSON result. It runs through Omega's `CommandSubagentRunner` (cookbook recipe 52) with `inheritEnv: false`, plus the variables Tirion needs.
 - **`find_fix_version`:** binary search over published npm versions.
@@ -145,15 +153,24 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 
 ## Phase 3 — SonarQube, fixes and report (Mon 21)
 
+### Flow with the gate
+SonarQube judges each test before the test may prove anything:
+```
+Reproducer ─► check_test ─► open_pr ─► sonar_gate ─► Examiner ─► Sceptic ─► verdict ─► Clerk
+     ▲                                     │ gate failed or new issues
+     └──── retry with SonarQube's findings ┘
+```
+
 ### Build
 
 | Tool | What it does |
 |---|---|
-| `open_pr` | One fixed branch name per issue; checks whether the PR exists before creating it. PRs go into the fork's `dev` |
-| `sonar_gate` | Reads the gate for a PR's exact head commit from `GET https://sonarcloud.io/api/qualitygates/project_status?projectKey=<key>&pullRequest=<n>`, polling because the Free plan has no webhooks. "Not computed" counts as failed |
+| `open_pr` | One fixed branch name per issue; checks whether the PR exists before creating it. Runs `tirion secrets scan` before pushing. PRs go into the fork's `dev` |
+| `sonar_gate` | Reads the gate for a PR's exact head commit from `GET https://sonarcloud.io/api/qualitygates/project_status?projectKey=<key>&pullRequest=<n>`, polling because the Free plan has no webhooks. Passes only when the gate is OK **and** the PR has zero new open issues (`GET https://sonarcloud.io/api/issues/search?componentKeys=<key>&pullRequest=<n>&issueStatuses=OPEN`), because the gate passed a test SonarQube flagged with S2699 (fork PR #4). "Not computed" counts as failed. Returns the issues' rules and lines, for the retry |
 | `sonar_issues_at` | SonarQube issues on given lines of a file |
 | `sonar_coverage` | Coverage before and after |
 | `guard_diff` | Rejects changes to other tests, test, SonarQube or CI config, and new suppressions, `any` or skips |
+| `hook_guard` | The `guard_diff` rules as a Tirion `PreToolUse` hook (`--hooks-config`): blocks the edit before it happens and logs the refusal |
 | `budget` | Stops the night cleanly at the cost or request limit, and logs why |
 | `report_data` | Calculates every number in the morning report from the ledger |
 | Accuracy scorer | Compares the night's verdicts with `eval/dev.json`, and with `eval/holdout.json` only after a finished night. Reports the two scores separately, with a confusion table |
@@ -163,15 +180,16 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 - **Reporter** (Tirion, read-only): words the report. Every number in it comes from `report_data`.
 
 ### How SonarQube is used
-1. **Every reproducing test goes through a PR and the gate.** A verdict counts only after its PR passes. For example, rule S2699 rejects tests with no assertions.
-2. **Every fix goes through the gate** before a human sees it.
+1. **SonarQube is the referee of AI-written proof.** Every reproducing test goes through a PR, and a verdict counts only if `sonar_gate` passes: the gate is OK and SonarQube found no new issue. For example, rule S2699 flags a test with no assertions.
+2. **Every fix goes through the same check** before a human sees it.
 3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count.
 4. **Coverage gain:** regression tests raise coverage, and the report shows it.
 5. **Agents can't cheat:** they only get read-only SonarQube tools. The tools for marking issues accepted and hotspots safe are blocked, and the code reads the gate itself.
-6. **SonarQube as referee of the AI:** at least one agent test rejected by the gate must appear in the night's log, for example rule S2699 on a test with no assertions, followed by the agent's retry. The report counts them ("SonarQube rejected N agent tests"). This is the strongest case for the "best use of both tools" prize.
+6. **Count the refusals honestly:** the report says "SonarQube rejected N agent tests" and "N edits blocked", even when N is zero. Never stage one: a staged demo disqualifies.
 
 ### What gets merged
-- **Regression tests:** auto-merge into fork `dev` after the gate passes.
+- **Regression tests (already fixed):** auto-merge into fork `dev` only after both CI and `sonar_gate` pass.
+- **Still-broken tests:** the PR stays open. Red CI shows the bug, and a passing `sonar_gate` shows the test is sound.
 - **Fixes:** stay open as PRs and wait for a human.
 
 ### Morning report: `reports/morning-<date>.md` and a one-page HTML version
@@ -232,7 +250,7 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 | 0:00–0:20 | The hook: dayjs's CI was red for six weeks; on day one, Tirion found the real bug and fixed it. Then the backlog problem |
 | 0:20–0:50 | Tirion building a tool; SonarQube flags an issue; Tirion fixes it |
 | 0:50–1:30 | One issue end to end: fails on the old version, passes today, "fixed in vX by commit Y"; `npm run prove` confirms it live |
-| 1:30–1:50 | SonarQube rejects an agent's weak test; the agent redoes it |
+| 1:30–1:50 | A real refusal from the night's log: the gate rejects an agent's test, or a hook blocks an edit |
 | 1:50–2:10 | A fix PR rejected by SonarQube, repaired by Tirion, then passing |
 | 2:10–2:35 | Pull the plug mid-run; the restart continues without repeats; `verify-log` shows the chain is valid |
 | 2:35–3:00 | The morning report on Pages: "close these N issues", holdout accuracy, the 6-hour log |
@@ -245,6 +263,8 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 - [ ] Holdout accuracy reported separately from dev accuracy, scored once after a finished night
 - [ ] `npm run prove` and `npm run verify-log` documented in the README for judges
 - [ ] Tirion session exports in `docs/tirion-sessions/`
+- [ ] `tirion secrets scan` is clean
+- [ ] Cost report from `tirion savings --export-html`, saved in `reports/`
 - [ ] The video, 3 minutes or less
 - [ ] The feedback form
 - [ ] Omega starred on GitHub
@@ -253,4 +273,4 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 
 **Ask in the WeMakeDevs Discord before Phase 3:**
 1. Must the fork's main branch also pass the gate, or only our repo's?
-2. May we use the built-in "Sonar way for agentic AI" gate?
+2. May we use the built-in "Sonar way for agentic AI" gate? It is stricter on issues, but its documented conditions have no hotspot review, so don't switch without a yes. It was also not in our organisation's gate list on 19 Dec.

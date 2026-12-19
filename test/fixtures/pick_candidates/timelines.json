@@ -1,0 +1,10 @@
+{
+  "1001": [],
+  "1005": [
+    { "number": 1100, "state": "open", "merged": false, "closesIssue": false },
+    { "number": 1101, "state": "open", "merged": false, "closesIssue": true }
+  ],
+  "1008": [
+    { "number": 1102, "state": "closed", "merged": true, "closesIssue": true }
+  ]
+}
