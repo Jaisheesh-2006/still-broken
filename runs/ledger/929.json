@@ -1,0 +1,58 @@
+{
+  "issue": 929,
+  "title": "customParseFormat strict mode bug",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "proofs/929.test.cjs",
+  "tz": "Europe/London",
+  "versions": {
+    "reported": "1.8.28",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "version": "1.8.28",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "#929 strict parse of \"2018-04-01 00:01:00 +0000\" keeps that instant",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '2018-04-01 00:01:00 +0000'\n"
+        }
+      ]
+    },
+    {
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "#929 strict parse of \"2018-04-01 00:01:00 +0000\" keeps that instant",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '2018-04-01 00:01:00 +0000'\n"
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "duplicateOf": null,
+  "gate": null,
+  "costUsd": 0,
+  "updatedAt": "2026-12-19T12:48:22.479Z"
+}

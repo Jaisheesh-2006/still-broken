@@ -1,0 +1,16 @@
+{
+  "url": "https://api.github.com/repos/iamkun/dayjs/issues/929",
+  "number": 929,
+  "title": "customParseFormat strict mode bug",
+  "user": { "login": "someone", "id": 1 },
+  "labels": [
+    { "id": 11, "name": "bug", "color": "d73a4a" },
+    { "id": 12, "name": "plugin", "color": "ededed" }
+  ],
+  "state": "open",
+  "comments": 2,
+  "created_at": "2020-06-11T08:30:00Z",
+  "updated_at": "2020-07-01T09:00:00Z",
+  "body": "dayjs 1.8.28\n```js\ndayjs('2018-04-01 00:01:00 +0000', 'YYYY-MM-DD HH:mm:ss ZZ', true)\n```\nexpected a valid date",
+  "html_url": "https://github.com/iamkun/dayjs/issues/929"
+}

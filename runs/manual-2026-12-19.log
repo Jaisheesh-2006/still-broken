@@ -1,0 +1,10 @@
+2026-12-19T12:47:29Z  #929  fetch_issue  cache  $0.0000
+2026-12-19T12:47:29Z  #929  npm_versions  latest 1.11.23  $0.0000
+2026-12-19T12:47:29Z  #929  pick_candidates  1.8.28 from issue_text  $0.0000
+2026-12-19T12:47:56Z  #929  install  1.8.28 installed  $0.0000
+2026-12-19T12:48:20Z  #929  install  1.11.23 installed  $0.0000
+2026-12-19T12:48:21Z  #929  run_repro  1.8.28 failed_assertion assertion_failed tz Europe/London offset 0  $0.0000
+2026-12-19T12:48:22Z  #929  run_repro  1.11.23 failed_assertion assertion_failed tz Europe/London offset 0  $0.0000
+2026-12-19T12:48:22Z  #929  check_test  ok  $0.0000
+2026-12-19T12:48:22Z  #929  verdict  still_broken fails_today  $0.0000
+2026-12-19T12:48:22Z  #929  ledger  written  $0.0000

@@ -12,8 +12,10 @@
     "lint": "eslint .",
     "test": "node --test \"test/**/*.test.js\"",
     "precoverage": "node -e \"require('node:fs').mkdirSync('coverage', { recursive: true })\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.js\"",
-    "verify": "npm run lint && npm run coverage"
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"test/**\" --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.js\"",
+    "verify": "npm run lint && npm run coverage",
+    "record": "node --env-file-if-exists=.env src/cli/record.js",
+    "prove": "node src/cli/prove.js"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0"

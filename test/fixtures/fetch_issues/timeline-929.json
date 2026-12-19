@@ -1,0 +1,74 @@
+[
+  { "event": "labeled", "label": { "name": "bug", "color": "d73a4a" } },
+  { "event": "commented", "body": "Fixes #929 (a comment, not a reference)" },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 930,
+        "state": "open",
+        "title": "Fix strict parsing",
+        "body": "Fixes #929",
+        "html_url": "https://github.com/iamkun/dayjs/pull/930",
+        "pull_request": { "url": "https://api.github.com/repos/iamkun/dayjs/pulls/930", "merged_at": null }
+      }
+    }
+  },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 931,
+        "state": "open",
+        "title": "Related report",
+        "body": "Fixes #929",
+        "html_url": "https://github.com/iamkun/dayjs/issues/931"
+      }
+    }
+  },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 932,
+        "state": "closed",
+        "title": "Refactor parse",
+        "body": "Related to #929",
+        "html_url": "https://github.com/iamkun/dayjs/pull/932",
+        "pull_request": { "url": "https://api.github.com/repos/iamkun/dayjs/pulls/932", "merged_at": "2020-07-01T10:00:00Z" }
+      }
+    }
+  },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 933,
+        "state": "closed",
+        "title": "Resolves #929: parse",
+        "body": null,
+        "html_url": "https://github.com/iamkun/dayjs/pull/933",
+        "pull_request": { "url": "https://api.github.com/repos/iamkun/dayjs/pulls/933", "merged_at": "2020-07-02T11:30:00Z" }
+      }
+    }
+  },
+  { "event": "referenced", "commit_id": "abc123", "commit_url": "https://api.github.com/repos/iamkun/dayjs/commits/abc123" },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 930,
+        "state": "open",
+        "title": "Fix strict parsing",
+        "body": "Also see #929",
+        "html_url": "https://github.com/iamkun/dayjs/pull/930",
+        "pull_request": { "url": "https://api.github.com/repos/iamkun/dayjs/pulls/930", "merged_at": null }
+      }
+    }
+  }
+]

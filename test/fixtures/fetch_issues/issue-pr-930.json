@@ -1,0 +1,15 @@
+{
+  "url": "https://api.github.com/repos/iamkun/dayjs/issues/930",
+  "number": 930,
+  "title": "Fix strict parsing",
+  "user": { "login": "contributor", "id": 2 },
+  "labels": [],
+  "state": "open",
+  "created_at": "2020-06-12T10:00:00Z",
+  "body": "Fixes #929",
+  "pull_request": {
+    "url": "https://api.github.com/repos/iamkun/dayjs/pulls/930",
+    "merged_at": null
+  },
+  "html_url": "https://github.com/iamkun/dayjs/pull/930"
+}
