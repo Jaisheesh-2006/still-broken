@@ -1,6 +1,6 @@
 # Phase 0: Start
 
-Scope: the Tirion row of Phase 0 in [PLAN.md section 15](../PLAN.md#build-phases-what-to-hand-tirion). No agents, tools or workflow yet.
+Scope: [PLAN.md Phase 0](../PLAN.md#phase-0--start-done). No agents, tools or workflow yet.
 
 ## Decisions
 
