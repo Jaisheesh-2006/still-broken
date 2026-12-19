@@ -40,6 +40,7 @@ Scope: [PLAN.md Phase 1](../PLAN.md#phase-1--fork-and-proof-tools-sat-19), in tw
 
 - The fork's CI skipped the SonarQube scan when `npm test` failed, so a still-broken test got no gate result (fixed, see Decisions). Jest there is 22, so `test.failing` isn't available.
 - Surprise: the Sonar way gate passes a test file with a Blocker issue (S2699). Read the PR's issues, not only the gate.
+- 2026-12-19. Same thing on this repo's PR #1: the gate was OK, but SonarQube judged the deliberately broken `run_repro` fixtures under `test/` as real tests (S2187 on `no_tests`/`top_level_throw`, S2699 on `mixed_error`). **Fix:** those three are now generated in the test's temp folder via `goSource()`, which reuses `go()`. Rejected: exclusions, NOSONAR, a dummy assert. Done by a new test subagent (#10). Files: `test/tools/run_repro.test.js`.
 
 - Windows trap: dayjs's `lint` script and its pre-commit hook fail under cmd.exe (`'.' is not recognized`). Commit with `npm_config_script_shell` set to Git Bash's `bash.exe`.
 - GitHub's new-PR page on the fork defaults the base to `iamkun/dayjs`. Always set the base to `Jaisheesh-2006/dayjs-nightshift:dev` before creating the PR.

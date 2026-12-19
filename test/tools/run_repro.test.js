@@ -84,7 +84,47 @@ async function go(env, file, extra = {}) {
   return result;
 }
 
+/** Writes a deliberately broken test into the scratch area (not stored, so SonarQube never sees it), then runs it via go(). */
+async function goSource(env, name, source, extra = {}) {
+  const file = path.join(env.root, name);
+  await writeFile(file, source);
+  return go(env, name, { ...extra, testFile: file });
+}
+
 const NO_TESTS = { passed: 0, failed: 0, skipped: 0 };
+
+// The three sources below are generated, not stored, because SonarQube would judge them as real tests.
+const NO_TESTS_SOURCE = `require('dayjs');
+
+function helper() {
+  return 1;
+}
+
+helper();
+`;
+
+const TOP_LEVEL_THROW_SOURCE = `require('dayjs');
+
+throw new Error('load boom');
+`;
+
+const MIXED_ERROR_SOURCE = `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+require('dayjs');
+
+test('assertion one', () => {
+  assert.equal(1, 2);
+});
+
+test('type problem', () => {
+  throw new TypeError('second failure is not an assertion');
+});
+
+test('fine', () => {
+  assert.ok(true);
+});
+`;
 
 // ---------------------------------------------------------------- outcomes
 
@@ -145,7 +185,7 @@ test('counts passed, failed, skipped and todo tests; only failing tests are list
 
 test('crashed no_tests: the file defines no tests', async (t) => {
   const env = await setup(t);
-  const result = await go(env, 'no_tests.test.cjs');
+  const result = await goSource(env, 'no_tests.test.cjs', NO_TESTS_SOURCE);
   assert.equal(result.outcome, 'crashed');
   assert.equal(result.reason, 'no_tests');
   assert.deepEqual(result.tests, NO_TESTS);
@@ -195,7 +235,7 @@ test('crashed error: a failing hook', async (t) => {
 
 test('crashed error wins when an assertion also failed in another test', async (t) => {
   const env = await setup(t);
-  const result = await go(env, 'mixed_error.test.cjs');
+  const result = await goSource(env, 'mixed_error.test.cjs', MIXED_ERROR_SOURCE);
   assert.equal(result.outcome, 'crashed');
   assert.equal(result.reason, 'error');
   assert.deepEqual(result.tests, { passed: 1, failed: 2, skipped: 0 });
@@ -255,7 +295,7 @@ test('crashed load_error: the test requires a module that does not exist', async
 
 test('crashed load_error: the test throws at the top level', async (t) => {
   const env = await setup(t);
-  const result = await go(env, 'top_level_throw.test.cjs');
+  const result = await goSource(env, 'top_level_throw.test.cjs', TOP_LEVEL_THROW_SOURCE);
   assert.equal(result.outcome, 'crashed');
   assert.equal(result.reason, 'load_error');
   assert.equal(result.version, '1.2.3');
@@ -293,7 +333,7 @@ test('crashed wrong_version: dayjs resolves to another version than expected', a
 
 test('wrong_version is checked before a load error', async (t) => {
   const env = await setup(t);
-  const result = await go(env, 'top_level_throw.test.cjs', { expectedVersion: '9.9.9' });
+  const result = await goSource(env, 'top_level_throw.test.cjs', TOP_LEVEL_THROW_SOURCE, { expectedVersion: '9.9.9' });
   assert.equal(result.outcome, 'crashed');
   assert.equal(result.reason, 'wrong_version');
   assert.equal(result.version, '1.2.3');
