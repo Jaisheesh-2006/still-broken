@@ -2,14 +2,14 @@
 
 What the project is, the rules and the gotchas are in `AGENTS.md`. This file only splits the work into phases. Each phase lists what to build, the design details it needs, and what counts as done.
 
-**Every phase ends the same way:** tell Tirion "wrap this phase". AGENTS.md says what it then does: verify and update the wiki. Then you export the phase's sessions to `docs/tirion-sessions/`, add, commit and push, and check that the SonarQube gate is green.
+**Every phase ends the same way:** Tirion builds on the phase branch (`phase-<n>-<name>`, see AGENTS.md). You tell it "wrap this phase", and it verifies, updates the wiki and gives you a PR description. Then you export the phase's sessions to `docs/tirion-sessions/`, commit and push the branch, open a PR into `main`, and merge only after CI and the SonarQube gate pass on it.
 
 **How each phase runs:** Tirion builds the phase; tests always come from an independent Tirion subagent (black-box; see AGENTS.md). Claude Code reviews, and Tirion fixes what the review finds.
 
 | Phase | Day | Goal | Status |
 |---|---|---|---|
 | 0. Start | Fri 18 – Sat 19 | Skeleton, CI and SonarQube for `still-broken` | **Done** |
-| 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | **In progress** (1a, the fork) |
+| 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | 1a **Done**; 1b **Next** |
 | 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | |
 | 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | |
 | 4. Harden | Tue 22 | Fix what the night exposed; backup 6-hour night | |
@@ -36,42 +36,36 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 
 ## Phase 1 — Fork and proof tools (Sat 19)
 
-### 1a. The fork: `Jaisheesh-2006/dayjs-nightshift` (doing now)
+### 1a. The fork: `Jaisheesh-2006/dayjs-nightshift` (done)
 SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users\Balagowni Jaisheesh\Desktop\Projects\dayjs-nightshift`.
 
-**You:**
-- [x] Enable Actions in the fork.
-- [x] Disable the Release workflow (state: `disabled_manually`).
-- [x] Import the fork into SonarQube Cloud. Its main branch is `dev`.
-- [ ] Add the `SONAR_TOKEN` secret to the fork. Not checked: GitHub doesn't show secrets.
-- [ ] Turn off Automatic analysis for `dayjs-nightshift`. Not checked: an analysis ran at import (19 Dec, 07:36 UTC).
-- [x] Clone the fork with `core.autocrlf=false`.
-- [ ] Run `npm ci`, then create the branch `ci/sonarqube`.
+- [x] Enable Actions; disable the Release workflow; import into SonarQube, with `dev` as the main branch.
+- [x] Add `SONAR_TOKEN`; turn off Automatic analysis. Both are proved by the CI scan succeeding on PR #1.
+- [x] Clone with `core.autocrlf=false`; run `npm ci`; create the branch `ci/sonarqube`.
+- [x] Tirion: added the SonarQube scan to `check.yml`/`lint-test.yml`, pinned Node 24 for `dev`, fixed the red test.
+- [x] Reviewed. PR #1 (`806221f`) passed CI and the SonarQube gate (100% coverage on new code) and was merged into `dev` on 19 Dec.
+- [x] Fork session exported (`docs/tirion-sessions/fork-sess_c733d9dd0f105367.html`); wiki updated.
 
-**Tirion** (session opened in the fork, using the fork prompt):
-- [ ] Add the SonarQube scan to the fork's CI (`check.yml` calls `lint-test.yml`), with coverage from jest's lcov.
-- [ ] Pin Node in CI instead of `lts/*`.
-- [ ] Get a green baseline: find why the DST test fails, and fix it honestly.
-
-**You, after Tirion:**
-- [ ] Review the work (paste Tirion's reply to Claude Code).
-- [ ] Commit, push, and open a PR from `ci/sonarqube` into `dev`.
-- [ ] Merge once it's green.
-- [ ] Export the fork session to `docs/tirion-sessions/fork-<id>.html`.
-- [ ] Add Tirion's 5-line summary to the wiki.
+**What the red test turned out to be:** a real dayjs bug, not the environment.
+- `d.tz()` guessed the offset from *today's* date, so ambiguous fall-back times flipped with the season.
+- It went red after the US clock change on 1 Nov 2026; upstream CI has been red since 6 Nov.
+- Fixed in `src/plugin/timezone/index.js` (guess from the offset a day earlier), with a regression test.
 
 **Design notes:**
-- The base branch is `dev`, the default branch, which SonarQube takes as its main branch. The fork's old `main` is not used. All agent PRs go into `dev`.
-- **Known red test:** in `test/plugin/timezone.test.js`, "DST edge cases vs moment › parses the fall-back overlap the same way as moment" expects `-04:00` and gets `-05:00`.
-  - Upstream CI has been red since 6 Nov.
-  - `src/` and `test/` are unchanged since the last green commit, `436bde0` (15 Sep). So the cause is outside the code: probably Node, ICU data or a dependency.
-  - Fix the cause. Never skip or delete the test.
+- All agent PRs go into the fork's `dev`. The old `main` isn't used.
+- **The PR base trap:** GitHub's new-PR page on the fork defaults the base to `iamkun/dayjs`. Always set it to `Jaisheesh-2006/dayjs-nightshift:dev`. `open_pr` must name the repo explicitly.
+- **The Windows lint trap:** dayjs's lint script and its pre-commit hook fail in cmd.exe (`'.' is not recognized`). Commit with `$env:npm_config_script_shell = "C:\Program Files\Git\bin\bash.exe"`. `npx eslint src/* test/* build/*` runs the same check.
 - Never push to `master`: `release.yml` runs semantic-release on it.
-- The `test-tz` script calls Windows' `date` command, which waits for input. Run `npx cross-env TZ=<zone> jest` instead.
-
-**Done when:** a PR into `dev` shows lint, tests and a SonarQube gate result, all green.
+- `test-tz` calls Windows' `date` command, which waits for input. Run `npx cross-env TZ=<zone> jest` instead.
+- The plugin tests already fail in America/Whitehorse before any change of ours; CI never runs them in that zone.
 
 ### 1b. Proof tools (`src/tools/`, each with unit tests)
+
+**The blind holdout (done 19 Dec, by Claude Code):**
+- `eval/dev.json`: 15 issues to build and tune with (6 still broken, 4 already fixed, 2 duplicate, 3 could not reproduce).
+- `eval/holdout.json`: 15 issues used for nothing but final scoring (5, 5, 2, 3).
+- Build sessions read only `dev.json` (see AGENTS.md). `key.json` and `answer-key.md` hold all 30 and are not read either.
+- Why: "13 of 15 on issues never used while building" answers the judges' question "did you tune to your test set?". In the README, say "never used for tuning", not "never seen": Phase 0 sessions saw `key.json`.
 
 | Tool | What it does |
 |---|---|
@@ -82,6 +76,7 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 | `check_test` | Rejects a test with no assertions, a skipped test, or expected values not taken from the issue |
 | `ledger` | One record per issue, keyed by issue number: verdict, proof files, versions, commit, gate result, cost |
 | `log` | One readable, timestamped line per step in `runs/` |
+| `npm run prove -- <issue>` | For judges: re-runs an issue's saved test on the reported version and on today's, and prints the verdict in under a minute. No model, no keys; the only network use is installing those dayjs versions from npm. Reuses `install_version` and `run_repro` |
 
 **Verdict rules (code decides):**
 - **Still broken:** the test fails on an assertion on today's code. A crash, import error or syntax error doesn't count.
@@ -89,7 +84,10 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 - **Duplicate:** the same fixing commit, or the same failing line.
 - **Could not reproduce:** two attempts failed, or the Sceptic vetoed both.
 
-**Done when:** one answer-key issue, taken through the tools by hand, gets the same verdict as `eval/key.json`.
+**Done when:**
+- One `eval/dev.json` issue, taken through the tools by hand, gets the verdict recorded for it.
+- `npm run prove -- <that issue>` prints the same verdict.
+- The `still-broken` gate is green with real coverage on `src/`.
 
 ---
 
@@ -126,6 +124,11 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
   - Raise `maxSupersteps` above 64.
   - On start, stop leftover Tirion processes and clean their worktrees.
   - Before a retry, reset the worktree (`git status`).
+- **Tamper-evident log:**
+  - Every step is written to `runs/` and also to Omega's audit ledger (`FileOmegaAuditLogStore` with a key, checked by `verifyChain()`). Check the exact API in omega-docs first.
+  - `npm run verify-log` prints whether the chain is valid, the run's length and any gaps.
+  - Why: it proves the 6-hour log wasn't edited, the rule judges check hardest, and it uses an Omega feature few teams will.
+- **MCP servers per role:** headless Tirion loads every user-level MCP server. `run_tirion` gives each role only what it needs (`--mcp-config`): the Reproducer and Sceptic none, the Fixer read-only SonarQube.
 
 ### Models
 - Every model call goes through Tirion on the Claude plan (profile `claude-plan`). Omega calls no model.
@@ -133,8 +136,9 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 - Night runs lean on Sonnet or Haiku. Backup: a second Tirion profile (ChatGPT free sign-in or Copilot).
 
 **Done when:**
-- 5 answer-key issues run unattended.
+- 5 `eval/dev.json` issues run unattended.
 - Killing and restarting the run repeats no finished step.
+- `npm run verify-log` reports a valid chain across the restart.
 - A 1–2 hour trial runs overnight.
 
 ---
@@ -152,7 +156,7 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 | `guard_diff` | Rejects changes to other tests, test, SonarQube or CI config, and new suppressions, `any` or skips |
 | `budget` | Stops the night cleanly at the cost or request limit, and logs why |
 | `report_data` | Calculates every number in the morning report from the ledger |
-| Accuracy scorer | Compares the night's verdicts with `eval/key.json` |
+| Accuracy scorer | Compares the night's verdicts with `eval/dev.json`, and with `eval/holdout.json` only after a finished night. Reports the two scores separately, with a confusion table |
 
 ### Agents added
 - **Fixer** (Tirion): only for small confirmed bugs. If the gate fails, it gets SonarQube's findings and tries again, at most twice.
@@ -164,16 +168,20 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count.
 4. **Coverage gain:** regression tests raise coverage, and the report shows it.
 5. **Agents can't cheat:** they only get read-only SonarQube tools. The tools for marking issues accepted and hotspots safe are blocked, and the code reads the gate itself.
+6. **SonarQube as referee of the AI:** at least one agent test rejected by the gate must appear in the night's log, for example rule S2699 on a test with no assertions, followed by the agent's retry. The report counts them ("SonarQube rejected N agent tests"). This is the strongest case for the "best use of both tools" prize.
 
 ### What gets merged
 - **Regression tests:** auto-merge into fork `dev` after the gate passes.
 - **Fixes:** stay open as PRs and wait for a human.
 
 ### Morning report: `reports/morning-<date>.md` and a one-page HTML version
-- **Top:**
+Written for a maintainer first, and published on **GitHub Pages** from this repo, so judges open one link.
+- **Opens with "Close these N issues now":** each already-fixed issue, with its proof and a copy-ready reply. Then **"Confirmed bugs"**, with the fix PRs waiting.
+- **Then the numbers:**
   - issues checked
   - verdict counts
-  - accuracy against the answer key
+  - accuracy, dev and holdout shown separately
+  - SonarQube rejections of agent tests
   - fixes waiting for approval
   - the "already knew" count
   - coverage change
@@ -189,7 +197,10 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
   - checks that didn't run
   - what went wrong
 
-**Done when:** all 30 answer-key issues are scored for accuracy, and **the first 6+ hour run happens overnight**, with the PC kept awake.
+**Done when:**
+- The dev issues are scored, and the scorer can score the holdout (it runs on it only after the night).
+- The report is live on GitHub Pages.
+- **The first 6+ hour run happens overnight**, with the PC kept awake. The holdout is then scored once.
 
 ---
 
@@ -200,8 +211,15 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
   - what the agents do
   - how to run them
   - the other tools used: Claude Code for planning, review, AGENTS.md and the answer key
-- Check for rivals with the same idea. Our differences: a real backlog, the fixing commit, and published accuracy.
-- **Done when:** the `still-broken` gate is green on `main` on real code, and **a backup 6+ hour run happens overnight**.
+- Check for rivals with the same idea. Our differences: a real backlog, the fixing commit, published accuracy with a holdout, and a log that proves it wasn't edited.
+- **Night 2 builds on night 1:** night 1's "could not reproduce" issues are saved to Omega memory, and night 2 rechecks them with a different approach. The report shows how many night 2 resolved.
+- **One upstream PR, by you (optional, your call):**
+  - You, not the agents, open one PR to iamkun/dayjs with the DST fix and its test, saying it was found and written with AI help.
+  - The agents still never post upstream.
+  - A maintainer's reaction or merge before the 23rd is the strongest "a real team would use it" proof.
+- **Done when:** the `still-broken` gate is green on `main` on real code, and **a backup 6+ hour run happens overnight**, with the night-2 rechecks in its report.
+
+**Not doing:** no extra agents, no second target repo, no dashboard UI, and nothing that risks the two 6-hour nights.
 
 ---
 
@@ -211,18 +229,21 @@ Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► 
 
 | Time | Shows |
 |---|---|
-| 0:00–0:20 | The problem: dayjs's open backlog |
+| 0:00–0:20 | The hook: dayjs's CI was red for six weeks; on day one, Tirion found the real bug and fixed it. Then the backlog problem |
 | 0:20–0:50 | Tirion building a tool; SonarQube flags an issue; Tirion fixes it |
-| 0:50–1:40 | One issue end to end: fails on the old version, passes today, "fixed in vX by commit Y" |
-| 1:40–2:10 | A fix PR rejected by SonarQube, repaired by Tirion, then passing |
-| 2:10–2:40 | Pull the plug mid-run; the restart continues without repeats |
-| 2:40–3:00 | The morning report, accuracy and the 6-hour log |
+| 0:50–1:30 | One issue end to end: fails on the old version, passes today, "fixed in vX by commit Y"; `npm run prove` confirms it live |
+| 1:30–1:50 | SonarQube rejects an agent's weak test; the agent redoes it |
+| 1:50–2:10 | A fix PR rejected by SonarQube, repaired by Tirion, then passing |
+| 2:10–2:35 | Pull the plug mid-run; the restart continues without repeats; `verify-log` shows the chain is valid |
+| 2:35–3:00 | The morning report on Pages: "close these N issues", holdout accuracy, the 6-hour log |
 
 **Submission checklist:**
 - [ ] Public repo with an MIT licence, README and `.env.example`, and no secrets
 - [ ] SonarQube project link, with the gate passing on `main`
 - [ ] A `runs/` log showing 6+ hours unattended, in a row
-- [ ] The morning report, included and shown in the video
+- [ ] The morning report, included, linked on GitHub Pages and shown in the video
+- [ ] Holdout accuracy reported separately from dev accuracy, scored once after a finished night
+- [ ] `npm run prove` and `npm run verify-log` documented in the README for judges
 - [ ] Tirion session exports in `docs/tirion-sessions/`
 - [ ] The video, 3 minutes or less
 - [ ] The feedback form

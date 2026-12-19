@@ -1,5 +1,7 @@
 # dayjs answer key (30 hand-checked issues)
 
+> **Holdout warning (19 Dec):** this file and `key.json` hold all 30 verdicts, including the 15 holdout issues. Build sessions must not read them. Build and tune with `dev.json` (15 issues); `holdout.json` (15 issues) is read only by the accuracy scorer, after a finished night.
+
 Checked 18 Dec 2026 against dayjs **1.11.23** (latest). Every verdict comes from a real run of the script in `repros/`, on the version the reporter used and on 1.11.23. Re-check any time with `node check.cjs`.
 
 **Mix:** 11 still broken, 6 could not reproduce, 4 duplicate, 9 already fixed.
