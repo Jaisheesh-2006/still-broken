@@ -403,6 +403,38 @@ test('reproducer: attempt 2 carries the judge reason and resets the reused workt
   assert.equal(await readFile(path.join(env.root, '.cache', 'proofs', 'issue-929-attempt-1.test.cjs'), 'utf8'), proofSource('weak'));
 });
 
+test('reproducer: attempt 1 passes notFoundValues [] to buildReproducerPrompt', async (t) => {
+  const env = await setup(t);
+  await through(env, 'reproducer');
+  assert.deepEqual(env.calls.buildReproducerPrompt[0].notFoundValues, []);
+  assert.ok(!env.calls.runTirion[0].prompt.includes('Values your test asserts that the issue does not write'));
+});
+
+test('reproducer: attempt 2 passes the judge\'s notFound as notFoundValues, shown in the retry prompt', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'weak' }, { kind: 'good' }] });
+  const scout = await scoutStep({ issue: 929 }, env.deps);
+  await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+  const judge = { attempt: 1, retry: true, final: false, reason: 'weak_test:expected_not_in_issue', notFound: ['37 months', 37.5] };
+  const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+  assert.equal(rep.attempt, 2);
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].notFoundValues, ['37 months', 37.5]);
+  assert.equal(env.calls.buildReproducerPrompt[1].tz, scout.tz);
+  assert.ok(env.calls.runTirion[1].prompt.includes('Values your test asserts that the issue does not write: "37 months", 37.5'));
+});
+
+for (const [name, notFound] of [['missing', undefined], ['null', null], ['a string', '37 months'], ['an object', { 0: 37 }]]) {
+  test(`reproducer: attempt 2 with judge.notFound ${name} passes notFoundValues []`, async (t) => {
+    const env = await setup(t, { reproducer: [{ kind: 'weak' }, { kind: 'good' }] });
+    const scout = await scoutStep({ issue: 929 }, env.deps);
+    await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+    const judge = { attempt: 1, retry: true, final: false, reason: 'weak_test:expected_not_in_issue' };
+    if (notFound !== undefined) judge.notFound = notFound;
+    const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+    assert.equal(rep.attempt, 2);
+    assert.deepEqual(env.calls.buildReproducerPrompt[1].notFoundValues, []);
+  });
+}
+
 test('reproducer and sceptic: another night\'s config passes its own nightId to every Tirion call', async (t) => {
   const ids = [];
   for (const nightId of ['night-2026-12-20', 'night-2026-12-21']) {
@@ -664,6 +696,27 @@ test('sceptic: runs on a final verdict, read-only folder, its own model, only is
   assert.equal(call.prompt, buildScepticPrompt({ issue: scout.issue, testSource: proofSource('good') }));
 });
 
+test('sceptic: the prompt gets tz: scout.tz (default UTC)', async (t) => {
+  const env = await setup(t);
+  const { scout, rep, exam } = await through(env);
+  await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+  assert.equal(scout.tz, 'UTC');
+  assert.equal(env.calls.buildScepticPrompt[0].tz, 'UTC');
+  assert.ok(env.calls['runTirion:sceptic'][0].prompt.replace(/\s+/g, ' ').includes('in the time zone UTC'));
+});
+
+test('sceptic: a configured zone reaches the Sceptic\'s prompt through scout.tz', async (t) => {
+  const env = await setup(t, {}, { tz: 'Asia/Kolkata' });
+  const { scout, rep, exam } = await through(env);
+  assert.equal(scout.tz, 'Asia/Kolkata');
+  await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+  const input = env.calls.buildScepticPrompt[0];
+  assert.equal(input.tz, 'Asia/Kolkata');
+  const call = env.calls['runTirion:sceptic'][0];
+  assert.equal(call.prompt, buildScepticPrompt({ issue: scout.issue, testSource: proofSource('good'), tz: 'Asia/Kolkata' }));
+  assert.ok(call.prompt.replace(/\s+/g, ' ').includes('in the time zone Asia/Kolkata, and sets the version and the zone itself'));
+});
+
 test('sceptic: a veto', async (t) => {
   const env = await setup(t, { sceptic: [{ veto: true, reason: 'Expected value is made up.' }] });
   const { scout, rep, exam } = await through(env);
@@ -895,6 +948,89 @@ test('judge: a Sceptic output from another attempt counts as missing (TypeError)
     judgeStep({ issue: 929, rep: repOf(2), check: checkOf(2), exam: examOf(2), sceptic: scepticOf(1), prev }, deps),
     (error) => error instanceof TypeError && error.message.includes('sceptic is missing for a test that passed check_test'),
   );
+});
+
+// ---------- judgeStep: notFound ----------
+
+test('judge: the contract example (#1137): notFound holds the values check_test did not find', async (t) => {
+  const deps = await judgeEnv(t);
+  const check = {
+    ...checkOf(1, false),
+    reasons: ['expected_not_in_issue'],
+    checked: [{ method: 'equal', value: '37 months', found: false }, { method: 'equal', value: 37, found: true }],
+  };
+  const out = await judgeStep({ issue: 1137, rep: repOf(1), check, exam: null, sceptic: null, prev: null }, deps);
+  assert.equal(out.attempt, 1);
+  assert.equal(out.retry, true);
+  assert.equal(out.reason, 'weak_test:expected_not_in_issue');
+  assert.deepEqual(out.notFound, ['37 months']);
+  plain(out);
+});
+
+test('judge: notFound is distinct, in order, strings and finite numbers only', async (t) => {
+  const deps = await judgeEnv(t);
+  const check = {
+    ...checkOf(1, false),
+    reasons: ['crashed_latest:load_error', 'expected_not_in_issue'],
+    checked: [
+      { method: 'equal', value: 'b', found: false },
+      { method: 'equal', value: 3, found: false },
+      { method: 'equal', value: 'kept', found: true },
+      { method: 'equal', value: 'b', found: false },
+      { method: 'strictEqual', value: 'a', found: false },
+      { method: 'equal', value: 3, found: false },
+      { method: 'equal', value: Number.NaN, found: false },
+      { method: 'equal', value: null, found: false },
+      { method: 'equal', value: Infinity, found: false },
+      { method: 'equal', value: 0, found: false },
+    ],
+  };
+  const out = await judgeStep({ issue: 929, rep: repOf(1), check, exam: null, sceptic: null, prev: null }, deps);
+  assert.deepEqual(out.notFound, ['b', 3, 'a', 0]);
+});
+
+test('judge: notFound is [] when expected_not_in_issue is not among the weak reasons', async (t) => {
+  const deps = await judgeEnv(t);
+  const check = {
+    ...checkOf(1, false),
+    reasons: ['unsafe_proof:require_not_allowed'],
+    checked: [{ method: 'equal', value: 'x', found: false }],
+  };
+  const out = await judgeStep({ issue: 929, rep: repOf(1), check, exam: null, sceptic: null, prev: null }, deps);
+  assert.equal(out.retry, true);
+  assert.deepEqual(out.notFound, []);
+});
+
+test('judge: notFound is [] for a weak test whose checked values were all found', async (t) => {
+  const deps = await judgeEnv(t);
+  const check = { ...checkOf(1, false), checked: [{ method: 'equal', value: 37, found: true }] };
+  const out = await judgeStep({ issue: 929, rep: repOf(1), check, exam: null, sceptic: null, prev: null }, deps);
+  assert.deepEqual(out.notFound, []);
+});
+
+test('judge: notFound is [] when check_test was ok, for a final verdict, a veto and no proof', async (t) => {
+  const deps = await judgeEnv(t);
+  const okCheck = { ...checkOf(1), checked: [{ method: 'equal', value: 'x', found: false }] };
+  const final = await judgeStep({ issue: 929, rep: repOf(1), check: okCheck, exam: examOf(1), sceptic: scepticOf(1), prev: null }, deps);
+  assert.equal(final.final, true);
+  assert.deepEqual(final.notFound, []);
+  const veto = await judgeStep({ issue: 929, rep: repOf(1), check: okCheck, exam: examOf(1), sceptic: scepticOf(1, true, 'Made up.'), prev: null }, deps);
+  assert.equal(veto.retry, true);
+  assert.deepEqual(veto.notFound, []);
+  const noProof = await judgeStep({ issue: 929, rep: repOf(1, { outcome: 'no_proof', reason: 'exit_143', proofFile: null }), check: null, exam: null, sceptic: null, prev: null }, deps);
+  assert.deepEqual(noProof.notFound, []);
+});
+
+test('judge: a stale check_test of the last attempt gives no notFound', async (t) => {
+  const deps = await judgeEnv(t);
+  const staleCheck = { ...checkOf(1, false), checked: [{ method: 'equal', value: '37 months', found: false }] };
+  const first = await judgeStep({ issue: 929, rep: repOf(1), check: staleCheck, exam: null, sceptic: null, prev: null }, deps);
+  assert.deepEqual(first.notFound, ['37 months']);
+  const out = await judgeStep({
+    issue: 929, rep: repOf(2, { outcome: 'no_proof', reason: 'exit_143', proofFile: null }), check: staleCheck, exam: null, sceptic: null, prev: first,
+  }, deps);
+  assert.equal(out.final, true);
+  assert.deepEqual(out.notFound, []);
 });
 
 test('judge: a weak test needs no Sceptic output (no TypeError)', async (t) => {

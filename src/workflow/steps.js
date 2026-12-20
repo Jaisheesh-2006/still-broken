@@ -254,8 +254,9 @@ export async function scoutStep(args, deps) {
  *      'worktree_failed:<its step>' (Tirion is not called).
  *   2. When it was 'reused' (attempt 2, or a rerun after a crash), tools.resetWorktree({ dir, run? }) first; not
  *      'clean' → 'no_proof', reason 'worktree_dirty:<its reason>'.
- *   3. tools.buildReproducerPrompt({ issue: scout.issue, reportedVersion, latestVersion, retryReason, tz }), where
- *      retryReason = judge.reason on attempt 2, else null.
+ *   3. tools.buildReproducerPrompt({ issue: scout.issue, reportedVersion, latestVersion, retryReason, tz,
+ *      notFoundValues }), where retryReason = judge.reason on attempt 2, else null, and notFoundValues =
+ *      judge.notFound on attempt 2 when it is an array, else [].
  *   4. tools.runTirion({ role: 'reproducer', issue, nightId, cwd: dir, prompt, model: reproducerModel, providerProfile,
  *      timeoutSec: reproducerTimeoutSec, maxRequests: reproducerMaxRequests, costCapUsd, tirionExe, signal }).
  *   5. tools.parseReproducerResult({ result, cwd: dir }). 'written' → the proof is copied to
@@ -300,8 +301,10 @@ export async function reproducerStep(args, deps, ctx) {
     const reset = await tools.resetWorktree({ dir: prepared.dir, ...runOpt });
     if (reset.outcome !== 'clean') return noProof(`worktree_dirty:${reset.reason}`);
   }
+  const notFoundValues = Array.isArray(judge?.notFound) ? judge.notFound : [];
   const prompt = tools.buildReproducerPrompt({
     issue: scout.issue, reportedVersion: scout.reportedVersion, latestVersion: scout.latestVersion, retryReason, tz: scout.tz,
+    notFoundValues,
   });
   const result = await tools.runTirion({
     role: 'reproducer', issue, nightId: config.nightId, cwd: prepared.dir, prompt, model: config.reproducerModel,
@@ -483,7 +486,7 @@ export async function examinerStep(args, deps) {
  * tools.decideVerdict({ reported, latest, fixVersion, duplicateOf, vetoed: false, attempt: 1, maxAttempts: 2 }) on the
  * Examiner's results is not final (unsettled either way) or is 'duplicate' (the duplicate rule comes before the veto).
  * Otherwise tools.runTirion({ role: 'sceptic', issue, nightId, cwd: <workRoot>/issue-<n>-sceptic (an empty folder, created),
- * prompt: tools.buildScepticPrompt({ issue: scout.issue, testSource }), schema: SCEPTIC_SCHEMA, model: scepticModel,
+ * prompt: tools.buildScepticPrompt({ issue: scout.issue, testSource, tz: scout.tz }), schema: SCEPTIC_SCHEMA, model: scepticModel,
  * providerProfile, timeoutSec: scepticTimeoutSec, maxRequests: scepticMaxRequests, costCapUsd, tirionExe, signal })
  * and tools.parseScepticResult. Fails closed: when the Sceptic gives no valid answer (timeout, failed,
  * schema_invalid), it counts as a veto with reason 'sceptic_<outcome>:<reason>'.
@@ -519,7 +522,8 @@ export async function scepticStep(args, deps, ctx) {
   await mkdir(cwd, { recursive: true });
   const testSource = await readFile(rep.proofFile, 'utf8');
   const result = await tools.runTirion({
-    role: 'sceptic', issue, nightId: config.nightId, cwd, prompt: tools.buildScepticPrompt({ issue: scout.issue, testSource }),
+    role: 'sceptic', issue, nightId: config.nightId, cwd,
+    prompt: tools.buildScepticPrompt({ issue: scout.issue, testSource, tz: scout.tz }),
     schema: SCEPTIC_SCHEMA, model: config.scepticModel, providerProfile: config.providerProfile,
     timeoutSec: config.scepticTimeoutSec, maxRequests: config.scepticMaxRequests, costCapUsd: config.costCapUsd,
     tirionExe: config.tirionExe, signal: ctx?.signal,
@@ -532,6 +536,16 @@ export async function scepticStep(args, deps, ctx) {
     attempt, skipped: false, outcome: parsed.outcome, veto, reason, ...spent,
     summary: `${veto ? 'veto' : 'no veto'}: ${clip(reason)}`,
   };
+}
+
+/** The distinct expected values a weak check_test (expected_not_in_issue) could not find in the issue. */
+function notFoundOf(check) {
+  if (!check || check.ok || !Array.isArray(check.reasons) || !check.reasons.includes('expected_not_in_issue')) return [];
+  const values = (Array.isArray(check.checked) ? check.checked : [])
+    .filter((entry) => isPlainObject(entry) && entry.found === false)
+    .map((entry) => entry.value)
+    .filter((value) => typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)));
+  return [...new Set(values)];
 }
 
 /**
@@ -548,12 +562,15 @@ export async function scepticStep(args, deps, ctx) {
  *   runs = prev.runs (same rule) + this attempt's { kind: 'attempt', attempt, proof: rep.outcome, reason, retry,
  *     sceptic: { skipped, veto, reason }|null } + its repro runs (reported, latest; or check_test's latest run for a
  *     weak test) + { kind: 'fix_search', attempt, ...fixSearch } when one ran. Every entry is plain JSON.
+ *   notFound = when this attempt's check_test is not ok and its reasons include 'expected_not_in_issue': the distinct
+ *     `value`s of its `checked` entries with found false, in order (strings and finite numbers only); else [].
+ *     reproducerStep shows them to the Reproducer on the retry.
  * @param {{ issue: number, rep: object, check: object|null, exam: object|null, sceptic: object|null, prev: object|null }} args
  *   prev: the previous pass's judge output, or null.
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, verdict: string|null, reason: string,
  *   fixVersion: string|null, duplicateOf: number|null, proofFile: string|null, totalCostUsd: number, runs: object[],
- *   summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
+ *   notFound: Array<string|number>, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; the Examiner output or the Sceptic
  *   output of this attempt ('exam is missing ...' / 'sceptic is missing for a test that passed check_test') is missing,
  *   or is from another attempt, for a test that passed check_test (a wiring bug; a missing review never counts as no
@@ -561,6 +578,8 @@ export async function scepticStep(args, deps, ctx) {
  * @example await judgeStep({ issue: 929, rep, check, exam, sceptic, prev: null }, deps)
  *   // → { attempt: 1, retry: false, final: true, verdict: 'still_broken', reason: 'fails_today', ... }
  * @example // weak test on attempt 1 → { attempt: 1, retry: true, final: false, verdict: null, reason: 'weak_test:expected_not_in_issue', ... }
+ * @example // #1137: check { ok: false, reasons: ['expected_not_in_issue'], checked: [{ method: 'equal', value: '37 months', found: false }, { method: 'equal', value: 37, found: true }] }
+ *   // → { attempt: 1, retry: true, reason: 'weak_test:expected_not_in_issue', notFound: ['37 months'], ... }
  * @example // veto on attempt 2 → { attempt: 2, retry: false, final: true, verdict: 'could_not_reproduce', reason: 'sceptic_veto:Expected value is made up.', ... }
  */
 export async function judgeStep(args, deps) {
@@ -600,7 +619,7 @@ export async function judgeStep(args, deps) {
     + costOf(rep) + costOf(sceptic);
   const verdict = decided.final ? decided.verdict : null;
   return {
-    attempt, retry, final: decided.final, verdict, reason,
+    attempt, retry, final: decided.final, verdict, reason, notFound: notFoundOf(check),
     fixVersion: useRuns && decided.final ? exam.fixVersion : null,
     duplicateOf: useRuns && decided.final ? exam.duplicateOf : null,
     proofFile: rep.outcome === 'written' ? rep.proofFile : null,

@@ -54,7 +54,7 @@
   - Decisions about how to build go in the wiki. What the night agents decide about issues goes in the ledger, never in the wiki.
 - **Tests are black-box, written by an independent subagent.** The session that writes the code never writes its tests.
   1. Write the contract first, as the JSDoc on the exported function: its inputs, output shape, every outcome value and error, and two or three examples. Take them from the tool's row in PLAN.md.
-  2. Delegate the tests to a fresh subagent. Give it only the contract and the export's path: not the implementation, not your reasoning, not the code's internals. It writes `test/<area>/<name>.test.js` and its fixtures, and must not open the implementation.
+  2. Delegate the tests to a fresh subagent, with a brief written using the `writing-prompts` skill (`.tirion/skills/`). Give it only the contract and the export's path: not the implementation, not your reasoning, not the code's internals. It writes `test/<area>/<name>.test.js` and its fixtures, and must not open the implementation.
   3. Make the code pass those tests. Never edit or delete the subagent's tests to make them pass.
   4. If a test contradicts the contract, or coverage is under 80%, send a new subagent the contract and the reason (for example "cover the timeout outcome"). It changes the tests, not you.
   5. Say "tests by subagent" in your reply, and record any test dispute in the wiki.

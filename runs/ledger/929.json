@@ -4,7 +4,7 @@
   "verdict": "still_broken",
   "reason": "fails_today",
   "proofFile": "proofs/929.test.cjs",
-  "tz": "Europe/London",
+  "tz": "UTC",
   "versions": {
     "reported": "1.8.28",
     "latest": "1.11.23",
@@ -12,10 +12,20 @@
   },
   "runs": [
     {
-      "version": "1.8.28",
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "Europe/London",
+      "tz": "UTC",
       "tzOffsetMinutes": 0,
       "tests": {
         "passed": 0,
@@ -24,17 +34,31 @@
       },
       "failures": [
         {
-          "name": "#929 strict parse of \"2018-04-01 00:01:00 +0000\" keeps that instant",
+          "name": "strict customParseFormat accepts a ZZ offset that differs from the local zone",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '2018-04-01 00:01:00 +0000'\n"
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
         }
       ]
     },
     {
-      "version": "1.11.23",
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test strict-parses \"2018-04-01 00:01:00 -0200\" with the issue's format \"YYYY-MM-DD HH:mm:ss ZZ\"; the issue names that input as one that breaks. Under the harness's UTC zone the offset differs from the local one, so the bug gives Invalid Date and the assertion fails, and it passes once strict mode handles offsets as the issue expects."
+      }
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.28",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "Europe/London",
+      "tz": "UTC",
       "tzOffsetMinutes": 0,
       "tests": {
         "passed": 0,
@@ -43,16 +67,43 @@
       },
       "failures": [
         {
-          "name": "#929 strict parse of \"2018-04-01 00:01:00 +0000\" keeps that instant",
+          "name": "strict parse of an offset differing from the local zone is not Invalid Date",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '2018-04-01 00:01:00 +0000'\n"
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'Invalid Date'"
         }
       ]
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parse of an offset differing from the local zone is not Invalid Date",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'Invalid Date'"
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
     }
   ],
   "commit": null,
+  "failingLine": null,
   "duplicateOf": null,
   "gate": null,
-  "costUsd": 0,
-  "updatedAt": "2026-12-19T12:48:22.479Z"
+  "costUsd": 0.30337800000000004,
+  "updatedAt": "2026-12-20T11:02:26.889Z"
 }

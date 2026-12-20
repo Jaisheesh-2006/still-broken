@@ -1,0 +1,134 @@
+{
+  "issue": 1137,
+  "title": "relativeTime outputs wrong amount of months",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "proofs/1137.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.3",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The inputs and expected values (36, 37, 38, 9999) come from the issue, but `duration.humanize()` works by adding the duration to the current time (`dayjs()`) and calling `fromNow`, so the month count depends on today's date. The test never freezes the clock, so it can pass or fail depending on the day it runs rather than because of the reported bug.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The inputs and expected values (36, 37, 38, 9999) come from the issue, but `duration.humanize()` works by adding the duration to the current time (`dayjs()`) and calling `fromNow`, so the month count depends on today's date. The test never freezes the clock, so it can pass or fail depending on the day it runs rather than because of the reported bug."
+      }
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.3",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "relativeTime humanizes durations over 36 months with the right month count",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n35 !== 36\n"
+        }
+      ]
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "relativeTime humanizes durations over 36 months with the right month count",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n9992 !== 9999\n"
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact thresholds config and duration(n, 'month').humanize() calls, and asserts the issue's expected counts (37 and 9999), not the buggy ones (36 and 9855). It freezes Date with mock timers, so the result no longer depends on today's date."
+      }
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.3",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "humanize reports the exact month count for durations over 36 months",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n36 !== 37\n"
+        }
+      ]
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "humanize reports the exact month count for durations over 36 months",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n9992 !== 9999\n"
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": null,
+  "costUsd": 0.387751,
+  "updatedAt": "2026-12-20T11:05:46.670Z"
+}

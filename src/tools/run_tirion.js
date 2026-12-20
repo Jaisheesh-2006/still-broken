@@ -20,11 +20,21 @@ export const ROLES = Object.freeze({
 
 /**
  * Tools each role is denied by default (`--deny-tool`, `*` wildcards). The Sceptic is read-only: no edits, no shell.
+ * The Reproducer only writes one file: it is denied the shell and every search and read tool (shell, glob, grep,
+ * list_dir, tree_view, read_slice), because dayjs is not in its worktree and a look outside the workspace is an ask that
+ * fail-on-ask turns into the end of the turn (trial-2026-12-20: #933, #1137 and #1237 lost attempt 1 on
+ * `glob` of 'C:/Program Files/nodejs'); a denied tool is refused without ending the turn.
  * Neither role may browse the web, delegate or use any MCP tool ('mcp*': Tirion names them `mcp__<server>__<tool>` and
  * `mcp_*`). `--mcp-config` only adds servers, so the user-level ones (sonarqube, omega-docs) are removed this way.
+ * @example DEFAULT_DENY_TOOLS.reproducer
+ *   // → ['shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice', 'webfetch', 'websearch', 'delegate*', 'mcp*']
+ * @example DEFAULT_DENY_TOOLS.sceptic
+ *   // → ['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate*', 'mcp*']
  */
 export const DEFAULT_DENY_TOOLS = Object.freeze({
-  reproducer: Object.freeze(['webfetch', 'websearch', 'delegate*', 'mcp*']),
+  reproducer: Object.freeze([
+    'shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice', 'webfetch', 'websearch', 'delegate*', 'mcp*',
+  ]),
   sceptic: Object.freeze(['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate*', 'mcp*']),
 });
 
@@ -111,7 +121,9 @@ function checkText(value, name) {
  *    ...denyTools.flatMap((p) => ['--deny-tool', p])]
  *   `--resume-existing` is safe on the first run: when the id names no session yet, Tirion starts one under it
  *   (checked live 19 Dec), so a rerun of the step in the same night returns to the same conversation. The default
- *   denyTools of both roles end with 'mcp*', so the args end with '--deny-tool', 'mcp*'.
+ *   denyTools of both roles end with 'mcp*', so the args end with '--deny-tool', 'mcp*'. The Reproducer's default
+ *   denyTools start with 'shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice'; '--prompt-permission-mode',
+ *   'fail-on-ask' stays for both roles.
  * @throws {TypeError} when role is not 'reproducer' or 'sceptic'; issue, timeoutSec or maxRequests is not a
  *   positive integer; nightId is invalid (as sessionIdFor: 'invalid nightId: <value>'); cwd or outputSchemaFile is not
  *   an absolute path; model, providerProfile or mcpConfig is not a non-empty string; denyTools is not an array of

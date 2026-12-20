@@ -148,6 +148,19 @@ test('DEFAULT_DENY_TOOLS: both roles end with mcp*, which covers every MCP tool 
   }
 });
 
+test('the contract examples: the exact default deny lists of both roles', () => {
+  assert.deepEqual([...DEFAULT_DENY_TOOLS.reproducer], ['shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice', 'webfetch', 'websearch', 'delegate*', 'mcp*']);
+  assert.deepEqual([...DEFAULT_DENY_TOOLS.sceptic], ['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate*', 'mcp*']);
+});
+
+test('DEFAULT_DENY_TOOLS: the Reproducer is denied the shell and every search and read tool, but may write', () => {
+  const reproducer = DEFAULT_DENY_TOOLS.reproducer;
+  for (const tool of ['shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice', 'webfetch', 'websearch', 'delegate', 'delegate_review', 'mcp__sonarqube__x']) {
+    assert.ok(covers(reproducer, tool), `reproducer denies ${tool}`);
+  }
+  for (const tool of ['apply_patch', 'write_file']) assert.ok(!covers(reproducer, tool), `reproducer may ${tool}`);
+});
+
 // ---------- sessionIdFor ----------
 
 test('MAX_NIGHT_ID_LENGTH is 64', () => {
@@ -230,6 +243,25 @@ test('the reproducer gets its own session id and its own deny list', () => {
   assert.ok(args.includes('issue-12-reproducer-night-2026-12-21'));
   assert.ok(!args.includes('--build-provider-profile'), 'omitted providerProfile: no flag');
   assert.ok(!args.includes('--output-schema'), 'omitted outputSchemaFile: no flag');
+});
+
+test('the reproducer\'s default deny flags start with shell and the search and read tools, and end with mcp*', () => {
+  const args = buildTirionArgs({ ...ARGS_BASE, role: 'reproducer' });
+  const at = args.indexOf('--deny-tool');
+  assert.deepEqual(args.slice(at), [
+    '--deny-tool', 'shell', '--deny-tool', 'glob', '--deny-tool', 'grep', '--deny-tool', 'list_dir',
+    '--deny-tool', 'tree_view', '--deny-tool', 'read_slice', '--deny-tool', 'webfetch', '--deny-tool', 'websearch',
+    '--deny-tool', 'delegate*', '--deny-tool', 'mcp*',
+  ]);
+});
+
+test('--prompt-permission-mode fail-on-ask stays for both roles, with default and custom deny lists', () => {
+  for (const role of ['reproducer', 'sceptic']) {
+    for (const extra of [{}, { denyTools: [] }, { denyTools: ['x'] }]) {
+      const args = buildTirionArgs({ ...ARGS_BASE, role, ...extra });
+      assert.deepEqual(args.slice(6, 8), ['--prompt-permission-mode', 'fail-on-ask'], role);
+    }
+  }
 });
 
 test('the prompt is never in the arguments; it goes on stdin', () => {
