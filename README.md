@@ -4,7 +4,7 @@ Every open-source project has a pile of old bug reports nobody has time to reche
 
 It runs on Omega (`@future-agi/omega-core`) for orchestration and checkpoints, calls every model through Tirion, and gates every test and fix with SonarQube Cloud. It works only on our dayjs fork and never posts to the real project.
 
-Status: Phase 1 done (proof tools in `src/tools/`; `npm run record` and `npm run prove`). Phase 2, the Omega pipeline, is next. See `PLAN.md` for the plan and `AGENTS.md` for the rules.
+Status: Phases 1 and 2 done: the proof tools (`npm run record`, `npm run prove`) and the Omega pipeline (`npm run night`, `npm run verify-log`). Phase 3, SonarQube-gated PRs and the morning report, is next. See `PLAN.md` for the plan and `AGENTS.md` for the rules.
 
 ## Commands
 
@@ -16,6 +16,10 @@ Status: Phase 1 done (proof tools in `src/tools/`; `npm run record` and `npm run
 ## Tools used
 
 Built with Tirion. Claude Code was used for planning, research, review, drafting AGENTS.md and the hand-checked answer key in eval/.
+
+## Issues we reported upstream
+
+- **Omega:** [FileOmegaAuditLogStore.record() fails on Windows: directory fsync throws EPERM, so the anchor is never written and verifyChain() reports length_anchor_mismatch](https://github.com/future-agi/omega/issues/630) (future-agi/omega#630). Our workaround is `src/tools/audit_chain.js`: it writes the chain with Omega's own `makeEntry` and `makeAuditChainAnchor`, skipping the directory fsync, and `npm run verify-log` checks it with Omega's `verifyChain()`.
 
 ## Licence
 
