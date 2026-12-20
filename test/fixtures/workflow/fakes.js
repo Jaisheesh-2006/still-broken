@@ -1,0 +1,259 @@
+// Shared fakes for the workflow tests. Written from the contracts in the workflow JSDoc and the tool modules' JSDoc only.
+// Nothing here spawns a process or touches the network: every tool a step uses is either a fake below or a pure real
+// tool (wrapped so its calls are counted).
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { compareVersions } from '../../../src/tools/versions.js';
+import { REAL_STEP_TOOLS } from '../../../src/workflow/steps.js';
+
+export const REPORTED = '1.8.28';
+export const LATEST = '1.11.13';
+export const VERSIONS = ['1.8.27', REPORTED, '1.9.0', '1.10.0', '1.10.4', '1.10.5', '1.11.0', LATEST];
+export const NOW = Date.UTC(2026, 11, 20, 1, 2, 3);
+/** The night every step config in these tests belongs to (checkStepConfig requires one). */
+export const NIGHT_ID = 'night-2026-12-20';
+
+/** An expected value the issue text holds, and one it does not (a made-up value: a weak test). */
+export const GOOD_EXPECTED = '2018-04-01T00:01:00Z';
+export const WEAK_EXPECTED = '1999-12-31T23:59:59Z';
+
+export function bugIssue(number = 929) {
+  return {
+    number,
+    title: 'customParseFormat strict mode bug',
+    body: [
+      `dayjs ${REPORTED}`,
+      '```js',
+      'dayjs("2018-04-01 00:01:00 +0000", "YYYY-MM-DD HH:mm:ss ZZ", true).toISOString()',
+      '```',
+      `expected ${GOOD_EXPECTED} but it returns Invalid Date`,
+    ].join('\n'),
+    createdAt: '2020-06-11T00:00:00Z',
+    labels: [],
+    state: 'open',
+    url: `https://github.com/iamkun/dayjs/issues/${number}`,
+  };
+}
+
+export function featureIssue(number = 1) {
+  return {
+    number,
+    title: 'Feature request: add quarters',
+    body: '```js\ndayjs().quarter()\n```\nit should exist',
+    createdAt: '2020-06-11T00:00:00Z',
+    labels: ['enhancement'],
+    state: 'open',
+    url: `https://github.com/iamkun/dayjs/issues/${number}`,
+  };
+}
+
+export function npmData() {
+  const time = {};
+  VERSIONS.forEach((v, i) => { time[v] = new Date(Date.UTC(2020, i, 1)).toISOString(); });
+  return { outcome: 'cache', fetchedAt: '2026-12-19T00:00:00.000Z', latest: LATEST, versions: [...VERSIONS], time };
+}
+
+/** A proof that passes checkProofSource; `kind` is kept in a comment so the fake runRepro can read it back. */
+export function proofSource(kind = 'good') {
+  if (kind === 'unsafe') {
+    return "// kind: unsafe\nconst fs = require('fs');\nconst test = require('node:test');\ntest('x', () => { fs.readFileSync('x'); });\n";
+  }
+  const expected = kind === 'weak' ? WEAK_EXPECTED : GOOD_EXPECTED;
+  return [
+    `// kind: ${kind}`,
+    "const test = require('node:test');",
+    "const assert = require('node:assert/strict');",
+    "const dayjs = require('dayjs');",
+    `test('strict parse', () => { assert.equal(dayjs('2018-04-01').toISOString(), '${expected}'); });`,
+    '',
+  ].join('\n');
+}
+
+function kindOf(source) {
+  const match = /^\/\/ kind: (\S+)/.exec(source);
+  return match ? match[1] : 'good';
+}
+
+export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') {
+  const reasons = { passed: 'all_passed', failed_assertion: 'assertion_failed', crashed: 'load_error' };
+  return {
+    outcome,
+    reason: reasons[outcome],
+    version,
+    tz,
+    tzOffsetMinutes: 0,
+    tests: outcome === 'passed' ? { passed: 1, failed: 0, skipped: 0 } : { passed: 0, failed: 1, skipped: 0 },
+    failures: outcome === 'passed' ? [] : [{ name: 'strict parse', kind: outcome === 'crashed' ? 'error' : 'assertion', message: 'x' }],
+    assertions: [{ method: 'equal', expected }],
+    durationMs: 5,
+    stderrTail: '',
+  };
+}
+
+/**
+ * Builds the fake tools. `scenario` (mutable, read at call time):
+ *   issues: { [n]: issue | null | 'throw' }  (missing → bugIssue(n))
+ *   reproducer: queue of { kind: 'good'|'weak'|'unsafe'|'crash'|'timeout'|'failed'|'missing', cost?, before?() }
+ *   sceptic: queue of { veto, reason, cost? } or { outcome, output?, reason?, cost? }
+ *   fixedIn: version from which runRepro passes (null: every version fails)
+ *   installs: { [version]: outcome }  (default 'cached')
+ *   prepare: a prepareWorktree result to return instead ('failed' ...)
+ *   reset: a resetWorktree result to return instead
+ *   reproThrow(version): throw from runRepro when it returns true
+ *   writeRecordThrow(): throw from writeRecord when it returns an Error
+ */
+export function makeTools(scenario = {}) {
+  const calls = {};
+  const note = (name, input) => {
+    (calls[name] ??= []).push(input);
+  };
+  const tools = {};
+  for (const [name, fn] of Object.entries(REAL_STEP_TOOLS)) {
+    tools[name] = (...args) => {
+      note(name, args[0]);
+      return fn(...args);
+    };
+  }
+
+  tools.fetchIssue = async (input) => {
+    note('fetchIssue', input);
+    const issue = scenario.issues && input.number in scenario.issues ? scenario.issues[input.number] : bugIssue(input.number);
+    if (issue === 'throw') throw new Error('GitHub unreachable');
+    if (issue === 'rate_limited') return { outcome: 'rate_limited', fetchedAt: null, resetAt: '2026-12-20T02:00:00Z', issue: null };
+    if (issue === null) return { outcome: 'not_found', fetchedAt: null, resetAt: null, issue: null };
+    return { outcome: 'cache', fetchedAt: '2026-12-19T00:00:00.000Z', resetAt: null, issue };
+  };
+
+  tools.npmVersions = async (input) => {
+    note('npmVersions', input);
+    if (scenario.npmThrow) throw new Error('npm registry unreachable');
+    return npmData();
+  };
+
+  tools.prepareWorktree = async (input) => {
+    note('prepareWorktree', input);
+    const dir = path.join(input.workRoot, `issue-${input.issue}`);
+    if (scenario.prepare) return { dir, ref: 'dev', ...scenario.prepare };
+    const existed = existsSync(dir);
+    mkdirSync(dir, { recursive: true });
+    return { outcome: existed ? 'reused' : 'created', dir, ref: 'dev' };
+  };
+
+  tools.resetWorktree = async (input) => {
+    note('resetWorktree', input);
+    if (scenario.reset) return { dir: input.dir, ...scenario.reset };
+    rmSync(path.join(input.dir, 'proof.test.cjs'), { force: true });
+    return { outcome: 'clean', dir: input.dir };
+  };
+
+  tools.runTirion = async (input) => {
+    note('runTirion', input);
+    note(`runTirion:${input.role}`, input);
+    if (input.role === 'reproducer') {
+      const r = (scenario.reproducer ?? []).shift() ?? { kind: 'good' };
+      if (r.before) await r.before(input);
+      const cost = 'cost' in r ? r.cost : 0.2;
+      if (r.kind === 'timeout') return { outcome: 'timeout', output: null, costUsd: cost, modelRequests: null, exitCode: 143, reason: 'exit_143' };
+      if (r.kind === 'failed') return { outcome: 'failed', output: null, costUsd: cost, modelRequests: 2, exitCode: 1, reason: 'boom' };
+      if (r.kind !== 'missing') writeFileSync(path.join(input.cwd, 'proof.test.cjs'), proofSource(r.kind));
+      return { outcome: 'ok', output: 'Wrote proof.test.cjs.', costUsd: cost, modelRequests: 3, exitCode: 0, reason: null };
+    }
+    const s = (scenario.sceptic ?? []).shift() ?? { veto: false, reason: 'Faithful to the report.' };
+    const cost = 'cost' in s ? s.cost : 0.05;
+    if (s.outcome) {
+      return { outcome: s.outcome, output: s.output ?? null, costUsd: cost, modelRequests: 1, exitCode: s.outcome === 'timeout' ? 143 : 0, reason: s.reason ?? null };
+    }
+    return { outcome: 'ok', output: { veto: s.veto, reason: s.reason }, costUsd: cost, modelRequests: 1, exitCode: 0, reason: null };
+  };
+
+  tools.installVersion = async (input) => {
+    note('installVersion', input);
+    const outcome = scenario.installs?.[input.version] ?? 'cached';
+    return { outcome, version: input.version, dir: path.join(input.cacheDir, 'dayjs', input.version), reason: outcome === 'cached' ? 'marker_ok' : 'no_such_version' };
+  };
+
+  tools.runRepro = async (input) => {
+    note('runRepro', input);
+    const version = input.expectedVersion;
+    if (scenario.reproThrow?.(version)) throw new Error(`runRepro crashed on ${version}`);
+    const kind = kindOf(readFileSync(input.testFile, 'utf8'));
+    const expected = kind === 'weak' ? WEAK_EXPECTED : GOOD_EXPECTED;
+    let outcome;
+    if (kind === 'crash') outcome = 'crashed';
+    else if (scenario.outcomes?.[version]) outcome = scenario.outcomes[version];
+    else if (scenario.fixedIn && compareVersions(version, scenario.fixedIn) >= 0) outcome = 'passed';
+    else outcome = 'failed_assertion';
+    return makeRun(version, outcome, expected, input.tz);
+  };
+
+  tools.writeRecord = async (input) => {
+    note('writeRecord', input);
+    const error = scenario.writeRecordThrow?.();
+    if (error) throw error;
+    return REAL_STEP_TOOLS.writeRecord(input);
+  };
+
+  const count = (name) => (calls[name] ?? []).length;
+  return { tools, calls, count, scenario };
+}
+
+const stacks = new WeakMap();
+
+/** Registers a cleanup; a test's cleanups run last-in first-out (so a store closes before its folder is removed). */
+export function defer(t, fn) {
+  let stack = stacks.get(t);
+  if (!stack) {
+    stack = [];
+    stacks.set(t, stack);
+    t.after(async () => {
+      while (stack.length) await stack.pop()();
+    });
+  }
+  stack.push(fn);
+}
+
+/** A temp project root whose name holds spaces, removed after the test. */
+export async function tempRoot(t, prefix = 'still broken wf ') {
+  const root = await mkdtemp(path.join(os.tmpdir(), prefix));
+  defer(t, () => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  return root;
+}
+
+/**
+ * Opens (or reopens) the SQLite checkpoint store at `dbFile` and returns a run function for one issue's thread.
+ * The store is closed after the test.
+ */
+export async function openRunner(t, dbFile) {
+  const { createOmega, createWorkflowCheckpointer, SqliteWorkflowRunStore } = await import('@future-agi/omega-core');
+  const { buildIssueWorkflow, threadIdFor } = await import('../../../src/workflow/issue_workflow.js');
+  mkdirSync(path.dirname(dbFile), { recursive: true });
+  const store = await SqliteWorkflowRunStore.open(dbFile);
+  defer(t, () => store.close());
+  const checkpointer = createWorkflowCheckpointer({ store, durability: 'sync' });
+  const app = createOmega({ journal: false });
+  const run = ({ root, tools, issue = 929, onEvent, drain, config = {} }) => {
+    const built = buildIssueWorkflow({ config: baseConfig(root, config), tools });
+    return app.runWorkflow(built, { issue }, { threadId: threadIdFor(issue), checkpointer, onEvent, drain });
+  };
+  const state = (issue = 929) => app.getWorkflowState(threadIdFor(issue), { checkpointer });
+  return { run, state, app, store, checkpointer };
+}
+
+export function baseConfig(root, extra = {}) {
+  return {
+    root,
+    forkDir: path.join(root, 'fork clone'),
+    workRoot: path.join(root, 'work dir'),
+    tirionExe: path.join(root, 'bin', 'tirion.exe'),
+    nightId: NIGHT_ID,
+    reproducerModel: 'claude-opus-5-5',
+    scepticModel: 'claude-sonnet-5-5',
+    costCapUsd: 1,
+    fetch: async () => {
+      throw new Error('tests never call the network');
+    },
+    ...extra,
+  };
+}

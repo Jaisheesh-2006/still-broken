@@ -19,6 +19,11 @@ function parseProperties(text) {
   return props;
 }
 
+test('.gitattributes keeps night logs byte for byte (runs/** -text)', async () => {
+  const lines = (await readText('.gitattributes')).split(/\r?\n/).map((line) => line.trim());
+  assert.ok(lines.includes('runs/** -text'), lines.join('\n'));
+});
+
 test('omega-core is pinned to exactly 1.5.0', async () => {
   const pkg = JSON.parse(await readText('package.json'));
   assert.equal(pkg.dependencies['@future-agi/omega-core'], '1.5.0');

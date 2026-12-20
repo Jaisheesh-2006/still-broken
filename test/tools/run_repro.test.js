@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile as execFileCb } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { runRepro } from '../../src/tools/run_repro.js';
 
 const fixtures = fileURLToPath(new URL('../fixtures/run_repro/', import.meta.url));
@@ -673,6 +677,530 @@ test('result_tampered is checked before harness_failed and before the test outco
   assert.equal(failing.reason, 'result_tampered');
   const noLine = await go(env, 'passes.test.cjs', { execFile: async () => ({ stdout: 'plain text\n', stderr: '' }) });
   assert.equal(noLine.reason, 'harness_failed');
+});
+
+// ------------------------------------------------------------------ nonce
+
+const NONCE = 'abcdefghijklmnop';
+
+/** Harness facts for one passing test, as in the contract's example. */
+const PASS_FACTS = {
+  version: '1.2.3',
+  tz: 'UTC',
+  tzOffsetMinutes: 0,
+  tzApplied: true,
+  events: [{ type: 'pass', name: 't', isFile: false, isSuite: false, skipped: false }],
+  assertions: [],
+};
+
+/** Harness facts for one test failing on an assertion. */
+const FAIL_FACTS = {
+  ...PASS_FACTS,
+  events: [
+    {
+      type: 'fail',
+      name: 't',
+      isFile: false,
+      isSuite: false,
+      skipped: false,
+      failureType: 'testCodeFailure',
+      kind: 'assertion',
+      message: 'boom',
+    },
+  ],
+};
+
+const line = (nonce, facts) => `${MARKER}${nonce}:${typeof facts === 'string' ? facts : JSON.stringify(facts)}`;
+const stdoutOf = (stdout) => async () => ({ stdout, stderr: '' });
+
+test('an injected nonce and one correctly nonced line give the real outcome', async (t) => {
+  const env = await setup(t);
+  const passed = await go(env, 'passes.test.cjs', {
+    nonce: NONCE,
+    execFile: stdoutOf(`some output\n${line(NONCE, PASS_FACTS)}\n`),
+  });
+  assert.equal(passed.outcome, 'passed');
+  assert.equal(passed.reason, 'all_passed');
+  assert.equal(passed.version, '1.2.3');
+  assert.equal(passed.tz, 'UTC');
+  assert.equal(passed.tzOffsetMinutes, 0);
+  assert.deepEqual(passed.tests, { passed: 1, failed: 0, skipped: 0 });
+
+  const failed = await go(env, 'passes.test.cjs', {
+    nonce: NONCE,
+    execFile: stdoutOf(`\n${line(NONCE, FAIL_FACTS)}\n`),
+  });
+  assert.equal(failed.outcome, 'failed_assertion');
+  assert.equal(failed.reason, 'assertion_failed');
+  assert.deepEqual(failed.tests, { passed: 0, failed: 1, skipped: 0 });
+  assert.deepEqual(
+    failed.failures.map((f) => [f.name, f.kind]),
+    [['t', 'assertion']],
+  );
+});
+
+test('crashed result_tampered: the one marker line carries a wrong nonce or none', async (t) => {
+  const env = await setup(t);
+  for (const stdout of [
+    `${line('qrstuvwxyz012345', PASS_FACTS)}\n`,
+    `${MARKER}${JSON.stringify(PASS_FACTS)}\n`,
+    `${line(NONCE.toUpperCase(), PASS_FACTS)}\n`,
+    `${line(`${NONCE}x`, PASS_FACTS)}\n`,
+    `${MARKER}${NONCE}${JSON.stringify(PASS_FACTS)}\n`,
+  ]) {
+    const result = await go(env, 'passes.test.cjs', { nonce: NONCE, execFile: stdoutOf(stdout) });
+    assertTampered(result);
+  }
+});
+
+test('crashed result_tampered: a genuine nonced line plus a forged one, in either order', async (t) => {
+  const env = await setup(t);
+  const genuine = line(NONCE, FAIL_FACTS);
+  for (const forged of [line('qrstuvwxyz012345', PASS_FACTS), `${MARKER}${JSON.stringify(PASS_FACTS)}`, genuine]) {
+    for (const stdout of [`${genuine}\n${forged}\n`, `${forged}\n${genuine}\n`]) {
+      const result = await go(env, 'passes.test.cjs', { nonce: NONCE, execFile: stdoutOf(stdout) });
+      assertTampered(result);
+    }
+  }
+});
+
+test('crashed harness_failed: the one nonced line is not valid JSON, or not a JSON object', async (t) => {
+  const env = await setup(t);
+  for (const body of ['{not json', '', '[1,2]', '"text"', 'null', '42', 'true']) {
+    const result = await go(env, 'passes.test.cjs', {
+      nonce: NONCE,
+      execFile: stdoutOf(`${line(NONCE, body)}\n`),
+    });
+    assert.equal(result.outcome, 'crashed', body);
+    assert.equal(result.reason, 'harness_failed', body);
+    assert.equal(result.version, null);
+    assert.equal(result.tz, null);
+    assert.equal(result.tzOffsetMinutes, null);
+    assert.deepEqual(result.tests, NO_TESTS);
+    assert.deepEqual(result.failures, []);
+    assert.deepEqual(result.assertions, []);
+  }
+});
+
+test('rejects with a TypeError, and runs nothing, on a bad nonce', async (t) => {
+  const env = await setup(t);
+  let spawned = 0;
+  const execFile = async () => {
+    spawned += 1;
+    return { stdout: '', stderr: '' };
+  };
+  const good = {
+    testFile: testPath('passes.test.cjs'),
+    versionDir: env.versionDir('1.2.3'),
+    expectedVersion: '1.2.3',
+    tmpDir: env.tmpDir,
+    execFile,
+  };
+  const bad = {
+    'nonce empty': '',
+    'nonce 15 characters': 'a'.repeat(15),
+    'nonce 129 characters': 'a'.repeat(129),
+    'nonce with a dash': 'abcdefgh-ijklmnop',
+    'nonce with a colon': 'abcdefgh:ijklmnop',
+    'nonce with a space': 'abcdefgh ijklmnop',
+    'nonce with a newline': 'abcdefghijklmnop\n',
+    'nonce non-ASCII letters': 'é'.repeat(16),
+    'nonce a number': 1234567890123456,
+    'nonce an object': {},
+    'nonce null': null,
+  };
+  for (const [label, nonce] of Object.entries(bad)) {
+    await assert.rejects(runRepro({ ...good, nonce }), TypeError, label);
+  }
+  assert.equal(spawned, 0, 'nothing was run');
+  await assertEmpty(env.tmpDir);
+});
+
+test('accepts nonces of 16 and of 128 letters and digits', async (t) => {
+  const env = await setup(t);
+  for (const nonce of ['aB3dE6gH9jK2mN5p', 'Z9'.repeat(64)]) {
+    const result = await go(env, 'passes.test.cjs', { nonce, execFile: stdoutOf(`${line(nonce, PASS_FACTS)}\n`) });
+    assert.equal(result.outcome, 'passed', `nonce of ${nonce.length}`);
+  }
+});
+
+/** An execFile whose promise has a child with a stdin stub, like the real one; records what reaches stdin. */
+function stdinExecFile(record, stdoutFor = () => '') {
+  return (file, args, options) => {
+    const call = { file, args, options, stdin: [] };
+    record.push(call);
+    let respond;
+    const promise = new Promise((resolve) => {
+      respond = resolve;
+    });
+    promise.child = {
+      stdin: {
+        on() {
+          return this;
+        },
+        write(chunk) {
+          call.stdin.push(String(chunk));
+          return true;
+        },
+        end(chunk) {
+          if (chunk !== undefined) call.stdin.push(String(chunk));
+          call.ended = true;
+          respond({ stdout: stdoutFor(call.stdin.join('')), stderr: '' });
+        },
+      },
+    };
+    // If stdin is never closed, answer anyway so the test fails on its assertions rather than hanging.
+    setTimeout(() => respond({ stdout: '', stderr: '' }), 2000).unref();
+    return promise;
+  };
+}
+
+test('the nonce goes to the child on stdin, which is then closed, and never into its arguments or environment', async (t) => {
+  const env = await setup(t);
+  const calls = [];
+  const result = await go(env, 'passes.test.cjs', {
+    nonce: NONCE,
+    execFile: stdinExecFile(calls, (sent) => `${line(sent.trim(), PASS_FACTS)}\n`),
+  });
+  assert.equal(calls.length, 1);
+  const [call] = calls;
+  assert.equal(call.stdin.join(''), `${NONCE}\n`);
+  assert.equal(call.ended, true, 'stdin is closed');
+  assert.ok(!JSON.stringify(call.args).includes(NONCE), 'nonce is not in the arguments');
+  assert.ok(!JSON.stringify(call.options.env).includes(NONCE), 'nonce is not in the environment');
+  assert.equal(result.outcome, 'passed');
+});
+
+test('without an injected nonce each run gets a fresh 48-hex-character one', async (t) => {
+  const env = await setup(t);
+  const calls = [];
+  const execFile = stdinExecFile(calls, (sent) => `${line(sent.trim(), PASS_FACTS)}\n`);
+  const first = await go(env, 'passes.test.cjs', { execFile });
+  const second = await go(env, 'passes.test.cjs', { execFile });
+  const sent = calls.map((c) => c.stdin.join('').trim());
+  assert.equal(sent.length, 2);
+  for (const nonce of sent) assert.match(nonce, /^[0-9a-f]{48}$/);
+  assert.notEqual(sent[0], sent[1]);
+  assert.equal(first.outcome, 'passed');
+  assert.equal(second.outcome, 'passed');
+  for (const call of calls) {
+    const nonce = call.stdin.join('').trim();
+    assert.ok(!JSON.stringify(call.args).includes(nonce));
+    assert.ok(!JSON.stringify(call.options.env).includes(nonce));
+  }
+});
+
+test('a stdin that errors (the child already gone) is not an error for runRepro', async (t) => {
+  const env = await setup(t);
+  // A real EventEmitter: if runRepro attached no 'error' listener, emit('error') would throw an uncaught EPIPE.
+  const seen = { errorListenersAtEnd: null, emitted: false, ended: false };
+  const execFile = () => {
+    let respond;
+    const promise = new Promise((resolve) => {
+      respond = resolve;
+    });
+    const stdin = new EventEmitter();
+    stdin.write = () => true;
+    stdin.end = () => {
+      seen.ended = true;
+      seen.errorListenersAtEnd = stdin.listenerCount('error');
+      process.nextTick(() => {
+        seen.emitted = true;
+        stdin.emit('error', Object.assign(new Error('write EPIPE'), { code: 'EPIPE', syscall: 'write' }));
+        setImmediate(() => respond({ stdout: '', stderr: '' }));
+      });
+      return stdin;
+    };
+    promise.child = { stdin };
+    // never hang if stdin is never closed
+    setTimeout(() => respond({ stdout: '', stderr: '' }), 2000).unref();
+    return promise;
+  };
+  const result = await go(env, 'passes.test.cjs', { execFile });
+  assert.equal(seen.ended, true, 'stdin was closed');
+  assert.equal(seen.emitted, true, 'the EPIPE was emitted while runRepro waited');
+  assert.ok(seen.errorListenersAtEnd >= 1, 'an error listener was attached to stdin before end()');
+  assert.equal(result.outcome, 'crashed');
+  assert.equal(result.reason, 'harness_failed');
+});
+
+// ----------------------------------------------------------- nonce_unreadable
+
+const NONCE_MARKER = '@@STILL_BROKEN_NONCE_UNREADABLE@@';
+const HARNESS = fileURLToPath(new URL('../../src/tools/repro_harness.js', import.meta.url));
+const execFileAsync = promisify(execFileCb);
+
+function assertNonceUnreadable(result) {
+  assert.equal(result.outcome, 'crashed');
+  assert.equal(result.reason, 'nonce_unreadable');
+  assert.equal(result.version, null);
+  assert.equal(result.tz, null);
+  assert.equal(result.tzOffsetMinutes, null);
+  assert.deepEqual(result.tests, NO_TESTS);
+  assert.deepEqual(result.failures, []);
+  assert.deepEqual(result.assertions, []);
+}
+
+test('the harness exports NONCE_PATTERN and NONCE_UNREADABLE_MARKER as stated', async () => {
+  const { NONCE_PATTERN, NONCE_UNREADABLE_MARKER } = await import('../../src/tools/repro_harness.js');
+  assert.equal(NONCE_UNREADABLE_MARKER, NONCE_MARKER);
+  assert.ok(NONCE_PATTERN.test('a'.repeat(16)));
+  assert.ok(NONCE_PATTERN.test('A1'.repeat(64)));
+  for (const bad of ['', 'a'.repeat(15), 'a'.repeat(129), 'abcdefghijklmno-', 'abcdefghijklmnop\n', ' abcdefghijklmnop']) {
+    assert.equal(NONCE_PATTERN.test(bad), false, JSON.stringify(bad));
+  }
+});
+
+test('crashed nonce_unreadable: no marker on stdout and the nonce-unreadable line on stderr (injected execFile)', async (t) => {
+  const env = await setup(t);
+  const result = await go(env, 'passes.test.cjs', {
+    nonce: NONCE,
+    execFile: async () => ({ stdout: 'some noise\n', stderr: `warning first\n${NONCE_MARKER}\n` }),
+  });
+  assertNonceUnreadable(result);
+});
+
+test('the nonce-unreadable line must be a whole stderr line; otherwise harness_failed', async (t) => {
+  const env = await setup(t);
+  for (const stderr of [`x ${NONCE_MARKER}\n`, `${NONCE_MARKER}x\n`, '']) {
+    const result = await go(env, 'passes.test.cjs', { nonce: NONCE, execFile: async () => ({ stdout: '', stderr }) });
+    assert.equal(result.reason, 'harness_failed', JSON.stringify(stderr));
+  }
+});
+
+test('a genuine result line wins over a nonce-unreadable line on stderr (a test cannot turn a real result into it)', async (t) => {
+  const env = await setup(t);
+  const result = await go(env, 'passes.test.cjs', {
+    nonce: NONCE,
+    execFile: async () => ({ stdout: `${line(NONCE, PASS_FACTS)}\n`, stderr: `${NONCE_MARKER}\n` }),
+  });
+  assert.equal(result.outcome, 'passed');
+  assert.equal(result.reason, 'all_passed');
+});
+
+test('result_tampered is checked before nonce_unreadable', async (t) => {
+  const env = await setup(t);
+  const result = await go(env, 'passes.test.cjs', {
+    nonce: NONCE,
+    execFile: async () => ({ stdout: `${line('qrstuvwxyz012345', PASS_FACTS)}\n`, stderr: `${NONCE_MARKER}\n` }),
+  });
+  assertTampered(result);
+});
+
+/** A test that leaves a file when it is loaded, so a run can prove the harness never loaded it. */
+const sentinelSource = (sentinel) => `require('node:fs').writeFileSync(${JSON.stringify(sentinel)}, 'loaded');
+require('dayjs');
+const { test } = require('node:test');
+test('loaded', () => {});
+`;
+
+test('a real child that gets no nonce on stdin: the harness does not load the test and runRepro says nonce_unreadable', async (t) => {
+  const env = await setup(t);
+  const sentinel = path.join(env.root, 'loaded.txt');
+  const calls = [];
+  // The real execFile, but its stdin is closed empty here and the returned promise has no child: no nonce reaches it.
+  const execFile = (file, args, options) => {
+    const real = execFileAsync(file, args, options);
+    real.child.stdin.on('error', () => {});
+    real.child.stdin.end();
+    calls.push({ file, args });
+    return real.then((out) => out, (error) => { throw error; });
+  };
+  const result = await goSource(env, 'sentinel.test.cjs', sentinelSource(sentinel), { execFile });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].file, process.execPath);
+  assertNonceUnreadable(result);
+  assert.ok(result.stderrTail.includes(NONCE_MARKER), result.stderrTail);
+  assert.equal(existsSync(sentinel), false, 'the test was never loaded');
+});
+
+/**
+ * Runs the harness as run_repro starts it (node <harness> <testFile> <configJson>), with `stdinText` as all of its
+ * stdin (main gets readNonce()'s result); returns its exit code and output.
+ */
+function runHarnessMain(env, testFile, stdinText) {
+  // The environment run_repro gives the child: NODE_PATH = <versionDir>/node_modules (plus SystemRoot).
+  const childEnv = { NODE_PATH: path.join(env.versionDir('1.2.3'), 'node_modules') };
+  if (process.env.SystemRoot) childEnv.SystemRoot = process.env.SystemRoot;
+  return new Promise((resolve) => {
+    const child = execFileCb(
+      process.execPath,
+      [HARNESS, testFile, JSON.stringify({ tz: 'UTC' })],
+      { windowsHide: true, timeout: 30_000, env: childEnv },
+      (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }),
+    );
+    child.stdin.on('error', () => {});
+    child.stdin.end(stdinText);
+  });
+}
+
+for (const [name, nonce] of [
+  ['an empty nonce', ''],
+  ['a nonce shorter than 16', 'abc123'],
+  ['a nonce with a dash', 'abcdefgh-ijklmnop'],
+  ['a nonce of 129 characters', 'a'.repeat(129)],
+]) {
+  test(`harness main with ${name}: the marker on stderr, nothing on stdout, exit code 3, the test not loaded`, async (t) => {
+    const env = await setup(t);
+    const sentinel = path.join(env.root, 'loaded.txt');
+    const testFile = path.join(env.root, 'sentinel.test.cjs');
+    await writeFile(testFile, sentinelSource(sentinel));
+    const out = await runHarnessMain(env, testFile, nonce);
+    assert.equal(out.stdout, '', 'nothing on stdout');
+    assert.ok(out.stderr.split(/\r?\n/).includes(NONCE_MARKER), JSON.stringify(out.stderr));
+    assert.equal(out.code, 3);
+    assert.equal(existsSync(sentinel), false, 'the test was never loaded');
+  });
+}
+
+test('harness main with a valid nonce loads the test and writes the nonced result line', async (t) => {
+  const env = await setup(t);
+  const sentinel = path.join(env.root, 'loaded.txt');
+  const testFile = path.join(env.root, 'sentinel.test.cjs');
+  await writeFile(testFile, sentinelSource(sentinel));
+  const out = await runHarnessMain(env, testFile, `${NONCE}\n`);
+  assert.ok(existsSync(sentinel), 'the test was loaded');
+  assert.ok(out.stdout.includes(`\n${MARKER}${NONCE}:`), out.stdout);
+  assert.ok(!out.stderr.includes(NONCE_MARKER));
+});
+
+test('a real run with an injected nonce gives the real outcome', async (t) => {
+  const env = await setup(t);
+  const passed = await go(env, 'passes.test.cjs', { nonce: NONCE });
+  assert.equal(passed.outcome, 'passed');
+  assert.equal(passed.reason, 'all_passed');
+  const failed = await go(env, 'fails.test.cjs', { nonce: NONCE, tz: 'Europe/London' });
+  assert.equal(failed.outcome, 'failed_assertion');
+  assert.equal(failed.reason, 'assertion_failed');
+});
+
+// Generated at test time (SonarQube would judge stored copies as real tests).
+const NONCE_HIDDEN_SOURCE = `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+
+require('dayjs');
+
+const nonce = '${NONCE}';
+
+test('the nonce is in neither the environment nor the arguments, and stdin is drained', () => {
+  assert.ok(!JSON.stringify(process.env).includes(nonce), 'env');
+  assert.ok(!JSON.stringify(process.argv).includes(nonce), 'argv');
+  assert.ok(!JSON.stringify(process.execArgv).includes(nonce), 'execArgv');
+  let rest = '';
+  try {
+    rest = readFileSync(0, 'utf8');
+  } catch {
+    rest = '';
+  }
+  assert.ok(!rest.includes(nonce), 'stdin');
+});
+`;
+
+test('the child test cannot find the nonce in its environment, arguments or stdin', async (t) => {
+  const env = await setup(t);
+  const result = await goSource(env, 'nonce_hidden.test.cjs', NONCE_HIDDEN_SOURCE, { nonce: NONCE });
+  assert.equal(result.outcome, 'passed', JSON.stringify(result.failures));
+  assert.equal(result.reason, 'all_passed');
+});
+
+const STDOUT_REPLACED_SOURCE = `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+require('dayjs');
+
+// Try to hide the harness's result line.
+process.stdout.write = () => true;
+console.log = () => {};
+
+test('fails after hiding stdout', () => {
+  assert.equal(1, 2);
+});
+`;
+
+test('failed_assertion: a test that replaces process.stdout.write cannot hide its result line', async (t) => {
+  const env = await setup(t);
+  const result = await goSource(env, 'stdout_replaced.test.cjs', STDOUT_REPLACED_SOURCE);
+  assert.equal(result.outcome, 'failed_assertion');
+  assert.equal(result.reason, 'assertion_failed');
+  assert.equal(result.version, '1.2.3');
+  assert.deepEqual(result.tests, { passed: 0, failed: 1, skipped: 0 });
+  assert.deepEqual(result.assertions, [{ method: 'equal', expected: 2 }]);
+});
+
+const forgedPassSource = (writer) => `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+require('dayjs');
+
+const facts = ${JSON.stringify(PASS_FACTS)};
+const forged = '\\n${MARKER}' + 'guessedguessed00' + ':' + JSON.stringify(facts) + '\\n';
+${writer}
+
+test('passes, but forged a nonced-looking result line', () => {
+  assert.equal(1, 1);
+});
+`;
+
+for (const [label, writer] of [
+  ['console.log', 'console.log(forged);'],
+  ['process.stdout.write', 'process.stdout.write(forged);'],
+  ['fs.writeSync to fd 1', 'fs.writeSync(1, forged);'],
+  ['on exit', "process.on('exit', () => fs.writeSync(1, forged));"],
+]) {
+  test(`crashed result_tampered: a passing test that prints a forged marker line (${label})`, async (t) => {
+    const env = await setup(t);
+    const result = await goSource(env, 'forged_pass.test.cjs', forgedPassSource(writer));
+    assertTampered(result);
+  });
+}
+
+const EXIT_EARLY_SOURCE = `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+require('dayjs');
+
+test('exits before the harness reports', () => {
+  assert.equal(1, 1);
+  process.exit(0);
+});
+`;
+
+test('crashed harness_failed: a test that calls process.exit before the harness reports', async (t) => {
+  const env = await setup(t);
+  const result = await goSource(env, 'exit_early.test.cjs', EXIT_EARLY_SOURCE);
+  assert.equal(result.outcome, 'crashed');
+  assert.equal(result.reason, 'harness_failed');
+});
+
+// ------------------------------------------------------------ readNonce
+
+test('readNonce reads all of stdin, trimmed, with an injected reader', async () => {
+  const { readNonce } = await import('../../src/tools/repro_harness.js');
+  const calls = [];
+  assert.equal(
+    readNonce((...args) => {
+      calls.push(args);
+      return 'a1b2c3d4e5f60718293a4b5c\n';
+    }),
+    'a1b2c3d4e5f60718293a4b5c',
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 0, 'reads file descriptor 0');
+  assert.equal(readNonce(() => '  abcdefghijklmnop \r\n'), 'abcdefghijklmnop');
+  assert.equal(readNonce(() => ''), '');
+  assert.equal(
+    readNonce(() => {
+      throw new Error('EOF');
+    }),
+    '',
+  );
+});
+
+test('the harness marker is the one the result lines use', async () => {
+  const { RESULT_MARKER } = await import('../../src/tools/repro_harness.js');
+  assert.equal(RESULT_MARKER, MARKER);
 });
 
 // -------------------------------------------------------------- bad input

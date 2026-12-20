@@ -33,6 +33,7 @@ function defaults(issue, extra = {}) {
     versions: { reported: null, latest: null, fix: null },
     runs: [],
     commit: null,
+    failingLine: null,
     duplicateOf: null,
     gate: null,
     costUsd: 0,
@@ -51,6 +52,7 @@ const fullRecord = {
   versions: { reported: '1.8.0', latest: '1.11.0', fix: '1.10.5' },
   runs: [{ version: '1.8.0', outcome: 'failed_assertion', nested: { list: [1, 'two', null, true] } }, { version: '1.11.0', outcome: 'passed' }],
   commit: 'abcdef1234567890',
+  failingLine: 'src/plugin/utc/index.js:42',
   duplicateOf: null,
   gate: { status: 'OK', conditions: [{ metric: 'coverage', value: 91.5 }] },
   costUsd: 1.25,
@@ -79,6 +81,7 @@ test('writeRecord: example fills defaults and sets updatedAt from now', async (t
     versions: { reported: null, latest: null, fix: null },
     runs: [],
     commit: null,
+    failingLine: null,
     duplicateOf: null,
     gate: null,
     costUsd: 0,
@@ -266,6 +269,41 @@ test('writeRecord: rejects fields with the wrong type', async (t) => {
   ];
   for (const fields of bad) {
     await assert.rejects(writeRecord({ dir, record: { issue: 1, ...fields }, now: () => 0 }), TypeError, JSON.stringify(fields));
+  }
+  assert.deepEqual(await listOrEmpty(dir), []);
+});
+
+test('writeRecord: keeps a valid failingLine', async (t) => {
+  const dir = await makeTempDir(t);
+  const stored = await writeRecord({ dir, record: { issue: 933, failingLine: 'src/index.js:120' }, now: () => 0 });
+  assert.deepEqual(stored, defaults(933, { failingLine: 'src/index.js:120', updatedAt: EPOCH_ISO }));
+  assert.deepEqual(await readRecord({ dir, issue: 933 }), stored);
+});
+
+test('writeRecord: failingLine null or absent is stored as null', async (t) => {
+  const dir = await makeTempDir(t);
+  assert.equal((await writeRecord({ dir, record: { issue: 1, failingLine: null }, now: () => 0 })).failingLine, null);
+  assert.equal((await writeRecord({ dir, record: { issue: 2 }, now: () => 0 })).failingLine, null);
+  assert.equal((await readRecord({ dir, issue: 1 })).failingLine, null);
+});
+
+test('updateRecord: sets and resets failingLine', async (t) => {
+  const dir = await makeTempDir(t);
+  await writeRecord({ dir, record: { issue: 5, title: 'x' }, now: () => 0 });
+  const set = await updateRecord({ dir, issue: 5, patch: { failingLine: 'src/plugin/utc/index.js:42' }, now: () => 0 });
+  assert.equal(set.failingLine, 'src/plugin/utc/index.js:42');
+  assert.equal(set.title, 'x');
+  const reset = await updateRecord({ dir, issue: 5, patch: { failingLine: null }, now: () => 0 });
+  assert.equal(reset.failingLine, null);
+  await assert.rejects(updateRecord({ dir, issue: 5, patch: { failingLine: 'index.js' }, now: () => 0 }), TypeError);
+  assert.equal((await readRecord({ dir, issue: 5 })).failingLine, null);
+});
+
+test('writeRecord: rejects an invalid failingLine and writes nothing', async (t) => {
+  const dir = await makeTempDir(t);
+  const bad = [5, {}, [], true, '', 'index.js', 'index.js:', 'index.js:0', 'index.js:-3', 'index.js:1.5', 'index.js:abc'];
+  for (const failingLine of bad) {
+    await assert.rejects(writeRecord({ dir, record: { issue: 1, failingLine }, now: () => 0 }), TypeError, JSON.stringify(failingLine));
   }
   assert.deepEqual(await listOrEmpty(dir), []);
 });

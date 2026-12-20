@@ -1,0 +1,2 @@
+# Night logs are hashed byte for byte into the audit chain: never convert their line endings.
+runs/** -text
