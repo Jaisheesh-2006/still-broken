@@ -70,5 +70,5 @@ export function toForkTest(input) {
   });
   if (bad !== null) return { ok: false, reason: 'require_not_allowed', module: bad };
   const head = [`${FORK_TEST_HEADER} #${issue}`, ...(usesTest ? [SHIM] : [])].join('\n');
-  return { ok: true, path, text: `${head}\n\n${body.replace(/\s+$/, '')}\n` };
+  return { ok: true, path, text: `${head}\n\n${body.trimEnd()}\n` };
 }

@@ -84,10 +84,17 @@ function allowedTokens(value) {
   return { numbers: new Set(text.match(NUMBER) ?? []), urls: new Set(text.match(URL_TOKEN) ?? []) };
 }
 
+/** The text without its trailing '.', ',', ';' and ':' characters (a loop, not a backtracking regex: S8786). */
+function dropTrailingPunctuation(text) {
+  let end = text.length;
+  while (end > 0 && '.,;:'.includes(text[end - 1])) end -= 1;
+  return text.slice(0, end);
+}
+
 /** True when every number and link in text appears in the allowed facts (code decides; the model only words). */
 function onlyKnown(text, allowed) {
   const urls = text.match(URL_TOKEN) ?? [];
-  if (!urls.every((u) => allowed.urls.has(u.replace(/[.,;:]+$/, '')))) return false;
+  if (!urls.every((u) => allowed.urls.has(dropTrailingPunctuation(u)))) return false;
   const withoutUrls = text.replace(URL_TOKEN, ' ');
   return (withoutUrls.match(NUMBER) ?? []).every((n) => allowed.numbers.has(n));
 }

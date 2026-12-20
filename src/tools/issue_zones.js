@@ -1,8 +1,12 @@
 /** The most issue-named zones a proof runs in, besides the base zone (PLAN.md Phase 3, fix 1). */
 export const MAX_ISSUE_ZONES = 3;
 
-/** Anything shaped like an IANA name: `Area/Location` or `Area/Location/Sub`. Checked against the zone list after. */
-const ZONE_LIKE = /[A-Za-z][A-Za-z_]*(?:\/[A-Za-z0-9_+-]+){1,2}/g;
+/**
+ * Anything shaped like an IANA name: `Area/Location` or `Area/Location/Sub`. Checked against the zone list after. A
+ * match never starts in the middle of a letter run (the lookbehind), so a long run without a '/' is scanned once,
+ * not once per letter (SonarQube S8786: the text is untrusted issue text).
+ */
+const ZONE_LIKE = /(?<![A-Za-z_])[A-Za-z][A-Za-z_]*(?:\/[A-Za-z0-9_+-]+){1,2}/g;
 
 function supportedZones() {
   return Intl.supportedValuesOf('timeZone');

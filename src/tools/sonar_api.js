@@ -21,7 +21,9 @@ export function checkSonarInput(input) {
   if (typeof token !== 'string' || token === '') throw new TypeError('token must be a non-empty string');
   if (typeof fetch !== 'function') throw new TypeError('fetch must be a function');
   if (typeof baseUrl !== 'string' || !/^https?:\/\/[^\s/]+/.test(baseUrl)) throw new TypeError('baseUrl must be an http(s) URL');
-  return { projectKey, token, fetch, baseUrl: baseUrl.replace(/\/+$/, '') };
+  let end = baseUrl.length;
+  while (end > 0 && baseUrl[end - 1] === '/') end -= 1;
+  return { projectKey, token, fetch, baseUrl: baseUrl.slice(0, end) };
 }
 
 /**
