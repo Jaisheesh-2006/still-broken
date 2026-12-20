@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "outcome": {
+    "status": "completed"
+  },
+  "exit_code": 0,
+  "final_text": "I could not decide whether the test is faithful.",
+  "usage": {
+    "turn": {
+      "estimated_usd_micros": 1000
+    }
+  },
+  "model_steps": 2
+}

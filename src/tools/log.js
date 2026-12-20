@@ -1,7 +1,22 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const NIGHT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/** A night id's characters: ASCII letters, digits, '.', '_' and '-', starting with a letter or digit. */
+export const NIGHT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/** The longest night id, so a Tirion session id `issue-<n>-<role>-<nightId>` stays within Tirion's 128 characters. */
+export const MAX_NIGHT_ID_LENGTH = 64;
+
+/**
+ * The project's one night-id rule (log files, audit chains, state files, Tirion session ids). Pure.
+ * @param {unknown} value
+ * @returns {boolean} true when value is a string of 1 to MAX_NIGHT_ID_LENGTH (64) characters matching NIGHT_ID_PATTERN.
+ * @example isNightId('night-2026-12-20') // → true
+ * @example isNightId('a/b') // → false
+ * @example isNightId('a'.repeat(65)) // → false
+ */
+export function isNightId(value) {
+  return typeof value === 'string' && value.length <= MAX_NIGHT_ID_LENGTH && NIGHT_ID_PATTERN.test(value);
+}
 
 /**
  * Formats one log line. Pure.
@@ -47,7 +62,8 @@ export function formatLogLine(entry) {
  * (recursively) if missing. Never rewrites or removes earlier lines.
  * @param {object} input
  * @param {string} input.runsDir     Folder for night logs. Required non-empty string.
- * @param {string} input.nightId     Matches /^[A-Za-z0-9][A-Za-z0-9._-]*$/ (so no slashes, no path traversal).
+ * @param {string} input.nightId     isNightId: matches /^[A-Za-z0-9][A-Za-z0-9._-]*$/ and is at most 64 characters
+ *   (so no slashes, no path traversal).
  * @param {number|null} input.issue  As formatLogLine.
  * @param {string} input.step        As formatLogLine.
  * @param {string} input.result      As formatLogLine.
@@ -62,7 +78,7 @@ export function formatLogLine(entry) {
 export async function appendLog(input) {
   const { runsDir, nightId, issue, step, result, costUsd = 0, now = Date.now } = input ?? {};
   if (typeof runsDir !== 'string' || runsDir === '') throw new TypeError('runsDir must be a non-empty string');
-  if (typeof nightId !== 'string' || !NIGHT_ID.test(nightId)) throw new TypeError(`invalid nightId: ${nightId}`);
+  if (!isNightId(nightId)) throw new TypeError(`invalid nightId: ${nightId}`);
   const line = formatLogLine({ at: now(), issue, step, result, costUsd });
   const file = path.join(runsDir, `${nightId}.log`);
   await mkdir(runsDir, { recursive: true });

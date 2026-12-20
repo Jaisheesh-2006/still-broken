@@ -10,7 +10,7 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 |---|---|---|---|
 | 0. Start | Fri 18 – Sat 19 | Skeleton, CI and SonarQube for `still-broken` | **Done** |
 | 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | **Done** (1a and 1b) |
-| 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | |
+| 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | **Done** |
 | 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | |
 | 4. Harden | Tue 22 | Fix what the night exposed; backup 6-hour night | |
 | 5. Ship | Wed 23 | Video, posts, submission by 20:00 IST | |
@@ -111,41 +111,62 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 ### Flow for one issue
 ```
 Scout ─► Reproducer ─► check_test ─► Examiner ─► Sceptic ─► verdict ─► Clerk
-              ▲            │ weak test
-              └─ retry once┘
+              ▲            │ weak test                │ veto
+              └────────────┴────── retry once ───────┘
 ```
+A weak test or a veto is a returned value, not an error, so the retry is a workflow loop edge back to the Reproducer (`loop: { until, maxPasses: 2 }`), not step `retry`. The Reproducer's second attempt gets the reason.
 
 ### Build
 - **`run_tirion`:** calls `tirion.exe` headless with:
   - `--prompt`, `--cd <worktree>`, `--access workspace`, `--prompt-permission-mode fail-on-ask`, `--timeout`, `--format result-json`
-  - a fixed `--session-id` per issue, with `--resume-existing`
+  - a fixed `--session-id` per issue, role **and night** (for example `issue-929-sceptic-night-2026-12-21`), with `--resume-existing`. A restart in the same night returns to the same conversation; a new night starts fresh, so a trial night's answers never reach the real one. Never one session for two roles: the Sceptic must not see the Reproducer's reasoning
   - a cost cap (`TIRION_SESSION_COST_CAP_USD`) and `--max-model-requests`
   - `--no-memory-auto-save`, so one issue's answer can't leak into another or skew the accuracy score
   - `--no-subagents`, and `--deny-tool` for what the role must not use
-  - `--output-schema` for the Sceptic's veto and every other structured answer. It fails before the turn on unsupported routes, so try it on `claude-plan` first
+  - **No `--output-schema`:** the `claude-plan` route refuses it before the turn (checked 19 Dec). The prompt spells out the JSON shape, and `run_tirion` parses the answer from `final_text` and checks it with `validateAgainstSchema`. An answer that fails the check counts as a veto (fail closed)
 
-  It reads the JSON result. It runs through Omega's `CommandSubagentRunner` (cookbook recipe 52) with `inheritEnv: false`, plus the variables Tirion needs.
+  It runs as an Omega worker, so each role is named in Omega's records:
+  - A worker manifest per role (`createOmegaDelegatedWorkerAdapterManifest`): the Reproducer as `implementer`, the Sceptic as `reviewer`. `createDelegatedWorkerAdapterSubagentProfile` turns it into a runnable profile.
+  - `CommandSubagentRunner` (cookbook recipe 52) in a `LocalSandbox` with `inheritEnv: false`, `secretEnv` for `USERPROFILE`, `APPDATA` and `LOCALAPPDATA`, and `commandAllowlist` holding the **absolute** path of `tirion.exe` (a bare name only passes if it is on the pinned PATH).
+  - The prompt goes on stdin with `--prompt -`, which the runner does by default; this avoids Windows' 32,767-character command-line limit.
+  - It passes the workflow step's abort signal to `run({ signal })`, so a step timeout stops Tirion.
+  - It parses Tirion's JSON result and checks it with Omega's `validateAgainstSchema` before using it.
 - **`find_fix_version`:** binary search over published npm versions.
-- **`bisect_commit`:** `git bisect run` between the last bad and first good version, saving progress after every step. When old commits won't install, the verdict stays at version level and says so.
-- **`group_duplicates`:** groups issues with the same fixing commit or the same failing line.
-- **Workflow:** Omega's `createWorkflowCheckpointer` with `SqliteWorkflowRunStore`, and one `threadId` per issue.
-  - Raise `maxSupersteps` above 64.
-  - On start, stop leftover Tirion processes and clean their worktrees.
-  - Before a retry, reset the worktree (`git status`).
+- **`bisect_commit`:** `git bisect run` between the last bad and first good version, saving progress after every step. When old commits won't install, the verdict stays at version level and says so. **Not built in Phase 2** (cut line): verdicts are version-level and every record says so. Build it in Phase 3 only if time allows.
+- **`group_duplicates`:** groups issues with the same fixing commit or the same failing line. Until `bisect_commit` exists, both are null, so no issue gets the `duplicate` verdict (2 of the 15 dev issues are duplicates; the report says so).
+- **Workflow: one Omega workflow per issue.**
+  - `defineWorkflow` with one `toolStep` per role; give each step a `label` and `description` so roles read clearly.
+  - `createWorkflowCheckpointer` with `await SqliteWorkflowRunStore.open(path)` (`durability: "sync"`), one state file per night (`runs/state/<nightId>.sqlite`), and `threadId = issue-<n>`. With one shared file, a later night would skip every issue an earlier night finished. A restart resumes only with the same `--night-id`, so real runs always pass it (the default is the UTC date, which changes at midnight UTC). `runWorkflow` and `getWorkflowState` are methods of the app from `createOmega()`; create it with `journal: false`.
+  - Every step tool has `annotations` with `idempotent: true` (they are, by the rerun rules in AGENTS.md), plus `risk` and `destructive` where they apply.
+  - Step `retry` (attempts and backoff) and `config.timeout` handle thrown errors and hung calls.
+  - `workflowToMermaid(workflow)` draws the role diagram for the README and the video.
+- **The night loop** goes through the candidates in order:
+  - It calls `getWorkflowState(threadId)` first. It **skips** an issue whose thread `succeeded` or `failed`, and resumes one that is `running`. Calling `runWorkflow` on a finished thread starts it over from scratch, which would fail the pull-the-plug test.
+  - Clean stop: `drain: AbortSignal.timeout(deadline)`, never the hard-abort `signal` (an aborted run restarts from scratch). `drain` waits for the current step, so the deadline leaves at least one step timeout of headroom, and the loop checks the clock before starting each issue.
+  - On start, and after any step timeout, it kills leftover Tirion processes **by command line** (`Get-CimInstance Win32_Process` where CommandLine contains `--session-id issue-`, then `taskkill /PID <pid> /T /F`). Never by image name, which would also kill your own Tirion session. Windows doesn't kill child processes, and Omega doesn't either. Then it cleans their worktrees.
+  - Before a retry, it resets the worktree (`git status`).
+- **The readable log:** Omega's `onEvent` (`workflow.step.started`, `finished`, `retrying`, `failed`, `workflow.checkpointed`) writes one line per step to `runs/`, with the attempt number. The same place feeds the audit chain.
 - **Tamper-evident log:**
-  - Every step is written to `runs/` and also to Omega's audit ledger (`FileOmegaAuditLogStore` with a key, checked by `verifyChain()`). Check the exact API in omega-docs first.
-  - `npm run verify-log` prints whether the chain is valid, the run's length and any gaps.
+  - `FileOmegaAuditLogStore.record()` fails on Windows: its directory `fsync` throws `EPERM`, so the anchor is never written and the chain can't be verified (reproduced 19 Dec; to be reported upstream). We write our own small single-writer store with Omega's exported `makeEntry` and `makeAuditChainAnchor`, skipping the directory `fsync`.
+  - Each entry is shaped as an `OmegaOperationAuthorization` and carries the hash of its `runs/` line in `fingerprint`.
+  - `npm run verify-log` checks it with Omega's own `FileOmegaAuditLogStore.verifyChain()` (read-only, works on Windows) and prints whether the chain is valid, its length and the first break (an edited entry gives `hash_mismatch`, a cut tail gives `length_anchor_mismatch`).
+  - It then checks the readable log against the chain: line *i* of `runs/<nightId>.log` must hash to entry *i*'s `fingerprint`, and the counts must match. It prints the first line that differs. Without this, an edited `runs/` log, which is what judges read, would still verify as valid.
+  - The HMAC key is a new variable (`AUDIT_LOG_KEY`), so it goes in `.env.example`.
   - Why: it proves the 6-hour log wasn't edited, the rule judges check hardest, and it uses an Omega feature few teams will.
-- **MCP servers per role:** headless Tirion loads every user-level MCP server. `run_tirion` gives each role only what it needs (`--mcp-config`): the Reproducer and Sceptic none, the Fixer read-only SonarQube.
+- **Not used, on purpose:** Omega's tool journal (tested: after a kill it refuses a step that isn't marked idempotent and fails the issue, and with every step idempotent it adds nothing to checkpoints), the work queue, the harness, society and governed budgets, the verified task tree and promotion engine, durable-run workers, crews and handoffs (they need an Omega model provider), an OTLP collector and Omega's schedule helpers (they don't run on a clock; use Windows Task Scheduler). A per-issue thread makes at most 14 step runs (`issueWorkflowCeiling()`), so the default `maxSupersteps` of 64 is enough.
+- **MCP servers per role:** headless Tirion loads every user-level MCP server (here `sonarqube` and `omega-docs`), and `--mcp-config` only **adds** servers (`tirion --help`: it "injects" them). So `run_tirion` removes them with `--deny-tool 'mcp*'` (Tirion names them `mcp__<server>__<tool>` and `mcp_*`) for the Reproducer and the Sceptic. The Fixer (Phase 3) gets only SonarQube's read tools. Check once that a live call's input tokens drop.
+- **Agent prompts** (`src/agents/`, and the Fixer and Reporter later) follow one shape: a role, the data in XML tags, the task with what "done" means, and the exact output shape. Untrusted text goes inside its own tag, and only that tag's name is neutralised inside it, so the text can't close the tag. Other `<` and `>` stay as they are, because `check_test` compares expected values with the raw issue text. Rules the code enforces (`checkProofSource`, the schema) are stated plainly, not shouted. Add a rule to a prompt only to fix a failure seen in a dev run.
 
 ### Models
 - Every model call goes through Tirion on the Claude plan (profile `claude-plan`). Omega calls no model.
 - The Sceptic uses a different model from the Reproducer, for example Sonnet against Opus.
 - Night runs lean on Sonnet or Haiku. Backup: a second Tirion profile (ChatGPT free sign-in or Copilot).
 
+**Before the live run:** set the night's variables in `.env` (see `.env.example`), install PowerShell 7 (`winget install --id Microsoft.PowerShell --source winget`; the `pwsh` on this PC is only a Store alias that Node can't start), and run outside Tirion's sandbox (inside it Tirion can't list processes or read the `claude-plan` profile).
+
 **Done when:**
 - 5 `eval/dev.json` issues run unattended.
-- Killing and restarting the run repeats no finished step.
+- Killing and restarting the run repeats no finished step, and Omega's own state shows it: `getWorkflowState` gives the killed issue as `running` with the next step in `nextNodeIds`, and `getWorkflowStateHistory` lists its checkpoints.
 - `npm run verify-log` reports a valid chain across the restart.
 - A 1–2 hour trial runs overnight.
 
@@ -165,7 +186,7 @@ Reproducer ─► check_test ─► open_pr ─► sonar_gate ─► Examiner �
 
 | Tool | What it does |
 |---|---|
-| `open_pr` | One fixed branch name per issue; checks whether the PR exists before creating it. Runs `tirion secrets scan` before pushing. PRs go into the fork's `dev` |
+| `open_pr` | One fixed branch name per issue; checks whether the PR exists before creating it. Runs `tirion secrets scan` before pushing. Writes the audit chain's latest hash into the PR description, so GitHub's timestamp witnesses the log (judges can't check a keyed chain without the key). PRs go into the fork's `dev` |
 | `sonar_gate` | Reads the gate for a PR's exact head commit from `GET https://sonarcloud.io/api/qualitygates/project_status?projectKey=<key>&pullRequest=<n>`, polling because the Free plan has no webhooks. Passes only when the gate is OK **and** the PR has zero new open issues (`GET https://sonarcloud.io/api/issues/search?componentKeys=<key>&pullRequest=<n>&issueStatuses=OPEN`), because the gate passed a test SonarQube flagged with S2699 (fork PR #4). "Not computed" counts as failed. Returns the issues' rules and lines, for the retry |
 | `sonar_issues_at` | SonarQube issues on given lines of a file |
 | `sonar_coverage` | Coverage before and after |
@@ -184,7 +205,7 @@ Reproducer ─► check_test ─► open_pr ─► sonar_gate ─► Examiner �
 2. **Every fix goes through the same check** before a human sees it.
 3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count.
 4. **Coverage gain:** regression tests raise coverage, and the report shows it.
-5. **Agents can't cheat:** they only get read-only SonarQube tools. The tools for marking issues accepted and hotspots safe are blocked, and the code reads the gate itself.
+5. **Agents can't cheat:** they only get read-only SonarQube tools. The tools for marking issues accepted and hotspots safe are blocked with `--deny-tool` (`mcp__sonarqube__change_*`), and the code reads the gate itself.
 6. **Count the refusals honestly:** the report says "SonarQube rejected N agent tests" and "N edits blocked", even when N is zero. Never stage one: a staged demo disqualifies.
 
 ### What gets merged
@@ -213,6 +234,7 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - the Sceptic's vetoes
   - fixes SonarQube rejected
   - checks that didn't run
+  - issues whose workflow failed and got no verdict (for example, today's dayjs version wouldn't install), read from Omega's state, because they have no ledger record
   - what went wrong
 
 **Done when:**
@@ -230,7 +252,7 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - how to run them
   - the other tools used: Claude Code for planning, review, AGENTS.md and the answer key
 - Check for rivals with the same idea. Our differences: a real backlog, the fixing commit, published accuracy with a holdout, and a log that proves it wasn't edited.
-- **Night 2 builds on night 1:** night 1's "could not reproduce" issues are saved to Omega memory, and night 2 rechecks them with a different approach. The report shows how many night 2 resolved.
+- **Night 2 builds on night 1:** night 1's "could not reproduce" issues are saved to Omega memory (`recordOperationalLesson` with a `FileMemoryStore`, tagged by issue), and night 2 rechecks them with a different approach. The report shows how many night 2 resolved. The holdout is scored on night 1 only: feeding holdout results into night 2's prompts would break the "never tune on the holdout" rule.
 - **One upstream PR, by you (optional, your call):**
   - You, not the agents, open one PR to iamkun/dayjs with the DST fix and its test, saying it was found and written with AI help.
   - The agents still never post upstream.

@@ -1,0 +1,6 @@
+{
+  "ProcessId": 4242,
+  "ParentProcessId": 3000,
+  "Name": "tirion.exe",
+  "CommandLine": "tirion.exe --session-id issue-929-sceptic ..."
+}

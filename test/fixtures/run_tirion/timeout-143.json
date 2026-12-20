@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "outcome": {
+    "status": "cancelled"
+  },
+  "exit_code": 143,
+  "exit_classification": "timeout",
+  "usage": {
+    "turn": {
+      "estimated_usd_micros": 50000
+    }
+  },
+  "model_steps": 5,
+  "error": "turn timed out after 300s"
+}

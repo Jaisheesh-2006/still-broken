@@ -1,15 +1,42 @@
-// Child-process side of run_repro. Started as `node repro_harness.js <testFile> <configJson>`.
-// It only collects facts; run_repro.js decides the outcome from them.
+// Child-process side of run_repro. Started as `node repro_harness.js <testFile> <configJson>`, with the run's nonce
+// written to its stdin (then stdin is closed). It only collects facts; run_repro.js decides the outcome from them.
 import assert from 'node:assert';
 import strictAssert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { run } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-/** Prefix of the single stdout line that carries the harness result as JSON. */
+/**
+ * Prefix of the single stdout line that carries the harness result. The full line is
+ * `${RESULT_MARKER}${nonce}:${JSON facts}`, where nonce is the run's secret read from stdin.
+ */
 export const RESULT_MARKER = '@@STILL_BROKEN_REPRO@@';
+/** A run's nonce: 16 to 128 ASCII letters and digits (run_repro checks the same rule on its input). */
+export const NONCE_PATTERN = /^[A-Za-z0-9]{16,128}$/;
+/** The one stderr line the harness writes, instead of loading the test, when stdin gave no valid nonce. */
+export const NONCE_UNREADABLE_MARKER = '@@STILL_BROKEN_NONCE_UNREADABLE@@';
+
+// Taken once, when the harness loads and before any test code runs, so a test that later replaces
+// process.stdout.write, console, fs.writeSync (even with syncBuiltinESMExports) or JSON.stringify does not
+// change how the result line is written.
+const writeFd = writeSync;
+const stringify = JSON.stringify;
+const toBuffer = Buffer.from.bind(Buffer);
+
+/** Writes all of `text` to fd, retrying while a non-blocking pipe is full (EAGAIN). */
+function writeAll(fd, text) {
+  const buffer = toBuffer(text, 'utf8');
+  let offset = 0;
+  while (offset < buffer.length) {
+    try {
+      offset += writeFd(fd, buffer, offset, buffer.length - offset);
+    } catch (error) {
+      if (error?.code !== 'EAGAIN') throw error;
+    }
+  }
+}
 
 /** Assertion methods whose second argument is the expected value. */
 export const COMPARE_METHODS = Object.freeze([
@@ -128,11 +155,42 @@ function toEvent(type, data, testFile) {
 }
 
 /**
- * Runs the test file in this process and prints one RESULT_MARKER line.
+ * Reads the run's nonce: all of stdin up to its end, trimmed. Call it before any test code loads, so the
+ * test finds stdin already drained. A missing or unreadable stdin gives ''.
+ * @param {(fd: number, encoding: string) => string} [read=readFileSync]
+ * @returns {string}
+ * @example readNonce(() => 'a1b2c3d4e5f60718293a4b5c\n') // → 'a1b2c3d4e5f60718293a4b5c'
+ * @example readNonce(() => { throw new Error('EOF'); }) // → ''
+ */
+export function readNonce(read = readFileSync) {
+  try {
+    return String(read(0, 'utf8')).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Runs the test file in this process, then writes exactly one line to file descriptor 1 (stdout):
+ * `\n${RESULT_MARKER}${nonce}:${JSON facts}\n`. It is written with fs.writeSync taken when the harness loaded, not
+ * with process.stdout.write, so a test that replaces process.stdout.write or console cannot hide or reword it.
+ * When nonce does not match NONCE_PATTERN (stdin was unreadable or empty), the test is not loaded at all: it writes
+ * `\n${NONCE_UNREADABLE_MARKER}\n` to file descriptor 2 (stderr), nothing to stdout, and sets process.exitCode 3;
+ * run_repro then reports crashed 'nonce_unreadable'. main is meant to run as the entry script, started by run_repro
+ * with NODE_PATH = <versionDir>/node_modules; dayjs is resolved from the test file, so without it version is null and
+ * the test is not loaded.
  * @param {string} testFile  Absolute path.
  * @param {{ tz: string }} config
+ * @param {string} [nonce='']  The run's secret, from readNonce(). Never put in process.env, argv or a global.
+ * @example await main('/tmp/repro-x/repro.test.cjs', { tz: 'UTC' }, 'a1b2c3d4e5f60718293a4b5c')
+ *   // stdout ends with '\n@@STILL_BROKEN_REPRO@@a1b2c3d4e5f60718293a4b5c:{"version":"1.2.3","tz":"UTC",...}\n'
  */
-export async function main(testFile, config) {
+export async function main(testFile, config, nonce = '') {
+  if (typeof nonce !== 'string' || !NONCE_PATTERN.test(nonce)) {
+    writeAll(2, `\n${NONCE_UNREADABLE_MARKER}\n`);
+    process.exitCode = 3;
+    return;
+  }
   process.env.TZ = config.tz;
   const result = {
     version: dayjsVersion(testFile),
@@ -152,10 +210,12 @@ export async function main(testFile, config) {
       stream.resume();
     });
   }
-  process.stdout.write(`\n${RESULT_MARKER}${JSON.stringify(result)}\n`);
+  const line = `\n${RESULT_MARKER}${nonce}:${stringify(result)}\n`;
+  writeAll(1, line);
   process.exitCode = 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main(path.resolve(process.argv[2]), JSON.parse(process.argv[3]));
+  // Read the nonce before the test loads; it lives only in this call's arguments, never in env, argv or a global.
+  await main(path.resolve(process.argv[2]), JSON.parse(process.argv[3]), readNonce());
 }

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "outcome": {
+    "status": "failed"
+  },
+  "exit_code": 0,
+  "usage": {
+    "turn": {
+      "estimated_usd_micros": 2500
+    }
+  },
+  "model_steps": 1,
+  "error": "model refused the request\nsecond line of detail"
+}

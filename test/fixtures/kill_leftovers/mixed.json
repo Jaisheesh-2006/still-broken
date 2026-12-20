@@ -1,0 +1,61 @@
+[
+  {
+    "ProcessId": 1001,
+    "ParentProcessId": 4,
+    "Name": "tirion.exe",
+    "CommandLine": "\"C:\\Users\\Me\\AppData\\Local\\Programs\\Tirion\\tirion.exe\" chat --workspace C:\\Projects\\NightShift"
+  },
+  {
+    "ProcessId": 4242,
+    "ParentProcessId": 3000,
+    "Name": "tirion.exe",
+    "CommandLine": "tirion.exe --session-id issue-929-sceptic --access workspace --prompt-permission-mode fail-on-ask"
+  },
+  {
+    "ProcessId": 5005,
+    "ParentProcessId": 3000,
+    "Name": "node.exe",
+    "CommandLine": "node.exe C:\\tmp\\grep.js --session-id issue-929"
+  },
+  {
+    "ProcessId": 6006,
+    "ParentProcessId": 3000,
+    "Name": "tirion.exe",
+    "CommandLine": null
+  },
+  {
+    "ParentProcessId": 3000,
+    "Name": "tirion.exe",
+    "CommandLine": "tirion.exe --session-id issue-1-reproducer"
+  },
+  {
+    "ProcessId": "7007",
+    "ParentProcessId": 3000,
+    "Name": "tirion.exe",
+    "CommandLine": "tirion.exe --session-id issue-2-reproducer"
+  },
+  {
+    "ProcessId": 8008,
+    "ParentProcessId": 3000,
+    "Name": "TIRION.EXE",
+    "CommandLine": "TIRION.EXE --session-id issue-31-fixer"
+  },
+  {
+    "ProcessId": 9009,
+    "ParentProcessId": 3000,
+    "Name": null,
+    "CommandLine": "\"C:\\Program Files\\Tirion\\tirion.exe\" --session-id issue-77-reporter"
+  },
+  {
+    "ProcessId": 9010,
+    "ParentProcessId": 3000,
+    "Name": "conhost.exe",
+    "CommandLine": "tirion --session-id issue-78-reporter"
+  },
+  {
+    "ProcessId": 9011,
+    "ParentProcessId": 3000,
+    "Name": "tirion.exe",
+    "CommandLine": "tirion.exe --Session-Id Issue-79-reporter"
+  }
+]

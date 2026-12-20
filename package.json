@@ -15,7 +15,9 @@
     "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"test/**\" --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.js\"",
     "verify": "npm run lint && npm run coverage",
     "record": "node --env-file-if-exists=.env src/cli/record.js",
-    "prove": "node src/cli/prove.js"
+    "verify-log": "node --env-file-if-exists=.env src/cli/verify_log.js",
+    "prove": "node src/cli/prove.js",
+    "night": "node --env-file-if-exists=.env src/cli/night.js"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0"

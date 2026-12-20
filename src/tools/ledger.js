@@ -11,6 +11,8 @@ const isString = (v) => typeof v === 'string';
 const isNullableString = (v) => v === null || isString(v);
 const isPositiveInt = (v) => Number.isInteger(v) && v > 0;
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+/** 'file:line' with a positive line number, e.g. 'src/plugin/utc/index.js:42' (the form group_duplicates reads). */
+const FAILING_LINE = /^.+:[1-9]\d*$/;
 
 /** Field name → [default value factory, validator, description]. */
 const FIELDS = {
@@ -22,6 +24,7 @@ const FIELDS = {
   versions: [() => ({}), isPlainObject, 'an object'],
   runs: [() => [], (v) => Array.isArray(v) && v.every(isPlainObject), 'an array of objects'],
   commit: [() => null, isNullableString, 'a string or null'],
+  failingLine: [() => null, (v) => v === null || (isString(v) && FAILING_LINE.test(v)), "'file:line' (line a positive integer) or null"],
   duplicateOf: [() => null, (v) => v === null || isPositiveInt(v), 'a positive integer or null'],
   gate: [() => null, (v) => v === null || isPlainObject(v), 'an object or null'],
   costUsd: [() => 0, (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0, 'a finite number >= 0'],
@@ -76,7 +79,7 @@ function recordPath(dir, issue) {
  * Writes the record for one issue, replacing any earlier record for that issue.
  * Missing optional fields get defaults: title '', verdict null, reason '', proofFile null, tz null,
  * versions { reported: null, latest: null, fix: null } (missing sub-keys become null), runs [],
- * commit null, duplicateOf null, gate null, costUsd 0. updatedAt = new Date(now()).toISOString();
+ * commit null, failingLine null, duplicateOf null, gate null, costUsd 0. updatedAt = new Date(now()).toISOString();
  * any updatedAt passed in is replaced.
  * Writes `<dir>/<issue>.json` (creating dir) atomically: a crash never leaves a partly written file.
  * Only `<issue>.json` remains afterwards (no temp files left in dir).
@@ -86,7 +89,9 @@ function recordPath(dir, issue) {
  *   title: string, verdict: one of VERDICTS or null (not decided yet), reason: string,
  *   proofFile: string|null, tz: string|null,
  *   versions: { reported: string|null, latest: string|null, fix: string|null },
- *   runs: array of plain JSON objects, commit: string|null, duplicateOf: positive integer|null,
+ *   runs: array of plain JSON objects, commit: string|null (the fixing commit, when found),
+ *   failingLine: string|null ('file:line' in dayjs where the reproducing test fails, line a positive integer, e.g.
+ *     'src/plugin/utc/index.js:42'; group_duplicates groups records by it), duplicateOf: positive integer|null,
  *   gate: plain JSON object|null, costUsd: finite number >= 0,
  *   updatedAt: ISO string, always set by the ledger }
  *
@@ -94,13 +99,16 @@ function recordPath(dir, issue) {
  * @returns {Promise<object>} the record as stored (with defaults and updatedAt); equal to what readRecord then returns.
  * @throws {TypeError} (rejects, writes nothing) when record is not an object; issue is not a positive integer;
  *   verdict is not in VERDICTS and not null (e.g. 'retry', 'fixed'); any field has the wrong type
- *   (e.g. title 5, costUsd -1, versions.reported 1, runs not an array, duplicateOf 0);
+ *   (e.g. title 5, costUsd -1, versions.reported 1, runs not an array, duplicateOf 0, failingLine 'index.js' or
+ *   'index.js:0');
  *   an unknown top-level key or versions key is present (e.g. 'verdcit');
  *   or the record is not plain JSON (a Date, a function, NaN, or undefined anywhere inside runs or gate).
  * @example await writeRecord({ dir, record: { issue: 929, verdict: 'still_broken' }, now: () => 0 })
  *   // → { issue: 929, title: '', verdict: 'still_broken', reason: '', proofFile: null, tz: null,
- *   //     versions: { reported: null, latest: null, fix: null }, runs: [], commit: null, duplicateOf: null,
+ *   //     versions: { reported: null, latest: null, fix: null }, runs: [], commit: null, failingLine: null, duplicateOf: null,
  *   //     gate: null, costUsd: 0, updatedAt: '1970-01-01T00:00:00.000Z' }
+ * @example await writeRecord({ dir, record: { issue: 933, failingLine: 'src/index.js:120' } })
+ *   // → { issue: 933, ..., failingLine: 'src/index.js:120', ... }
  */
 export async function writeRecord(input) {
   const { dir, record, now = Date.now } = input ?? {};

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { formatLogLine, appendLog } from '../../src/tools/log.js';
+import { formatLogLine, appendLog, NIGHT_ID_PATTERN, MAX_NIGHT_ID_LENGTH, isNightId } from '../../src/tools/log.js';
 
 async function makeTempDir(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'still broken log-'));
@@ -325,6 +325,40 @@ test('appendLog: rejects an invalid nightId with a TypeError and writes nothing'
   }
   assert.deepEqual(await listOrEmpty(runsDir), []);
   assert.deepEqual((await fs.readdir(root)).filter((name) => name !== 'runs'), []);
+});
+
+test('NIGHT_ID_PATTERN and MAX_NIGHT_ID_LENGTH are the stated rule', () => {
+  assert.equal(MAX_NIGHT_ID_LENGTH, 64);
+  assert.ok(NIGHT_ID_PATTERN instanceof RegExp);
+  assert.equal(NIGHT_ID_PATTERN.source, '^[A-Za-z0-9][A-Za-z0-9._-]*$');
+  assert.ok(NIGHT_ID_PATTERN.test('night-2026-12-20'));
+  assert.ok(!NIGHT_ID_PATTERN.test('-x'));
+});
+
+test('isNightId: the contract examples', () => {
+  assert.equal(isNightId('night-2026-12-20'), true);
+  assert.equal(isNightId('a/b'), false);
+  assert.equal(isNightId('a'.repeat(65)), false);
+});
+
+test('isNightId: 1 to 64 characters of the pattern', () => {
+  for (const good of ['a', '0', 'Z', 'A.b_c-D', 'trial-1', 'x.log', 'a'.repeat(64)]) assert.equal(isNightId(good), true, good);
+  for (const bad of ['', '-a', '.a', '_a', 'a b', 'a\\b', 'a:b', 'nüit', '..', 'a\n', 'a'.repeat(65), 'a'.repeat(200)]) {
+    assert.equal(isNightId(bad), false, JSON.stringify(bad));
+  }
+});
+
+test('isNightId: a value that is not a string is false, never a throw', () => {
+  for (const bad of [undefined, null, 5, {}, ['night'], true, Symbol('n')]) assert.equal(isNightId(bad), false);
+});
+
+test('appendLog: a 64-character nightId is accepted and a 65-character one is a TypeError that writes nothing', async (t) => {
+  const root = await makeTempDir(t);
+  const runsDir = path.join(root, 'runs');
+  const ok = await appendLog({ runsDir, nightId: 'n'.repeat(64), issue: 1, step: 's', result: 'r', now: () => 0 });
+  assert.equal(ok.file, path.join(runsDir, `${'n'.repeat(64)}.log`));
+  await assert.rejects(appendLog({ runsDir, nightId: 'n'.repeat(65), issue: 1, step: 's', result: 'r', now: () => 0 }), TypeError);
+  assert.deepEqual(await fs.readdir(runsDir), [`${'n'.repeat(64)}.log`]);
 });
 
 test('appendLog: a path traversal nightId cannot create a file outside runsDir', async (t) => {
