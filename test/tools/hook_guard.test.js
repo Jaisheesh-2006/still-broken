@@ -164,13 +164,14 @@ test('checkHookPayload fails closed on unreadable payloads', () => {
 // Tirion's real PreToolUse payloads (captured 2026-12-20); <worktree> is replaced by the test worktree.
 const livePayload = (name) => {
   const text = readFileSync(fileURLToPath(new URL(`../fixtures/hook/${name}.json`, import.meta.url)), 'utf8');
-  return JSON.parse(text.split('<worktree>').join(worktree.replaceAll('\\', '\\\\')));
+  const esc = (s) => JSON.stringify(s).slice(1, -1);
+  return JSON.parse(text.split('<worktree>').join(esc(worktree)).split('<sep>').join(esc(path.sep)));
 };
 
 test('live payload: a Write of a new file parses as the contract says', () => {
   const payload = livePayload('write_new_file');
   assert.equal(payload.tool_name, 'Write');
-  assert.equal(payload.tool_input.file_path, `${worktree}\\hello.txt`);
+  assert.equal(payload.tool_input.file_path, path.join(worktree, 'hello.txt'));
   const r = check({ payload, allowed: ['hello.txt'] });
   assert.deepEqual(r, { decision: 'allow', tool: 'Write', path: 'hello.txt', rules: [], reason: '' });
 });
