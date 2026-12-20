@@ -577,6 +577,50 @@ test('the answer can be the outermost {...} inside prose', async (t) => {
   assert.deepEqual(result.output, { veto: true, reason: 'made up' });
 });
 
+test('an unclosed ```json fence in a long text still finds the later object quickly', async (t) => {
+  const text = '```json\n' + 'x '.repeat(100000) + '\n{"veto":false,"reason":"late object"}';
+  const runner = fakeRunner(completed(resultJson({ outcome: { status: 'completed' }, final_text: text })));
+  const input = await baseInput(t, runner, { schema: SCHEMA });
+  const start = performance.now();
+  const result = await runTirion(input);
+  const elapsed = performance.now() - start;
+  assert.equal(result.outcome, 'ok');
+  assert.deepEqual(result.output, { veto: false, reason: 'late object' });
+  assert.ok(elapsed < 1000, `took ${elapsed} ms`);
+});
+
+test('a long text of fence openers with no JSON is answer_not_json and fails fast', async (t) => {
+  const text = '```\n  '.repeat(33334);
+  const runner = fakeRunner(completed(resultJson({ outcome: { status: 'completed' }, final_text: text })));
+  const input = await baseInput(t, runner, { schema: SCHEMA });
+  const start = performance.now();
+  const result = await runTirion(input);
+  const elapsed = performance.now() - start;
+  assert.equal(result.outcome, 'schema_invalid');
+  assert.equal(result.reason, 'answer_not_json');
+  assert.ok(elapsed < 1000, `took ${elapsed} ms`);
+});
+
+test('an upper-case ```JSON fence inside prose is read', async (t) => {
+  const runner = fakeRunner(completed(resultJson({
+    outcome: { status: 'completed' },
+    final_text: 'Here it is:\n```JSON\n{"veto": true, "reason": "upper"}\n```\nDone.',
+  })));
+  const result = await runTirion(await baseInput(t, runner, { schema: SCHEMA }));
+  assert.equal(result.outcome, 'ok');
+  assert.deepEqual(result.output, { veto: true, reason: 'upper' });
+});
+
+test('a fence with no language inside prose is read', async (t) => {
+  const runner = fakeRunner(completed(resultJson({
+    outcome: { status: 'completed' },
+    final_text: 'Here it is:\n```\n{"veto": false, "reason": "plain"}\n```\nDone.',
+  })));
+  const result = await runTirion(await baseInput(t, runner, { schema: SCHEMA }));
+  assert.equal(result.outcome, 'ok');
+  assert.deepEqual(result.output, { veto: false, reason: 'plain' });
+});
+
 test('structured_output wins over final_text', async (t) => {
   const runner = fakeRunner(completed(resultJson({
     outcome: { status: 'completed' },

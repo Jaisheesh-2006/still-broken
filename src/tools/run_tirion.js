@@ -227,11 +227,27 @@ function parseResultJson(stdout) {
   }
 }
 
+/**
+ * The body of the first ``` fence whose opening line is ``` or ```json (any case), up to the next ```; undefined when
+ * there is none. Plain indexOf scanning, so the time stays linear in the text's length (no regex backtracking on
+ * model output).
+ */
+function fencedBody(text) {
+  for (let open = text.indexOf('```'); open !== -1; open = text.indexOf('```', open + 3)) {
+    let i = open + 3;
+    if (text.slice(i, i + 4).toLowerCase() === 'json') i += 4;
+    while (text[i] === ' ' || text[i] === '\t' || text[i] === '\r') i += 1;
+    if (text[i] !== '\n') continue;
+    const close = text.indexOf('```', i + 1);
+    return close === -1 ? undefined : text.slice(i + 1, close);
+  }
+  return undefined;
+}
+
 /** Reads a JSON answer from final_text: the whole text, or a ```json fence, or the outermost {...}. */
 function parseAnswer(text) {
   if (typeof text !== 'string') return undefined;
-  const fenced = /```(?:json)?\s*\n([\s\S]*?)\n?```/i.exec(text);
-  const candidates = [text.trim(), fenced?.[1]?.trim()];
+  const candidates = [text.trim(), fencedBody(text)?.trim()];
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start !== -1 && end > start) candidates.push(text.slice(start, end + 1));
