@@ -1,6 +1,8 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { isNightId } from './log.js';
+import { renameWithRetry } from './rename_retry.js';
 
 /** The final verdicts a record may hold (a frozen array). */
 export const VERDICTS = Object.freeze(['still_broken', 'already_fixed', 'duplicate', 'could_not_reproduce']);
@@ -27,6 +29,7 @@ const FIELDS = {
   failingLine: [() => null, (v) => v === null || (isString(v) && FAILING_LINE.test(v)), "'file:line' (line a positive integer) or null"],
   duplicateOf: [() => null, (v) => v === null || isPositiveInt(v), 'a positive integer or null'],
   gate: [() => null, (v) => v === null || isPlainObject(v), 'an object or null'],
+  nightId: [() => null, (v) => v === null || isNightId(v), 'a night id or null'],
   costUsd: [() => 0, (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0, 'a finite number >= 0'],
 };
 
@@ -79,9 +82,10 @@ function recordPath(dir, issue) {
  * Writes the record for one issue, replacing any earlier record for that issue.
  * Missing optional fields get defaults: title '', verdict null, reason '', proofFile null, tz null,
  * versions { reported: null, latest: null, fix: null } (missing sub-keys become null), runs [],
- * commit null, failingLine null, duplicateOf null, gate null, costUsd 0. updatedAt = new Date(now()).toISOString();
+ * commit null, failingLine null, duplicateOf null, gate null, costUsd 0, nightId null. updatedAt = new Date(now()).toISOString();
  * any updatedAt passed in is replaced.
- * Writes `<dir>/<issue>.json` (creating dir) atomically: a crash never leaves a partly written file.
+ * Writes `<dir>/<issue>.json` (creating dir) atomically: a crash never leaves a partly written file. The final rename
+ * is retried while Windows briefly refuses it (rename_retry.js's renameWithRetry: EPERM, EACCES, EBUSY, about 3 s).
  * Only `<issue>.json` remains afterwards (no temp files left in dir).
  *
  * A record is plain JSON:
@@ -93,6 +97,8 @@ function recordPath(dir, issue) {
  *   failingLine: string|null ('file:line' in dayjs where the reproducing test fails, line a positive integer, e.g.
  *     'src/plugin/utc/index.js:42'; group_duplicates groups records by it), duplicateOf: positive integer|null,
  *   gate: plain JSON object|null, costUsd: finite number >= 0,
+ *   nightId: string|null (the night that wrote the record: 1 to 64 ASCII letters, digits, '.', '_', '-', starting
+ *     with a letter or digit, as log.js's isNightId; the report scores only records of the night it reports),
  *   updatedAt: ISO string, always set by the ledger }
  *
  * @param {{ dir: string, record: object, now?: () => number }} input  now defaults to Date.now.
@@ -100,13 +106,15 @@ function recordPath(dir, issue) {
  * @throws {TypeError} (rejects, writes nothing) when record is not an object; issue is not a positive integer;
  *   verdict is not in VERDICTS and not null (e.g. 'retry', 'fixed'); any field has the wrong type
  *   (e.g. title 5, costUsd -1, versions.reported 1, runs not an array, duplicateOf 0, failingLine 'index.js' or
- *   'index.js:0');
+ *   'index.js:0', nightId '' or 'a/b');
  *   an unknown top-level key or versions key is present (e.g. 'verdcit');
  *   or the record is not plain JSON (a Date, a function, NaN, or undefined anywhere inside runs or gate).
  * @example await writeRecord({ dir, record: { issue: 929, verdict: 'still_broken' }, now: () => 0 })
  *   // → { issue: 929, title: '', verdict: 'still_broken', reason: '', proofFile: null, tz: null,
  *   //     versions: { reported: null, latest: null, fix: null }, runs: [], commit: null, failingLine: null, duplicateOf: null,
- *   //     gate: null, costUsd: 0, updatedAt: '1970-01-01T00:00:00.000Z' }
+ *   //     gate: null, costUsd: 0, nightId: null, updatedAt: '1970-01-01T00:00:00.000Z' }
+ * @example await writeRecord({ dir, record: { issue: 929, verdict: 'still_broken', nightId: 'night-2026-12-21' } })
+ *   // → { issue: 929, ..., nightId: 'night-2026-12-21', ... }
  * @example await writeRecord({ dir, record: { issue: 933, failingLine: 'src/index.js:120' } })
  *   // → { issue: 933, ..., failingLine: 'src/index.js:120', ... }
  */
@@ -119,7 +127,7 @@ export async function writeRecord(input) {
   const temp = `${target}.${process.pid}.tmp`;
   try {
     await writeFile(temp, `${JSON.stringify(stored, null, 2)}\n`, 'utf8');
-    await rename(temp, target);
+    await renameWithRetry(temp, target);
   } finally {
     await rm(temp, { force: true });
   }

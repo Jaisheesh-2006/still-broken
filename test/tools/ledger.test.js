@@ -36,6 +36,7 @@ function defaults(issue, extra = {}) {
     failingLine: null,
     duplicateOf: null,
     gate: null,
+    nightId: null,
     costUsd: 0,
     updatedAt: EPOCH_ISO,
     ...extra,
@@ -55,6 +56,7 @@ const fullRecord = {
   failingLine: 'src/plugin/utc/index.js:42',
   duplicateOf: null,
   gate: { status: 'OK', conditions: [{ metric: 'coverage', value: 91.5 }] },
+  nightId: 'night-2026-12-21',
   costUsd: 1.25,
 };
 
@@ -84,9 +86,25 @@ test('writeRecord: example fills defaults and sets updatedAt from now', async (t
     failingLine: null,
     duplicateOf: null,
     gate: null,
+    nightId: null,
     costUsd: 0,
     updatedAt: '1970-01-01T00:00:00.000Z',
   });
+});
+
+test('writeRecord: nightId defaults to null and keeps a valid night id', async (t) => {
+  const dir = await makeTempDir(t);
+  assert.equal((await writeRecord({ dir, record: { issue: 1 }, now: () => 0 })).nightId, null);
+  const stored = await writeRecord({ dir, record: { issue: 2, nightId: 'night-2026-12-21' }, now: () => 0 });
+  assert.equal(stored.nightId, 'night-2026-12-21');
+  assert.equal((await readRecord({ dir, issue: 2 })).nightId, 'night-2026-12-21');
+});
+
+test('writeRecord: an invalid nightId is a TypeError', async (t) => {
+  const dir = await makeTempDir(t);
+  for (const nightId of ['', 'a/b', 5]) {
+    await assert.rejects(writeRecord({ dir, record: { issue: 1, nightId }, now: () => 0 }), TypeError, `nightId=${String(nightId)}`);
+  }
 });
 
 test('writeRecord: a record with only an issue gets every default', async (t) => {

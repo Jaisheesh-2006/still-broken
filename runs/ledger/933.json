@@ -2,8 +2,8 @@
   "issue": 933,
   "title": "Error parsing string",
   "verdict": "could_not_reproduce",
-  "reason": "weak_test:expected_not_in_issue",
-  "proofFile": "proofs/933.test.cjs",
+  "reason": "sceptic_veto:The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It needs `dayjs.extend(require('dayjs/plugin/customParseFormat'))` to exercise the parsing the issue describes.",
+  "proofFile": "runs/proofs/trial-2026-12-20e/933.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.8.27",
@@ -24,6 +24,13 @@
       }
     },
     {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
       "kind": "repro",
       "attempt": 1,
       "version": "1.8.27",
@@ -36,7 +43,8 @@
         "failed": 0,
         "skipped": 0
       },
-      "failures": []
+      "failures": [],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -51,30 +59,71 @@
         "failed": 0,
         "skipped": 0
       },
-      "failures": []
+      "failures": [],
+      "zone": "UTC"
     },
     {
       "kind": "attempt",
       "attempt": 2,
       "proof": "written",
-      "reason": "weak_test:expected_not_in_issue",
+      "reason": "sceptic_veto:The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It needs `dayjs.extend(require('dayjs/plugin/customParseFormat'))` to exercise the parsing the issue describes.",
       "retry": false,
-      "sceptic": null
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It needs `dayjs.extend(require('dayjs/plugin/customParseFormat'))` to exercise the parsing the issue describes."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.27",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses 02022000 with format DDMMYYYY",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '31/07/203'\n- '02/02/2000'\n"
+        }
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
       "attempt": 2,
       "version": "1.11.23",
-      "outcome": "passed",
-      "reason": "all_passed",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
       "tz": "UTC",
       "tzOffsetMinutes": 0,
       "tests": {
-        "passed": 1,
-        "failed": 0,
+        "passed": 0,
+        "failed": 1,
         "skipped": 0
       },
-      "failures": []
+      "failures": [
+        {
+          "name": "dayjs parses 02022000 with format DDMMYYYY",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '31/07/0203'\n- '02/02/2000'\n"
+        }
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "level",
@@ -85,7 +134,10 @@
   "commit": null,
   "failingLine": null,
   "duplicateOf": null,
-  "gate": null,
-  "costUsd": 0.188052,
-  "updatedAt": "2026-12-20T11:04:01.098Z"
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-20e",
+  "costUsd": 0.27707899999999996,
+  "updatedAt": "2026-12-20T16:27:45.723Z"
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tagUntrusted, checkIssue } from '../../src/agents/untrusted.js';
+import { tagUntrusted, checkIssue, describeZones } from '../../src/agents/untrusted.js';
 import * as untrusted from '../../src/agents/untrusted.js';
 
 /** Splits a tagged block into its first line, inner text and last line. */
@@ -15,6 +15,41 @@ test('the old fence exports are gone: tagUntrusted replaces fenceUntrusted and F
   assert.equal(typeof tagUntrusted, 'function');
   assert.equal('fenceUntrusted' in untrusted, false);
   assert.equal('FENCE_WORDS' in untrusted, false);
+});
+
+// ---------- describeZones ----------
+
+test('describeZones: the contract examples', () => {
+  assert.equal(describeZones(['UTC']), 'the time zone UTC');
+  assert.equal(describeZones(['UTC', 'America/New_York']), 'the time zones UTC, America/New_York, one after another');
+});
+
+test('describeZones: three zones keep their order, joined by a comma and a space', () => {
+  assert.equal(
+    describeZones(['Asia/Kolkata', 'UTC', 'Pacific/Auckland']),
+    'the time zones Asia/Kolkata, UTC, Pacific/Auckland, one after another',
+  );
+});
+
+test('describeZones: one zone is singular, in any zone name', () => {
+  assert.equal(describeZones(['Asia/Kolkata']), 'the time zone Asia/Kolkata');
+});
+
+test('describeZones: pure, the array is not changed', () => {
+  const zones = ['UTC', 'Asia/Tokyo'];
+  assert.equal(describeZones(zones), describeZones(zones));
+  assert.deepEqual(zones, ['UTC', 'Asia/Tokyo']);
+});
+
+test('describeZones throws TypeError for anything but a non-empty array of non-empty strings', () => {
+  const cases = [[], 'UTC', undefined, null, 5, {}, [''], [5], ['UTC', ''], ['UTC', null], [['UTC']]];
+  for (const zones of cases) {
+    assert.throws(
+      () => describeZones(zones),
+      { name: 'TypeError', message: 'zones must be a non-empty array of zone names' },
+      JSON.stringify(zones),
+    );
+  }
 });
 
 // ---------- the block ----------

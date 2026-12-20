@@ -46,7 +46,10 @@ function versionsToRun(record, latest) {
  *
  * Steps:
  *   1. No ledger record → exitCode 2, reason 'no_record'.
- *   2. record.verdict null → 2 'no_verdict'; proofFile null or missing on disk → 2 'no_proof';
+ *   2. record.verdict null → 2 'no_verdict'; the proof is the file at path.resolve(root, record.proofFile), whatever
+ *      folder it names: 'runs/proofs/<nightId>/<issue>.test.cjs' (written by a night's Clerk) and
+ *      'proofs/<issue>.test.cjs' (older records and `npm run record`) both work; proofFile null or missing on disk → 2
+ *      'no_proof';
  *      checkProofSource(<the proof file's text>) not ok → 2 'unsafe_proof:<its reasons joined by ,>', with nothing
  *      installed or run (npmVersions, installVersion, runRepro and decideVerdict not called);
  *      versions.reported null → 2 'no_reported_version'.

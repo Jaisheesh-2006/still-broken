@@ -36,13 +36,14 @@ const SCHEMA = {
 const RESULT_KEYS = ['costUsd', 'exitCode', 'modelRequests', 'outcome', 'output', 'reason'];
 
 /** The exact array the contract gives for buildTirionArgs. */
-function expectedArgs({ role, issue, nightId = NIGHT, cwd, timeoutSec, maxRequests, model, providerProfile, outputSchemaFile, mcpConfig = EMPTY_MCP_CONFIG, denyTools = DEFAULT_DENY_TOOLS[role] }) {
+function expectedArgs({ role, issue, nightId = NIGHT, cwd, timeoutSec, maxRequests, model, providerProfile, outputSchemaFile, mcpConfig = EMPTY_MCP_CONFIG, hooksConfig, denyTools = DEFAULT_DENY_TOOLS[role] }) {
+  const sessionId = role === 'reporter' ? `report-${nightId}` : `issue-${issue}-${role}-${nightId}`;
   return [
     '--prompt', '-', '--cd', cwd, '--access', 'workspace', '--prompt-permission-mode', 'fail-on-ask',
-    '--timeout', String(timeoutSec), '--format', 'result-json', '--session-id', `issue-${issue}-${role}-${nightId}`,
+    '--timeout', String(timeoutSec), '--format', 'result-json', '--session-id', sessionId,
     '--resume-existing', '--max-model-requests', String(maxRequests), '--no-memory-auto-save', '--no-subagents',
     ...(providerProfile ? ['--build-provider-profile', providerProfile] : []), '--build-base-model', model,
-    '--mcp-config', mcpConfig, ...(outputSchemaFile ? ['--output-schema', `@${outputSchemaFile}`] : []),
+    '--mcp-config', mcpConfig, ...(hooksConfig ? ['--hooks-config', hooksConfig] : []), ...(outputSchemaFile ? ['--output-schema', `@${outputSchemaFile}`] : []),
     ...denyTools.flatMap((p) => ['--deny-tool', p]),
   ];
 }
@@ -112,8 +113,8 @@ function assertResultShape(result) {
 
 // ---------- constants ----------
 
-test('ROLES has exactly the reproducer and the sceptic, frozen', () => {
-  assert.deepEqual(Object.keys(ROLES).sort(), ['reproducer', 'sceptic']);
+test('ROLES has exactly the fixer, reporter, reproducer and sceptic, frozen', () => {
+  assert.deepEqual(Object.keys(ROLES).sort(), ['fixer', 'reporter', 'reproducer', 'sceptic']);
   assert.ok(Object.isFrozen(ROLES));
 });
 
@@ -161,6 +162,32 @@ test('DEFAULT_DENY_TOOLS: the Reproducer is denied the shell and every search an
   for (const tool of ['apply_patch', 'write_file']) assert.ok(!covers(reproducer, tool), `reproducer may ${tool}`);
 });
 
+test('the contract examples: the exact default deny list of the fixer', () => {
+  assert.deepEqual([...DEFAULT_DENY_TOOLS.fixer], [
+    'shell', 'webfetch', 'websearch', 'delegate*', 'mcp__omega_docs__*', 'mcp__sonarqube__change_*',
+    'mcp_complete', 'mcp_get_prompt', 'mcp_list_prompts', 'mcp_list_resources', 'mcp_read_resource',
+  ]);
+});
+
+test('DEFAULT_DENY_TOOLS: the fixer edits files but runs no shell, and keeps only SonarQube\'s read tools', () => {
+  const fixer = DEFAULT_DENY_TOOLS.fixer;
+  for (const tool of ['shell', 'webfetch', 'websearch', 'delegate', 'delegate_review', 'mcp__omega_docs__get_page', 'mcp__sonarqube__change_issue_status', 'mcp_complete', 'mcp_get_prompt', 'mcp_list_prompts', 'mcp_list_resources', 'mcp_read_resource']) {
+    assert.ok(covers(fixer, tool), `fixer denies ${tool}`);
+  }
+  for (const tool of ['apply_patch', 'write_file', 'read_slice', 'grep', 'glob', 'mcp__sonarqube__search_sonar_issues_in_projects', 'mcp__sonarqube__show_rule']) {
+    assert.ok(!covers(fixer, tool), `fixer may ${tool}`);
+  }
+});
+
+test('DEFAULT_DENY_TOOLS: the reporter is read-only like the sceptic and uses no web, delegate or MCP tool', () => {
+  const reporter = DEFAULT_DENY_TOOLS.reporter;
+  assert.ok(Array.isArray(reporter) && reporter.length > 0);
+  assert.ok(reporter.every((p) => typeof p === 'string' && p !== ''));
+  for (const tool of ['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate', 'mcp__sonarqube__search_sonar_issues_in_projects', 'mcp__omega_docs__get_page', 'mcp_complete']) {
+    assert.ok(covers(reporter, tool), `reporter denies ${tool}`);
+  }
+});
+
 // ---------- sessionIdFor ----------
 
 test('MAX_NIGHT_ID_LENGTH is 64', () => {
@@ -196,9 +223,25 @@ test('the contract example: an invalid nightId throws invalid nightId: <value>',
 });
 
 test('sessionIdFor rejects an unknown role or a bad issue', () => {
-  for (const bad of [{ role: 'fixer' }, { role: 'toString' }, { issue: 0 }, { issue: 1.5 }, { issue: '929' }]) {
+  for (const bad of [{ role: 'judge' }, { role: 'toString' }, { issue: 0 }, { issue: 1.5 }, { issue: '929' }]) {
     assert.throws(() => sessionIdFor({ issue: 929, role: 'sceptic', nightId: 'n1', ...bad }), TypeError, JSON.stringify(bad));
   }
+});
+
+test('sessionIdFor: the fixer has an issue-<issue>-fixer-<night> id', () => {
+  assert.equal(sessionIdFor({ issue: 929, role: 'fixer', nightId: 'night-2026-12-21' }), 'issue-929-fixer-night-2026-12-21');
+});
+
+test('sessionIdFor: the reporter id is report-<nightId> and the issue is ignored', () => {
+  assert.equal(sessionIdFor({ issue: 1, role: 'reporter', nightId: 'night-2026-12-21' }), 'report-night-2026-12-21');
+  assert.equal(sessionIdFor({ issue: 999, role: 'reporter', nightId: 'night-2026-12-21' }), 'report-night-2026-12-21');
+  assert.equal(sessionIdFor({ issue: 'not a number', role: 'reporter', nightId: 'n1' }), 'report-n1');
+  assert.equal(sessionIdFor({ role: 'reporter', nightId: 'n1' }), 'report-n1');
+  assert.notEqual(sessionIdFor({ role: 'reporter', nightId: 'n1' }), sessionIdFor({ role: 'reporter', nightId: 'n2' }));
+});
+
+test('sessionIdFor: the reporter still needs a valid nightId', () => {
+  assert.throws(() => sessionIdFor({ issue: 1, role: 'reporter', nightId: 'a/b' }), { name: 'TypeError', message: 'invalid nightId: a/b' });
 });
 
 test('sessionIdFor never returns more than 128 characters', () => {
@@ -311,8 +354,8 @@ test('pure: the same input gives the same array, and the caller\'s denyTools is 
 
 test('the contract examples: an unknown role and a relative cwd throw', () => {
   assert.throws(
-    () => buildTirionArgs({ role: 'fixer', issue: 929, nightId: 'n1', cwd: abs('wt'), timeoutSec: 1, maxRequests: 1, model: 'm' }),
-    { name: 'TypeError', message: 'role must be one of reproducer, sceptic' },
+    () => buildTirionArgs({ role: 'judge', issue: 929, nightId: 'n1', cwd: abs('wt'), timeoutSec: 1, maxRequests: 1, model: 'm' }),
+    { name: 'TypeError', message: 'role must be one of reproducer, sceptic, fixer, reporter' },
   );
   assert.throws(
     () => buildTirionArgs({ role: 'reproducer', issue: 929, nightId: 'n1', cwd: 'wt', timeoutSec: 1, maxRequests: 1, model: 'm' }),
@@ -333,7 +376,7 @@ test('buildTirionArgs requires a valid nightId', () => {
 
 test('invalid input throws TypeError', async (t) => {
   const cases = {
-    'role reporter': { role: 'reporter' },
+    'role judge': { role: 'judge' },
     'role empty': { role: '' },
     'role missing': { role: undefined },
     'role toString': { role: 'toString' },
@@ -365,6 +408,9 @@ test('invalid input throws TypeError', async (t) => {
     'providerProfile number': { providerProfile: 1 },
     'mcpConfig empty': { mcpConfig: '' },
     'mcpConfig object': { mcpConfig: {} },
+    'hooksConfig empty': { hooksConfig: '' },
+    'hooksConfig number': { hooksConfig: 5 },
+    'hooksConfig object': { hooksConfig: {} },
     'denyTools string': { denyTools: 'shell' },
     'denyTools with empty': { denyTools: ['shell', ''] },
     'denyTools with number': { denyTools: [1] },
@@ -374,16 +420,97 @@ test('invalid input throws TypeError', async (t) => {
   }
 });
 
+const HOOKS = '{"hooks":{"PreToolUse":[]}}';
+
+test('the fixer and the reporter get exactly the contract argument array and their own deny lists', () => {
+  for (const role of ['fixer', 'reporter']) {
+    const input = { ...ARGS_BASE, role, providerProfile: 'claude-plan' };
+    const args = buildTirionArgs(input);
+    assert.deepEqual(args, expectedArgs(input), role);
+    assert.deepEqual(args.slice(6, 8), ['--prompt-permission-mode', 'fail-on-ask'], role);
+    assert.deepEqual(args.slice(args.indexOf('--deny-tool')), DEFAULT_DENY_TOOLS[role].flatMap((p) => ['--deny-tool', p]), role);
+  }
+});
+
+test('the fixer\'s session id is issue-<issue>-fixer-<night>; its default deny flags end with the last MCP prompt tool', () => {
+  const args = buildTirionArgs({ ...ARGS_BASE, role: 'fixer', issue: 12 });
+  assert.equal(args[args.indexOf('--session-id') + 1], 'issue-12-fixer-night-2026-12-21');
+  assert.deepEqual(args.slice(-2), ['--deny-tool', 'mcp_read_resource']);
+  assert.ok(!args.includes('apply_patch'), 'the fixer may edit');
+});
+
+test('the reporter\'s session id is report-<night>, whatever the issue', () => {
+  const a = buildTirionArgs({ ...ARGS_BASE, role: 'reporter', issue: 1 });
+  const b = buildTirionArgs({ ...ARGS_BASE, role: 'reporter', issue: 999 });
+  assert.deepEqual(a, b);
+  assert.equal(a[a.indexOf('--session-id') + 1], 'report-night-2026-12-21');
+  assert.equal(a[a.indexOf('--session-id') + 2], '--resume-existing');
+  const { issue, ...withoutIssue } = ARGS_BASE;
+  assert.ok(issue);
+  assert.deepEqual(buildTirionArgs({ ...withoutIssue, role: 'reporter' }), a, 'no issue needed for the reporter');
+  assert.deepEqual(buildTirionArgs({ ...ARGS_BASE, role: 'reporter', issue: 'x' }), a, 'any issue value');
+});
+
+test('the reporter still needs a valid nightId, timeoutSec and maxRequests', () => {
+  for (const override of [{ nightId: 'a/b' }, { nightId: undefined }, { timeoutSec: 0 }, { maxRequests: 1.5 }]) {
+    assert.throws(() => buildTirionArgs({ ...ARGS_BASE, role: 'reporter', ...override }), TypeError, JSON.stringify(override));
+  }
+});
+
+test('the other roles still need a positive integer issue', () => {
+  for (const role of ['reproducer', 'sceptic', 'fixer']) {
+    assert.throws(() => buildTirionArgs({ ...ARGS_BASE, role, issue: 0 }), TypeError, role);
+    assert.throws(() => buildTirionArgs({ ...ARGS_BASE, role, issue: undefined }), TypeError, role);
+  }
+});
+
+test('hooksConfig gives --hooks-config right after the --mcp-config pair', () => {
+  const input = { ...ARGS_BASE, role: 'fixer', hooksConfig: HOOKS };
+  const args = buildTirionArgs(input);
+  assert.deepEqual(args, expectedArgs(input));
+  const at = args.indexOf('--mcp-config');
+  assert.deepEqual(args.slice(at, at + 4), ['--mcp-config', '{}', '--hooks-config', HOOKS]);
+  assert.equal(args.filter((a) => a === '--hooks-config').length, 1);
+});
+
+test('hooksConfig comes before --output-schema and before the deny flags, and after a custom mcpConfig', () => {
+  const input = {
+    ...ARGS_BASE,
+    role: 'fixer',
+    providerProfile: 'claude-plan',
+    mcpConfig: '{"a":{}}',
+    hooksConfig: HOOKS,
+    outputSchemaFile: abs('s', 'fixer.schema.json'),
+    denyTools: ['shell'],
+  };
+  const args = buildTirionArgs(input);
+  assert.deepEqual(args, expectedArgs(input));
+  const at = args.indexOf('--mcp-config');
+  assert.deepEqual(args.slice(at, at + 4), ['--mcp-config', '{"a":{}}', '--hooks-config', HOOKS]);
+  assert.ok(args.indexOf('--hooks-config') < args.indexOf('--output-schema'));
+  assert.ok(args.indexOf('--hooks-config') < args.indexOf('--deny-tool'));
+});
+
+test('without hooksConfig there is no --hooks-config flag, for any role', () => {
+  for (const role of ['reproducer', 'sceptic', 'fixer', 'reporter']) {
+    assert.ok(!buildTirionArgs({ ...ARGS_BASE, role }).includes('--hooks-config'), role);
+  }
+});
+
 // ---------- createRoleManifest ----------
 
-test('the contract examples: sceptic is a reviewer, reproducer an implementer', () => {
+test('the contract examples: sceptic and reporter are reviewers, reproducer and fixer implementers', () => {
   assert.deepEqual(createRoleManifest({ role: 'sceptic', tirionExe: EXE }).roles, ['reviewer']);
+  assert.deepEqual(createRoleManifest({ role: 'reporter', tirionExe: EXE }).roles, ['reviewer']);
   assert.deepEqual(createRoleManifest({ role: 'reproducer', tirionExe: EXE }).roles, ['implementer']);
+  assert.deepEqual(createRoleManifest({ role: 'fixer', tirionExe: EXE }).roles, ['implementer']);
+  assert.equal(createRoleManifest({ role: 'fixer', tirionExe: EXE }).adapterId, 'nightshift-fixer');
+  assert.equal(createRoleManifest({ role: 'reporter', tirionExe: EXE }).adapterId, 'nightshift-reporter');
   assert.equal(createRoleManifest({ role: 'reproducer', tirionExe: EXE }).adapterId, 'nightshift-reproducer');
 });
 
 test('the manifest fields for each role', () => {
-  for (const role of ['reproducer', 'sceptic']) {
+  for (const role of ['reproducer', 'sceptic', 'fixer', 'reporter']) {
     const manifest = createRoleManifest({ role, tirionExe: EXE });
     assert.equal(manifest.adapterId, `nightshift-${role}`);
     assert.equal(manifest.name, `NightShift ${role}`);
@@ -409,8 +536,10 @@ test('the manifest is deterministic and plain JSON', () => {
 });
 
 test('createRoleManifest rejects an unknown role or a bad exe path', () => {
-  assert.throws(() => createRoleManifest({ role: 'fixer', tirionExe: EXE }), TypeError);
-  assert.throws(() => createRoleManifest({ role: 'reporter', tirionExe: EXE }), TypeError);
+  assert.throws(() => createRoleManifest({ role: 'judge', tirionExe: EXE }), TypeError);
+  for (const role of ['fixer', 'reporter']) {
+    assert.throws(() => createRoleManifest({ role, tirionExe: 'tirion.exe' }), TypeError, role);
+  }
   assert.throws(() => createRoleManifest({ role: 'sceptic', tirionExe: 'tirion.exe' }), TypeError);
   assert.throws(() => createRoleManifest({ role: 'sceptic' }), TypeError);
   assert.throws(() => createRoleManifest({ role: 'sceptic', tirionExe: 42 }), TypeError);
@@ -480,6 +609,43 @@ test('outputSchemaFile, denyTools and mcpConfig reach the args', async (t) => {
     role: 'sceptic', issue: 929, cwd: input.cwd, timeoutSec: 600, maxRequests: 40, model: 'claude-sonnet-5-5',
     providerProfile: 'openai-key', outputSchemaFile: abs('s', 'sceptic.schema.json'), denyTools: ['shell'], mcpConfig: '{"a":{}}',
   }));
+});
+
+test('the fixer and the reporter run with their own args, deny list and (fixer) hooks config', async (t) => {
+  for (const role of ['fixer', 'reporter']) {
+    const runner = fakeRunner(completed(await readFixture('sceptic-result.json')));
+    const input = await baseInput(t, runner, { role, issue: 77, hooksConfig: role === 'fixer' ? HOOKS : undefined, providerProfile: undefined });
+    const result = await runTirion(input);
+    assert.equal(result.outcome, 'ok', role);
+    assertResultShape(result);
+    const { profile } = runner.calls[0];
+    assert.deepEqual([...profile.args], expectedArgs({
+      role, issue: 77, cwd: input.cwd, timeoutSec: 600, maxRequests: 40, model: 'claude-sonnet-5-5', hooksConfig: input.hooksConfig,
+    }), role);
+    const sessionId = role === 'reporter' ? `report-${NIGHT}` : `issue-77-${role}-${NIGHT}`;
+    assert.equal(profile.args[profile.args.indexOf('--session-id') + 1], sessionId, role);
+    assert.equal(profile.command, input.tirionExe);
+  }
+});
+
+test('the reporter\'s run ignores the issue: any issue gives the same session', async (t) => {
+  const sessions = [];
+  for (const issue of [1, 500]) {
+    const runner = fakeRunner(completed(await readFixture('sceptic-result.json')));
+    await runTirion(await baseInput(t, runner, { role: 'reporter', issue }));
+    const { args } = runner.calls[0].profile;
+    sessions.push(args[args.indexOf('--session-id') + 1]);
+  }
+  assert.deepEqual(sessions, [`report-${NIGHT}`, `report-${NIGHT}`]);
+});
+
+test('hooksConfig reaches the runner\'s args after --mcp-config', async (t) => {
+  const runner = fakeRunner(completed(await readFixture('sceptic-result.json')));
+  const input = await baseInput(t, runner, { role: 'fixer', hooksConfig: HOOKS, mcpConfig: '{"x":{}}' });
+  await runTirion(input);
+  const args = [...runner.calls[0].profile.args];
+  const at = args.indexOf('--mcp-config');
+  assert.deepEqual(args.slice(at, at + 4), ['--mcp-config', '{"x":{}}', '--hooks-config', HOOKS]);
 });
 
 test('the sandbox: local, rooted at cwd, no inherited env, secrets by name only, the exe allowlisted', async (t) => {
@@ -862,9 +1028,10 @@ test('the contract example: a relative tirionExe rejects', async (t) => {
 
 test('misconfiguration rejects with TypeError and never runs Tirion', async (t) => {
   const cases = {
-    'role fixer': { role: 'fixer' },
-    'role reporter': { role: 'reporter' },
+    'role judge': { role: 'judge' },
     'issue 0': { issue: 0 },
+    'hooksConfig empty': { hooksConfig: '' },
+    'hooksConfig number': { hooksConfig: 1 },
     'issue string': { issue: '929' },
     'nightId missing': { nightId: undefined },
     'nightId invalid': { nightId: 'a/b' },

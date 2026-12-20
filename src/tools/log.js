@@ -7,15 +7,25 @@ export const NIGHT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const MAX_NIGHT_ID_LENGTH = 64;
 
 /**
- * The project's one night-id rule (log files, audit chains, state files, Tirion session ids). Pure.
+ * The project's one night-id rule (log files, audit chains, state files, Tirion session ids, ledger records and PR
+ * branches `nightshift/<nightId>/issue-<n>-<kind>`). Pure.
+ * True when value is a string of 1 to MAX_NIGHT_ID_LENGTH (64) characters matching NIGHT_ID_PATTERN that also follows
+ * git's branch-name rules: it does not contain '..', does not end with '.', and does not end with '.lock' (compared
+ * ignoring case, because Windows paths ignore case). Why: the id is part of every PR branch name, and an id git
+ * refuses would make every GitHub ref call fail, so every issue would retry and fail all night.
  * @param {unknown} value
- * @returns {boolean} true when value is a string of 1 to MAX_NIGHT_ID_LENGTH (64) characters matching NIGHT_ID_PATTERN.
- * @example isNightId('night-2026-12-20') // → true
+ * @returns {boolean}
+ * @example isNightId('night-2026-12-21') // → true
+ * @example isNightId('trial-2026-12-20b') // → true
+ * @example isNightId('a..b') // → false
+ * @example isNightId('x.') // → false
+ * @example isNightId('x.LOCK') // → false
  * @example isNightId('a/b') // → false
  * @example isNightId('a'.repeat(65)) // → false
  */
 export function isNightId(value) {
-  return typeof value === 'string' && value.length <= MAX_NIGHT_ID_LENGTH && NIGHT_ID_PATTERN.test(value);
+  if (typeof value !== 'string' || value.length > MAX_NIGHT_ID_LENGTH || !NIGHT_ID_PATTERN.test(value)) return false;
+  return !value.includes('..') && !value.endsWith('.') && !value.toLowerCase().endsWith('.lock');
 }
 
 /**
@@ -62,7 +72,8 @@ export function formatLogLine(entry) {
  * (recursively) if missing. Never rewrites or removes earlier lines.
  * @param {object} input
  * @param {string} input.runsDir     Folder for night logs. Required non-empty string.
- * @param {string} input.nightId     isNightId: matches /^[A-Za-z0-9][A-Za-z0-9._-]*$/ and is at most 64 characters
+ * @param {string} input.nightId     isNightId: matches /^[A-Za-z0-9][A-Za-z0-9._-]*$/, is at most 64 characters and
+ *   follows git's branch-name rules (no '..', no trailing '.' or '.lock')
  *   (so no slashes, no path traversal).
  * @param {number|null} input.issue  As formatLogLine.
  * @param {string} input.step        As formatLogLine.

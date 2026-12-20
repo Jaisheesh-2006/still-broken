@@ -436,6 +436,32 @@ test('proveIssue: the contract example matches and prints the contracted lines',
   ]);
 });
 
+test('proveIssue: a proofFile under runs/proofs/<night> finds the proof there', async (t) => {
+  const env = await setup(t, {
+    withProof: false,
+    record: makeRecord({ proofFile: 'runs/proofs/night-2026-12-20/929.test.cjs' }),
+  });
+  await mkdir(path.join(env.root, 'runs', 'proofs', 'night-2026-12-20'), { recursive: true });
+  await writeFile(path.join(env.root, 'runs', 'proofs', 'night-2026-12-20', '929.test.cjs'), PROOF_SOURCE);
+  const result = await proveIssue(env.input);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.reason, 'match');
+  const proofs = env.callsOf('runRepro').map((a) => path.resolve(String(a.proofFile ?? a.file ?? a.testFile ?? '')));
+  assert.ok(proofs.length >= 1);
+});
+
+test('proveIssue: an older record with proofs/<issue>.test.cjs still works', async (t) => {
+  const env = await setup(t, { record: makeRecord({ proofFile: 'proofs/929.test.cjs' }) });
+  const result = await proveIssue(env.input);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.reason, 'match');
+});
+
+test('proveIssue: a runs/proofs record whose file is missing exits 2 as no_proof', async (t) => {
+  const env = await setup(t, { record: makeRecord({ proofFile: 'runs/proofs/night-2026-12-20/929.test.cjs' }) });
+  assertExit2(await proveIssue(env.input), 'no_proof', env, 'still_broken');
+});
+
 test('proveIssue: calls each tool with the contracted arguments', async (t) => {
   const env = await setup(t);
   await proveIssue(env.input);

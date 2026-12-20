@@ -3,7 +3,7 @@
   "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "proofs/1237.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-20e/1237.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.9.6",
@@ -20,8 +20,15 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test makes the same call as the issue, dayjs('0001-01-01', 'YYYY-MM-DD') with no plugin, and checks for the year the issue expects (1), not the buggy 1901. Its result doesn't depend on the clock, the machine or the network, so in UTC it fails only while the 0–99 year bug is present."
+        "reason": "The test calls the same API with the same inputs as the issue (`dayjs('0000-01-01', 'YYYY-MM-DD')` and `dayjs('0001-01-01', 'YYYY-MM-DD')`) and covers both cases the issue lists. It expects years 0 and 1, which is what the issue says should happen, so it fails on an assertion while dayjs returns 1900/1901 and passes once that is fixed, without depending on the clock, machine or network."
       }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
     },
     {
       "kind": "repro",
@@ -38,11 +45,12 @@
       },
       "failures": [
         {
-          "name": "dayjs(\"0001-01-01\", \"YYYY-MM-DD\") parses year 1, not 1901",
+          "name": "dayjs parses years 0000 and 0001 correctly",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+          "message": "Expected values to be strictly equal:\n\n1900 !== 0\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -59,11 +67,12 @@
       },
       "failures": [
         {
-          "name": "dayjs(\"0001-01-01\", \"YYYY-MM-DD\") parses year 1, not 1901",
+          "name": "dayjs parses years 0000 and 0001 correctly",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+          "message": "Expected values to be strictly equal:\n\n1900 !== 0\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "level",
@@ -74,7 +83,10 @@
   "commit": null,
   "failingLine": null,
   "duplicateOf": null,
-  "gate": null,
-  "costUsd": 0.161473,
-  "updatedAt": "2026-12-20T11:06:29.989Z"
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-20e",
+  "costUsd": 0.17128200000000002,
+  "updatedAt": "2026-12-20T16:29:50.385Z"
 }

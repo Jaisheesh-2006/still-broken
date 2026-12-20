@@ -1,0 +1,80 @@
+2026-12-20T16:24:42Z  -  night_start  issues 929,933,1137,1237,1272; hours 1; budget $28.0000; spent $0.0000; drain at 2026-12-20T16:51:36.769Z (headroom 33 min)  $0.0000
+2026-12-20T16:24:45Z  -  leftovers  found 0, killed 0, failed 0; worktrees none  $0.0000
+2026-12-20T16:24:45Z  #929  issue_start  start  $0.0000
+2026-12-20T16:24:46Z  #929  scout  ready 1.8.28 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T16:25:15Z  #929  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0704
+2026-12-20T16:25:15Z  #929  check_test  weak no_expected_from_issue [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:25:15Z  #929  judge  retry weak_test:no_expected_from_issue [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:25:47Z  #929  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0630
+2026-12-20T16:25:47Z  #929  check_test  ok latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:25:47Z  #929  open_pr  skipped gate_off [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:25:47Z  #929  sonar_gate  skipped gate_off [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:25:48Z  #929  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:26:18Z  #929  sceptic  no veto: The test uses the issue's own format and inputs in strict mode, including both extra broken cases (+0600 and -0200), and asserts the result the issue expects: a valid date in 2018. In the UTC harness the +0000 case matches the local zone, but the other offsets differ from it, so the test st… [requests 1] [attempt 1, pass 2/2]  $0.1836
+2026-12-20T16:26:18Z  #929  judge  still_broken fails_today [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:26:18Z  #929  publish  none gate_off [attempt 1]  $0.0000
+2026-12-20T16:26:18Z  #929  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-20T16:26:19Z  #929  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-20T16:26:19Z  #933  issue_start  start  $0.0000
+2026-12-20T16:26:19Z  #933  scout  ready 1.8.27 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T16:26:38Z  #933  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0364
+2026-12-20T16:26:38Z  #933  check_test  ok latest passed [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:26:38Z  #933  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:26:38Z  #933  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:26:38Z  #933  examiner  reported passed, latest passed [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:26:38Z  #933  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:26:38Z  #933  judge  retry passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:27:30Z  #933  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.1161
+2026-12-20T16:27:30Z  #933  check_test  ok latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:27:30Z  #933  open_pr  skipped gate_off [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:27:30Z  #933  sonar_gate  skipped gate_off [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:27:30Z  #933  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:27:45Z  #933  sceptic  veto: The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It needs `dayjs.extend(require('dayjs/plug… [requests 1] [attempt 1, pass 2/2]  $0.1246
+2026-12-20T16:27:45Z  #933  judge  could_not_reproduce sceptic_veto:The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It needs `dayjs… [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:27:45Z  #933  publish  none gate_off [attempt 1]  $0.0000
+2026-12-20T16:27:45Z  #933  clerk  recorded could_not_reproduce sceptic_veto:The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It nee… [attempt 1]  $0.0000
+2026-12-20T16:27:45Z  #933  issue_end  succeeded: recorded could_not_reproduce sceptic_veto:The test never loads the customParseFormat plugin. Core dayjs ignores a format string like 'DDMMYYYY' and parses '02022000' by its own ISO-like rules, so the test fails on every version, the latest included, for a reason unrelated to the reported bug. It needs `dayjs.extend(require('day…  $0.0000
+2026-12-20T16:27:45Z  #1137  issue_start  start  $0.0000
+2026-12-20T16:27:45Z  #1137  scout  ready 1.9.3 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T16:28:03Z  #1137  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0477
+2026-12-20T16:28:03Z  #1137  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:28:03Z  #1137  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:28:03Z  #1137  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:28:03Z  #1137  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:28:27Z  #1137  sceptic  veto: Duration.humanize() works by adding the duration's milliseconds to dayjs() (the current time) and calling fromNow, so the month count depends on today's date, and the test never freezes the clock. It could pass or fail depending on the day it runs rather than on the reported bug; the cases and… [requests 2] [attempt 1, pass 1/2]  $0.1503
+2026-12-20T16:28:27Z  #1137  judge  retry sceptic_veto:Duration.humanize() works by adding the duration's milliseconds to dayjs() (the current time) and calling fromNow, so the month count depends on today's date, and the test never freezes the clock. It could pass or fail depending on the day it runs rather than on the reported bug; … [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:28:59Z  #1137  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0667
+2026-12-20T16:29:00Z  #1137  check_test  ok latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:29:00Z  #1137  open_pr  skipped gate_off [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:29:00Z  #1137  sonar_gate  skipped gate_off [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:29:01Z  #1137  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:29:18Z  #1137  sceptic  no veto: The test uses the issue's own thresholds, API and inputs (36, 37, 38 and 9999 months) and expects the values the issue asks for (36, 37, 38, 9999), so it fails on the assertion while months are lost. It freezes the clock at a fixed date before calling humanize(), which resolves the dependen… [requests 1] [attempt 1, pass 2/2]  $0.1421
+2026-12-20T16:29:18Z  #1137  judge  still_broken fails_today [attempt 1, pass 2/2]  $0.0000
+2026-12-20T16:29:18Z  #1137  publish  none gate_off [attempt 1]  $0.0000
+2026-12-20T16:29:18Z  #1137  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-20T16:29:18Z  #1137  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-20T16:29:18Z  #1237  issue_start  start  $0.0000
+2026-12-20T16:29:18Z  #1237  scout  ready 1.9.6 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T16:29:34Z  #1237  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0456
+2026-12-20T16:29:34Z  #1237  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:29:34Z  #1237  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:29:34Z  #1237  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:29:34Z  #1237  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:29:50Z  #1237  sceptic  no veto: The test calls the same API with the same inputs as the issue (`dayjs('0000-01-01', 'YYYY-MM-DD')` and `dayjs('0001-01-01', 'YYYY-MM-DD')`) and covers both cases the issue lists. It expects years 0 and 1, which is what the issue says should happen, so it fails on an assertion while dayjs re… [requests 1] [attempt 1, pass 1/2]  $0.1257
+2026-12-20T16:29:50Z  #1237  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:29:50Z  #1237  publish  none gate_off [attempt 1]  $0.0000
+2026-12-20T16:29:50Z  #1237  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-20T16:29:50Z  #1237  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-20T16:29:50Z  #1272  issue_start  start  $0.0000
+2026-12-20T16:29:50Z  #1272  scout  ready 1.9.7 (issue_text), latest 1.11.23, zones America/New_York,UTC [attempt 1]  $0.0000
+2026-12-20T16:30:03Z  #1272  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0397
+2026-12-20T16:30:04Z  #1272  check_test  ok latest failed_assertion (America/New_York passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:30:04Z  #1272  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:30:04Z  #1272  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:30:05Z  #1272  examiner  reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:30:18Z  #1272  sceptic  no veto: The test runs both calls from the issue on the same input, `new Date(2020, 3, 1)` with `.tz()` and with `.tz('America/New_York')`, and expects 30 from each. That is the value the issue gives as correct (April has 30 days), not the buggy 1. It does not depend on the clock or the network, so … [requests 1] [attempt 1, pass 1/2]  $0.1199
+2026-12-20T16:30:18Z  #1272  judge  already_fixed fixed_by_version [attempt 1, pass 1/2]  $0.0000
+2026-12-20T16:30:18Z  #1272  publish  none gate_off [attempt 1]  $0.0000
+2026-12-20T16:30:18Z  #1272  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-20T16:30:18Z  #1272  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-20T16:30:18Z  -  night_stop  night trial-2026-12-20e stopped (done): 5 done, 0 skipped, 0 failed, 0 paused, 0 not started; Tirion $1.3319 of $28.0000  $0.0000

@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"Edit","schema_version":2,"tool_input":{"file_path":"<worktree><sep>lib.js","old_string":"const b = 2;","new_string":"const b = 3;","replace_all":false}}

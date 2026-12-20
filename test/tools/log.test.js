@@ -348,6 +348,22 @@ test('isNightId: 1 to 64 characters of the pattern', () => {
   }
 });
 
+test('isNightId: the git branch-name rules', () => {
+  for (const bad of ['a..b', 'x.', 'x.lock', 'x.LOCK', 'x.Lock', 'a...b', 'a.b..']) assert.equal(isNightId(bad), false, bad);
+  for (const good of ['v1.2', 'unlock', 'lock', 'manual-2026-12-19', 'trial-2026-12-20', 'trial-2026-12-20b', 'night-2026-12-21']) {
+    assert.equal(isNightId(good), true, good);
+  }
+  assert.equal(isNightId('trial-2026-12-20b'), true);
+  assert.equal(isNightId('x.'), false);
+});
+
+test('appendLog: rejects a..b with a TypeError and writes nothing', async (t) => {
+  const root = await makeTempDir(t);
+  const runsDir = path.join(root, 'runs');
+  await assert.rejects(appendLog({ runsDir, nightId: 'a..b', issue: 1, step: 's', result: 'r', now: () => 0 }), TypeError);
+  assert.deepEqual(await listOrEmpty(runsDir), []);
+});
+
 test('isNightId: a value that is not a string is false, never a throw', () => {
   for (const bad of [undefined, null, 5, {}, ['night'], true, Symbol('n')]) assert.equal(isNightId(bad), false);
 });

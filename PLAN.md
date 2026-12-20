@@ -11,7 +11,7 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 | 0. Start | Fri 18 – Sat 19 | Skeleton, CI and SonarQube for `still-broken` | **Done** |
 | 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | **Done** (1a and 1b) |
 | 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | **Done** |
-| 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | |
+| 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | **Done** (gate trial and 6-hour night still to run) |
 | 4. Harden | Tue 22 | Fix what the night exposed; backup 6-hour night | |
 | 5. Ship | Wed 23 | Video, posts, submission by 20:00 IST | |
 
@@ -132,8 +132,8 @@ A weak test or a veto is a returned value, not an error, so the retry is a workf
   - It passes the workflow step's abort signal to `run({ signal })`, so a step timeout stops Tirion.
   - It parses Tirion's JSON result and checks it with Omega's `validateAgainstSchema` before using it.
 - **`find_fix_version`:** binary search over published npm versions.
-- **`bisect_commit`:** `git bisect run` between the last bad and first good version, saving progress after every step. When old commits won't install, the verdict stays at version level and says so. **Not built in Phase 2** (cut line): verdicts are version-level and every record says so. Build it in Phase 3 only if time allows.
-- **`group_duplicates`:** groups issues with the same fixing commit or the same failing line. Until `bisect_commit` exists, both are null, so no issue gets the `duplicate` verdict (2 of the 15 dev issues are duplicates; the report says so).
+- **`bisect_commit`:** `git bisect run` between the last bad and first good version, saving progress after every step. When old commits won't install, the verdict stays at version level and says so. **Not built in Phase 2** (cut line): verdicts are version-level and every record says so. Built in Phase 4, as a morning pass after the night (see Phase 4).
+- **`group_duplicates`:** groups issues with the same fixing commit or the same failing line. Until `bisect_commit` exists, both are null, so no issue gets the `duplicate` verdict (2 of the 15 dev issues are duplicates; the report says so). Both dev duplicates (#1237 of #596, #2459 of #1923) are still broken, so they have no fixing commit and `bisect_commit` can't find them: Phase 4's duplicate check covers them.
 - **Workflow: one Omega workflow per issue.**
   - `defineWorkflow` with one `toolStep` per role; give each step a `label` and `description` so roles read clearly.
   - `createWorkflowCheckpointer` with `await SqliteWorkflowRunStore.open(path)` (`durability: "sync"`), one state file per night (`runs/state/<nightId>.sqlite`), and `threadId = issue-<n>`. With one shared file, a later night would skip every issue an earlier night finished. A restart resumes only with the same `--night-id`, so real runs always pass it (the default is the UTC date, which changes at midnight UTC). `runWorkflow` and `getWorkflowState` are methods of the app from `createOmega()`; create it with `journal: false`.
@@ -186,7 +186,7 @@ Reproducer ─► check_test ─► open_pr ─► sonar_gate ─► Examiner �
 
 | Tool | What it does |
 |---|---|
-| `open_pr` | One fixed branch name per issue; checks whether the PR exists before creating it. Runs `tirion secrets scan` before pushing. Writes the audit chain's latest hash into the PR description, so GitHub's timestamp witnesses the log (judges can't check a keyed chain without the key). PRs go into the fork's `dev` |
+| `open_pr` | One fixed branch name per issue and night (so a later night never reuses an earlier night's merged test); checks whether the PR exists before creating it. Runs `tirion secrets scan` before pushing. Writes the audit chain's latest hash into the PR description, so GitHub's timestamp witnesses the log (judges can't check a keyed chain without the key). PRs go into the fork's `dev` |
 | `sonar_gate` | Reads the gate for a PR's exact head commit from `GET https://sonarcloud.io/api/qualitygates/project_status?projectKey=<key>&pullRequest=<n>`, polling because the Free plan has no webhooks. Passes only when the gate is OK **and** the PR has zero new open issues (`GET https://sonarcloud.io/api/issues/search?componentKeys=<key>&pullRequest=<n>&issueStatuses=OPEN`), because the gate passed a test SonarQube flagged with S2699 (fork PR #4). "Not computed" counts as failed. Returns the issues' rules and lines, for the retry |
 | `sonar_issues_at` | SonarQube issues on given lines of a file |
 | `sonar_coverage` | Coverage before and after |
@@ -203,8 +203,9 @@ The rerun `trial-2026-12-20b` matched 3 of 5 dev verdicts. Two gaps remain, and 
    - **What went wrong (#1272):** the bug shows only when the computer's own zone is New York. The harness always runs in UTC, so the test passed on 1.9.7 and today, and the verdict was `could_not_reproduce` instead of `already_fixed` (fixed in 1.10.5). The Reproducer can't set the zone itself: `process` is forbidden in a test.
    - **Fix (code decides):**
      - The Scout lists the IANA zones written in the issue (for example `America/New_York`), at most 3, and keeps only names in `Intl.supportedValuesOf('timeZone')`.
-     - The harness runs the test in UTC and then in each of those zones.
-     - The Examiner uses the first zone where the reported version fails on an assertion, for today's version and for `find_fix_version` too. The record names that zone.
+     - The harness runs the test in each of those zones first, then in UTC (the issue's zones are where the reporter saw the bug).
+     - The Examiner uses the first zone, in that order, where the reported version fails on an assertion, for today's version and for `find_fix_version` too. The record names that zone.
+     - Why not UTC first: #1272's own code fails in UTC on both 1.9.7 and today's version, so UTC-first stops there and gives `still_broken`. In New York it fails on 1.9.7 and passes today, which is the real answer.
      - The Reproducer and Sceptic prompts name the zones.
    - **Limit:** a zone described only in words ("I'm in London", "BST") isn't found. Count those in the honesty section, not guess.
 2. **A backlog mode, so the night lasts 6 hours.**
@@ -264,6 +265,16 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 ## Phase 4 — Harden (Tue 22)
 
 - Fix what the first night exposed, starting with the log and the honesty section.
+- **`bisect_commit`, as a morning pass:** `npm run bisect -- --night-id <id>` runs after the night, never inside it, the way `npm run fix` does.
+  - Only for the night's `already_fixed` records: `git bisect run` on the fork between the last failing and first passing version, building dayjs at each step and running the proof.
+  - The commit goes into the record, the report and the replies: "fixed in 1.10.5 by commit `abc123`".
+  - Restart-safe (progress saved after every step), with a cap on steps and time per issue. When an old commit won't build, the record stays version-level and says so.
+  - This gives `group_duplicates` its fixing commit, so two issues fixed by the same commit become duplicates.
+- **Duplicate check for still-broken issues (after `bisect_commit`, if time allows):** a bug never fixed has no fixing commit, so duplicates like #1237 (of #596) need a different check, also a morning pass.
+  - Code proposes pairs: two `still_broken` issues in the ledger where the newer one links to the older on GitHub (a "#596" mention or a timeline cross-reference), or both proofs call the same dayjs API with the same plugins.
+  - Code confirms both proofs still fail on today's version.
+  - The Sceptic (read-only, no new role) judges from both issues and both proofs whether they are the same bug. On a yes, code marks the newer issue `duplicate` of the older.
+  - Limit: a duplicate whose original wasn't checked that night isn't found. The report counts these honestly.
 - Write the full README:
   - what the agents do
   - how to run them
@@ -274,9 +285,9 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - You, not the agents, open one PR to iamkun/dayjs with the DST fix and its test, saying it was found and written with AI help.
   - The agents still never post upstream.
   - A maintainer's reaction or merge before the 23rd is the strongest "a real team would use it" proof.
-- **Done when:** the `still-broken` gate is green on `main` on real code, and **a backup 6+ hour run happens overnight**, with the night-2 rechecks in its report.
+- **Done when:** the `still-broken` gate is green on `main` on real code, and **a backup 6+ hour run happens overnight**, with the night-2 rechecks in its report, and its `already_fixed` issues name their fixing commit (or say why they can't).
 
-**Not doing:** no extra agents, no second target repo, no dashboard UI, and nothing that risks the two 6-hour nights.
+**Not doing:** no new agent roles (the duplicate check reuses the Sceptic), no second target repo, no dashboard UI, and nothing that risks the two 6-hour nights.
 
 ---
 

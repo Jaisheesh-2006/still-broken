@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,8 +11,9 @@ import { promisify } from 'node:util';
 import { FileOmegaAuditLogStore, SqliteWorkflowRunStore, createOmega } from '@future-agi/omega-core';
 import {
   LEFTOVER_PATTERN, FINISHED_STATUSES, STATE_DIR, NIGHT_LOCK, stateFileFor, defaultNightId, parseNightArgs, readDevIssues, readNightEnv,
-  costFromLog, cleanLeftovers, runNight,
+  costFromLog, cleanLeftovers, runNight, backlogIssues,
 } from '../../src/workflow/night.js';
+import { pickCandidates } from '../../src/tools/pick_candidates.js';
 import * as nightModule from '../../src/workflow/night.js';
 import { sessionIdFor } from '../../src/tools/run_tirion.js';
 import { buildIssueWorkflow } from '../../src/workflow/issue_workflow.js';
@@ -22,7 +23,7 @@ import { openAuditChain, takeLock, auditChainPaths, AUDIT_FILE } from '../../src
 import { readRecord } from '../../src/tools/ledger.js';
 import { appendLog } from '../../src/tools/log.js';
 import { verifyLog } from '../../src/cli/verify_log.js';
-import { NOW, baseConfig, makeTools, tempRoot } from '../fixtures/workflow/fakes.js';
+import { NOW, GATE_CONFIG, baseConfig, makeTools, tempRoot, npmData, bugIssue, featureIssue } from '../fixtures/workflow/fakes.js';
 
 const execFileAsync = promisify(execFile);
 const CRASH_CHILD = fileURLToPath(new URL('../fixtures/workflow/crash_child.js', import.meta.url));
@@ -80,15 +81,45 @@ test('defaultNightId is the UTC date', () => {
 // ---------------------------------------------------------------------------
 
 test('parseNightArgs: the contract examples', () => {
-  assert.deepEqual(parseNightArgs(['--issues', '929,933', '--hours', '2']),
-    { ok: true, options: { issues: [929, 933], dev: false, hours: 2, nightId: null } });
-  assert.deepEqual(parseNightArgs(['--dev', '--night-id', 'trial-1']),
-    { ok: true, options: { issues: null, dev: true, hours: 2, nightId: 'trial-1' } });
-  assert.deepEqual(parseNightArgs(['--issues', '929', '--dev']), { ok: false, error: 'give --issues or --dev, not both' });
+  assert.deepEqual(parseNightArgs(['--issues', '929,933', '--hours', '2']), {
+    ok: true, options: { issues: [929, 933], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true },
+  });
+  assert.deepEqual(parseNightArgs(['--dev', '--night-id', 'trial-1', '--no-gate']), {
+    ok: true, options: { issues: null, dev: true, backlog: false, hours: 2, nightId: 'trial-1', gate: false, hook: true },
+  });
+  assert.deepEqual(parseNightArgs(['--issues', '929', '--dev']), { ok: false, error: 'give one of --issues, --dev or --backlog' });
+});
+
+test('parseNightArgs: --backlog takes no issues; the gate and the hook are on by default', () => {
+  assert.deepEqual(parseNightArgs(['--backlog']), {
+    ok: true, options: { issues: null, dev: false, backlog: true, hours: 2, nightId: null, gate: true, hook: true },
+  });
+  assert.deepEqual(parseNightArgs(['--backlog', '--hours', '6.5', '--night-id', 'big-night']).options,
+    { issues: null, dev: false, backlog: true, hours: 6.5, nightId: 'big-night', gate: true, hook: true });
+});
+
+test('parseNightArgs: --no-gate and --no-hook switch only their own option off, in any position', () => {
+  assert.equal(parseNightArgs(['--issues', '1', '--no-gate']).options.gate, false);
+  assert.equal(parseNightArgs(['--issues', '1', '--no-gate']).options.hook, true);
+  assert.equal(parseNightArgs(['--issues', '1', '--no-hook']).options.hook, false);
+  assert.equal(parseNightArgs(['--issues', '1', '--no-hook']).options.gate, true);
+  const both = parseNightArgs(['--no-hook', '--no-gate', '--backlog']);
+  assert.equal(both.ok, true);
+  assert.equal(both.options.gate, false);
+  assert.equal(both.options.hook, false);
+  assert.equal(both.options.backlog, true);
+});
+
+test('parseNightArgs: the error text for zero or several of --issues, --dev, --backlog', () => {
+  const text = 'give one of --issues, --dev or --backlog';
+  for (const argv of [['--issues', '929', '--dev'], ['--dev', '--backlog'], ['--issues', '1', '--backlog'], ['--issues', '1', '--dev', '--backlog'], [], ['--no-gate']]) {
+    assert.deepEqual(parseNightArgs(argv), { ok: false, error: text }, JSON.stringify(argv));
+  }
 });
 
 test('parseNightArgs: order kept, duplicates removed, defaults', () => {
-  assert.deepEqual(parseNightArgs(['--issues', '933,929,933']).options, { issues: [933, 929], dev: false, hours: 2, nightId: null });
+  assert.deepEqual(parseNightArgs(['--issues', '933,929,933']).options,
+    { issues: [933, 929], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true });
   assert.equal(parseNightArgs(['--issues', '1', '--hours', '0.5']).options.hours, 0.5);
   assert.equal(parseNightArgs(['--issues', '1', '--hours', '24']).options.hours, 24);
   assert.equal(parseNightArgs(['--hours', '3', '--issues', '7']).options.hours, 3);
@@ -120,6 +151,12 @@ for (const argv of [
   ['--issues', '1', 'extra'],
   ['--dev', 'extra'],
   ['929'],
+  ['--backlog', 'extra'],
+  ['--backlog', '--hours', '30'],
+  ['--backlog', '--issues'],
+  ['--no-gate'],
+  ['--no-hook', '--hours', '2'],
+  ['--backlog', '--no-gate=1'],
 ]) {
   test(`parseNightArgs refuses ${JSON.stringify(argv)}`, () => {
     const out = parseNightArgs(argv);
@@ -153,6 +190,80 @@ test('readDevIssues: eval/dev.json gives its issue numbers only', async () => {
   assert.deepEqual(out, expected);
   assert.ok(out.every((n) => Number.isInteger(n) && n > 0));
 });
+
+// ---------------------------------------------------------------------------
+// backlogIssues
+// ---------------------------------------------------------------------------
+
+const open = (number, createdAt, make = bugIssue) => ({ ...make(number), createdAt });
+const backlog = (extra = {}) => backlogIssues({
+  devIssues: [929], holdoutIssues: [1272], openIssues: [], npm: npmData(), pickCandidates, ...extra,
+});
+
+test('backlogIssues: the contract example: dev, holdout, then open issues oldest first', () => {
+  const out = backlog({ openIssues: [open(2000, '2022-01-01T00:00:00Z'), open(1500, '2021-01-01T00:00:00Z')] });
+  assert.deepEqual(out, { issues: [929, 1272, 1500, 2000], dev: 1, holdout: 1, open: 2, dropped: 0 });
+});
+
+test('backlogIssues: no open issues leaves the dev and holdout lists in order', () => {
+  const out = backlog({ devIssues: [933, 929], holdoutIssues: [1272, 5] });
+  assert.deepEqual(out.issues, [933, 929, 1272, 5]);
+  assert.equal(out.open, 0);
+  assert.equal(out.dropped, 0);
+});
+
+test('backlogIssues: an open issue already in dev or holdout is not added twice and not counted as open', () => {
+  const out = backlog({
+    openIssues: [open(1272, '2020-01-01T00:00:00Z'), open(929, '2020-02-01T00:00:00Z'), open(1500, '2021-01-01T00:00:00Z')],
+  });
+  assert.deepEqual(out.issues, [929, 1272, 1500]);
+  assert.equal(out.open, 1);
+  assert.equal(new Set(out.issues).size, out.issues.length);
+});
+
+test('backlogIssues: open issues with the same date are ordered by number', () => {
+  const at = '2021-05-05T00:00:00Z';
+  const out = backlog({ openIssues: [open(1600, at), open(1500, at), open(1550, '2021-01-01T00:00:00Z')] });
+  assert.deepEqual(out.issues, [929, 1272, 1550, 1500, 1600]);
+});
+
+test('backlogIssues: open issues pickCandidates drops are counted, not added', () => {
+  const out = backlog({ openIssues: [open(1500, '2021-01-01T00:00:00Z'), open(3000, '2021-02-01T00:00:00Z', featureIssue)] });
+  assert.deepEqual(out.issues, [929, 1272, 1500]);
+  assert.equal(out.open, 1);
+  assert.equal(out.dropped, 1);
+});
+
+test('backlogIssues: pickCandidates is the injected one, given the open issues and npm', () => {
+  const seen = [];
+  const npm = npmData();
+  const spy = (input) => { seen.push(input); return pickCandidates(input); };
+  backlog({ npm, pickCandidates: spy, openIssues: [open(1500, '2021-01-01T00:00:00Z')] });
+  assert.ok(seen.length >= 1);
+  assert.equal(seen[0].npm, npm);
+  assert.ok(seen.some((input) => input.issues.some((issue) => issue.number === 1500)));
+});
+
+test('backlogIssues: only numbers enter: the result holds nothing but numbers and counts', () => {
+  const out = backlog({ openIssues: [open(1500, '2021-01-01T00:00:00Z')] });
+  assert.ok(out.issues.every((n) => Number.isInteger(n) && n > 0));
+  assert.deepEqual(Object.keys(out).sort(), ['dev', 'dropped', 'holdout', 'issues', 'open']);
+});
+
+for (const [name, patch] of [
+  ['devIssues not an array', { devIssues: 929 }],
+  ['devIssues holding 0', { devIssues: [0] }],
+  ['devIssues holding a string', { devIssues: ['929'] }],
+  ['devIssues holding 1.5', { devIssues: [1.5] }],
+  ['holdoutIssues not an array', { holdoutIssues: 'x' }],
+  ['holdoutIssues holding -1', { holdoutIssues: [-1] }],
+  ['openIssues not an array', { openIssues: null }],
+  ['pickCandidates not a function', { pickCandidates: 5 }],
+]) {
+  test(`backlogIssues: ${name} is a TypeError`, () => {
+    assert.throws(() => backlog(patch), TypeError);
+  });
+}
 
 // ---------------------------------------------------------------------------
 // readNightEnv
@@ -191,6 +302,42 @@ test('readNightEnv: optional variables', () => {
   assert.equal(out.config.forkDir, forkDir);
   assert.equal(out.config.providerProfile, 'other');
   assert.equal(out.config.token, 'ghp_x');
+});
+
+test('readNightEnv: SONAR_TOKEN is read into config; NIGHT_MAX_REQUESTS into maxRequests (null when unset)', () => {
+  const plainOut = readNightEnv(goodEnv(), { root: ROOT });
+  assert.equal(plainOut.ok, true);
+  assert.equal(plainOut.maxRequests, null);
+  assert.ok(!('sonarToken' in plainOut.config));
+  const out = readNightEnv({ ...goodEnv(), SONAR_TOKEN: 'sqp_secret', GITHUB_TOKEN: 'ghp_x', NIGHT_MAX_REQUESTS: '400' }, { root: ROOT });
+  assert.equal(out.ok, true);
+  assert.equal(out.config.sonarToken, 'sqp_secret');
+  assert.equal(out.config.token, 'ghp_x');
+  assert.equal(out.maxRequests, 400);
+  assert.equal(typeof out.maxRequests, 'number');
+  assert.equal(readNightEnv({ ...goodEnv(), NIGHT_MAX_REQUESTS: '1' }, { root: ROOT }).maxRequests, 1);
+});
+
+for (const bad of ['0', '-5', '1.5', 'abc', '4e2x', '']) {
+  test(`readNightEnv refuses NIGHT_MAX_REQUESTS ${JSON.stringify(bad)} and names it`, () => {
+    const out = readNightEnv({ ...goodEnv(), NIGHT_MAX_REQUESTS: bad }, { root: ROOT });
+    // An empty value may count as unset; every other bad value must be refused.
+    if (bad === '') {
+      assert.ok(out.ok === true ? out.maxRequests === null : out.errors.some((e) => e.includes('NIGHT_MAX_REQUESTS')));
+      return;
+    }
+    assert.equal(out.ok, false);
+    assert.ok(out.errors.some((e) => e.includes('NIGHT_MAX_REQUESTS')), JSON.stringify(out.errors));
+  });
+}
+
+test('readNightEnv: NIGHT_MAX_REQUESTS is checked after the earlier variables, and no secret reaches a message', () => {
+  const out = readNightEnv({ ...goodEnv(), AUDIT_LOG_KEY: 'x', NIGHT_MAX_REQUESTS: 'abc', SONAR_TOKEN: 'sqp_very_secret' }, { root: ROOT });
+  assert.equal(out.ok, false);
+  const audit = out.errors.findIndex((e) => e.includes('AUDIT_LOG_KEY'));
+  const requests = out.errors.findIndex((e) => e.includes('NIGHT_MAX_REQUESTS'));
+  assert.ok(audit >= 0 && requests > audit, JSON.stringify(out.errors));
+  assert.ok(out.errors.every((e) => !e.includes('sqp_very_secret')));
 });
 
 test('readNightEnv: equal models are refused with the stated message', () => {
@@ -412,6 +559,23 @@ test('runNight: two issues done; summary printed and logged; the log and the cha
   const entries = JSON.parse(await readFile(path.join(env.auditDir, AUDIT_FILE), 'utf8')).entries;
   assert.deepEqual(entries.map((e) => e.authorization.fingerprint), lines.map(sha256));
   assert.equal((await readRecord({ dir: path.join(env.root, 'runs', 'ledger'), issue: 933 })).verdict, 'still_broken');
+});
+
+test('runNight: proofs go under runs/proofs/<nightId>; a seeded proofs/ folder is byte-for-byte unchanged', async (t) => {
+  const env = await nightEnv(t);
+  const seeded = path.join(env.root, 'proofs', '929.test.cjs');
+  await mkdir(path.join(env.root, 'proofs'), { recursive: true });
+  await writeFile(seeded, 'committed proof, do not touch\n');
+  const fake = makeTools();
+  const { result } = await night(env, { tools: fake.tools });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(readdirSync(path.join(env.root, 'proofs')), ['929.test.cjs']);
+  assert.equal(await readFile(seeded, 'utf8'), 'committed proof, do not touch\n');
+  for (const issue of [929, 933]) {
+    assert.ok(existsSync(path.join(env.root, 'runs', 'proofs', NIGHT, `${issue}.test.cjs`)), `proof of ${issue}`);
+    const record = await readRecord({ dir: path.join(env.root, 'runs', 'ledger'), issue });
+    assert.equal(record.proofFile, `runs/proofs/${NIGHT}/${issue}.test.cjs`);
+  }
 });
 
 test('runNight: a rerun skips finished threads, never reruns them, and keeps counting the cost', async (t) => {
@@ -726,6 +890,60 @@ for (const k of [1, 3, 5]) {
   });
 }
 
+/** deps.openAuditChain: the real chain, whose append of the first entry that mentions `needle` fails without writing. */
+function chainFailingOn(needle, message = 'chain disk full') {
+  const state = { failed: 0, error: new Error(message) };
+  const open = async (input) => {
+    const chain = await openAuditChain(input);
+    return {
+      file: chain.file,
+      length: chain.length,
+      append: async (entry) => {
+        if (state.failed === 0 && JSON.stringify(entry).includes(needle)) {
+          state.failed += 1;
+          throw state.error;
+        }
+        return chain.append(entry);
+      },
+      close: () => chain.close(),
+    };
+  };
+  return { open, state };
+}
+
+test('runNight: after a log_failed stop right after check_test, a restart reuses the saved proof (trial-2026-12-20c)', async (t) => {
+  const env = await nightEnv(t);
+  const failing = chainFailingOn('open_pr');
+  const first = makeTools();
+  const { result: stopped } = await night(env, { tools: first.tools, input: { issues: [929] }, deps: { openAuditChain: failing.open } });
+  assert.equal(failing.state.failed, 1, 'the chain failed on the open_pr line');
+  assert.equal(stopped.exitCode, 1);
+  assert.equal(stopped.reason, 'log_failed');
+  assert.equal(first.count('runTirion:reproducer'), 1, 'the first night wrote the proof with Tirion');
+  const before = await logLines(env);
+  assert.ok(before.some((l) => stepOf(l) === 'reproducer' && resultOf(l).startsWith('written attempt 1')), before.join('\n'));
+  assert.ok(before.some((l) => stepOf(l) === 'check_test'), 'check_test was logged');
+  assert.ok(!before.some((l) => stepOf(l) === 'issue_end'), 'the issue had not finished');
+
+  // The night starts over from the Scout; the resumed Reproducer session answers ok without writing the file.
+  const second = makeTools({ reproducer: [{ kind: 'missing' }, { kind: 'missing' }] });
+  const { result } = await night(env, { tools: second.tools, input: { issues: [929] } });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.reason, 'done');
+  assert.deepEqual(result.results.map((r) => [r.issue, r.status]), [[929, 'succeeded']]);
+  assert.equal(second.count('runTirion:reproducer'), 0, 'the saved proof is reused: Tirion is not asked again');
+  assert.equal(second.count('prepareWorktree'), 0);
+  const after = (await logLines(env)).slice(before.length);
+  assert.ok(
+    after.some((l) => l.includes('#929') && stepOf(l) === 'reproducer' && resultOf(l).startsWith('written attempt 1')),
+    after.join('\n'),
+  );
+  assert.ok(!after.some((l) => l.includes('proof_missing')), after.join('\n'));
+  assert.ok(after.some((l) => l.includes('#929') && stepOf(l) === 'issue_end'), 'the issue finished');
+  const ledger = await readRecord({ dir: path.join(env.root, 'runs', 'ledger'), issue: 929 });
+  assert.equal(ledger.verdict, 'still_broken');
+});
+
 test('runNight: a budget already spent before a restart stops before any issue', async (t) => {
   const env = await nightEnv(t);
   await mkdir(path.dirname(env.logFile), { recursive: true });
@@ -741,6 +959,132 @@ test('runNight: a budget already spent before a restart stops before any issue',
   assert.ok(prints.includes(summary), JSON.stringify(prints));
   const lines = await logLines(env);
   assert.ok(lines.at(-1).includes('stopped (budget)'), lines.at(-1));
+});
+
+// ---------- runNight: the request budget and budget_stop ----------
+
+const TAGGED_LINE = (n) => `2026-12-20T00:00:00Z  #1  reproducer  written attempt 1 [requests ${n}] [attempt 1]  $0.0000\n`;
+
+test('runNight: requests already logged before a restart reach maxRequests: stops before any issue and logs budget_stop', async (t) => {
+  const env = await nightEnv(t);
+  await mkdir(path.dirname(env.logFile), { recursive: true });
+  await writeFile(env.logFile, TAGGED_LINE(250) + TAGGED_LINE(150));
+  const fake = makeTools();
+  const { result, prints } = await night(env, { tools: fake.tools, input: { maxRequests: 400 } });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.reason, 'budget');
+  assert.deepEqual(result.counts, { done: 0, skipped: 0, failed: 0, paused: 0, notStarted: 2 });
+  assert.equal(fake.count('runTirion'), 0);
+  assert.equal(fake.count('fetchIssue'), 0);
+  assert.ok(prints.some((p) => p.includes('stopped (budget)')), JSON.stringify(prints));
+  const lines = await logLines(env);
+  const stop = lines.find((l) => stepOf(l) === 'budget_stop');
+  assert.ok(stop, lines.join('\n'));
+  assert.equal(stop.split('  ')[1], '-', 'issue null');
+  assert.equal(resultOf(stop), 'requests 400 reached the limit 400');
+  assert.ok(stop.endsWith('$0.0000'), stop);
+  assert.ok(lines.findIndex((l) => stepOf(l) === 'night_start') < lines.indexOf(stop));
+  assert.ok(lines.indexOf(stop) < lines.findIndex((l) => stepOf(l) === 'night_stop'));
+  assert.ok(lines.at(-1).includes('stopped (budget)'));
+});
+
+test('runNight: requests below maxRequests (or no limit) do not stop the night', async (t) => {
+  const env = await nightEnv(t);
+  await mkdir(path.dirname(env.logFile), { recursive: true });
+  await writeFile(env.logFile, TAGGED_LINE(399));
+  const below = await night(env, { tools: makeTools().tools, input: { issues: [929], maxRequests: 400000 } });
+  assert.equal(below.result.reason, 'done');
+  assert.ok(!(await logLines(env)).some((l) => stepOf(l) === 'budget_stop'));
+
+  const env2 = await nightEnv(t);
+  await mkdir(path.dirname(env2.logFile), { recursive: true });
+  await writeFile(env2.logFile, TAGGED_LINE(100000));
+  for (const maxRequests of [undefined, null]) {
+    const env3 = await nightEnv(t);
+    await mkdir(path.dirname(env3.logFile), { recursive: true });
+    await writeFile(env3.logFile, TAGGED_LINE(100000));
+    const out = await night(env3, { tools: makeTools().tools, input: { issues: [929], maxRequests } });
+    assert.equal(out.result.reason, 'done', String(maxRequests));
+    assert.deepEqual(out.result.results, [{ issue: 929, action: 'start', status: 'succeeded' }]);
+  }
+});
+
+test('runNight: the requests Tirion reports during the night drain the issue; budget_stop is logged before issue_end', async (t) => {
+  const env = await nightEnv(t);
+  const fake = makeTools();
+  const { result } = await night(env, { tools: fake.tools, input: { maxRequests: 3 } });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.reason, 'budget');
+  assert.equal(result.counts.paused, 1);
+  assert.equal(result.counts.notStarted, 1);
+  assert.deepEqual(result.results, [{ issue: 929, action: 'start', status: 'waiting' }]);
+  assert.ok(fake.calls.fetchIssue.every((c) => c.number === 929));
+  const lines = await logLines(env);
+  const steps = lines.map(stepOf);
+  const stop = steps.indexOf('budget_stop');
+  assert.ok(stop >= 0, lines.join('\n'));
+  assert.ok(stop < steps.indexOf('issue_end'), `budget_stop comes before issue_end:\n${lines.join('\n')}`);
+  assert.equal(resultOf(lines[stop]), 'requests 3 reached the limit 3');
+  assert.ok(lines.at(-1).includes('stopped (budget)'));
+  assert.ok(lines.some((l) => stepOf(l) === 'reproducer' && l.includes('[requests 3]')), 'the Reproducer line carries its request count');
+});
+
+test('runNight: a night that stopped on requests resumes the paused issue in the next night run with a higher limit', async (t) => {
+  const env = await nightEnv(t);
+  await night(env, { tools: makeTools().tools, input: { maxRequests: 3 } });
+  // The earlier '[requests n]' tags count after a restart: a limit just above them is reached by the next Tirion step.
+  const next = makeTools();
+  const second = await night(env, { tools: next.tools, input: { maxRequests: 4 } });
+  assert.equal(second.result.results[0].issue, 929);
+  assert.equal(second.result.results[0].action, 'resume', 'the paused issue is resumed, not restarted');
+  assert.equal(second.result.reason, 'budget', 'the earlier requests still count: 3 + this run');
+
+  // With a large limit, a third run (same night) has nothing left to stop it.
+  const env2 = await nightEnv(t);
+  await night(env2, { tools: makeTools().tools, input: { maxRequests: 3 } });
+  const finished = await night(env2, { tools: makeTools().tools, input: { maxRequests: 400000 } });
+  assert.equal(finished.result.reason, 'done');
+  assert.equal(finished.result.results[0].issue, 929);
+  assert.equal(finished.result.results[0].action, 'resume');
+  assert.equal(finished.result.results[0].status, 'succeeded');
+});
+
+// ---------- runNight: the audit chain head reaches open_pr ----------
+
+test('runNight: every step gets chainHead; open_pr writes the latest chain entry into the PR description', async (t) => {
+  const env = await nightEnv(t);
+  const fake = makeTools();
+  const { result } = await night(env, { tools: fake.tools, input: { config: baseConfig(env.root, GATE_CONFIG) } });
+  assert.equal(result.reason, 'done');
+  assert.equal(fake.count('openPr'), 2);
+  const entries = await chainEntries(env);
+  const heads = fake.calls.openPr.map((call) => {
+    const match = /Audit chain: entry (\d+), hash `([0-9a-f]{64})`\./.exec(call.body);
+    assert.ok(match, call.body);
+    return { index: Number(match[1]), hash: match[2] };
+  });
+  for (const head of heads) {
+    assert.equal(entries[head.index].hash, head.hash, 'the described entry is a real chain entry');
+    assert.ok(head.index >= 1, 'lines were already written (night_start, the Scout...)');
+  }
+  assert.ok(heads[1].index > heads[0].index, 'the second issue sees a later head');
+  assert.ok(heads[0].index < entries.length - 1);
+});
+
+test('runNight: with the gate on, deps.sleep reaches the gate and merge polls', async (t) => {
+  const env = await nightEnv(t);
+  const fake = makeTools({ fixedIn: '1.10.5' });
+  const sleep = async () => {};
+  const { result } = await night(env, {
+    tools: fake.tools, input: { issues: [929], config: baseConfig(env.root, GATE_CONFIG) }, deps: { sleep },
+  });
+  assert.equal(result.reason, 'done');
+  assert.equal(fake.calls.sonarGate[0].sleep, sleep);
+  assert.equal(fake.calls.mergeRegressionPr[0].sleep, sleep);
+  const gate = (await logLines(env)).find((l) => stepOf(l) === 'sonar_gate');
+  assert.ok(gate && resultOf(gate).startsWith('passed'), gate);
+  const publish = (await logLines(env)).find((l) => stepOf(l) === 'publish');
+  assert.ok(publish && resultOf(publish).startsWith('merged #14'), publish);
 });
 
 test('runNight: the budget running out mid-issue drains it (paused) and stops the night', async (t) => {
@@ -1079,6 +1423,10 @@ for (const [name, input] of [
   ['no issues', { issues: [] }],
   ['repeated issues', { issues: [929, 929] }],
   ['a bad issue', { issues: [0] }],
+  ['maxRequests 0', { maxRequests: 0 }],
+  ['maxRequests 1.5', { maxRequests: 1.5 }],
+  ['maxRequests negative', { maxRequests: -3 }],
+  ['maxRequests a string', { maxRequests: '400' }],
   ['hours 0', { hours: 0 }],
   ['hours 25', { hours: 25 }],
   ['budget 0', { nightBudgetUsd: 0 }],

@@ -1,99 +1,106 @@
 {
   "issue": 1272,
   "title": "daysInMonth() returns 1 for april through october when using timezone",
-  "verdict": "could_not_reproduce",
-  "reason": "passes_on_both",
-  "proofFile": "proofs/1272.test.cjs",
-  "tz": "UTC",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-20e/1272.test.cjs",
+  "tz": "America/New_York",
   "versions": {
     "reported": "1.9.7",
     "latest": "1.11.23",
-    "fix": null
+    "fix": "1.10.5"
   },
   "runs": [
     {
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "passes_on_both",
-      "retry": true,
-      "sceptic": {
-        "skipped": true,
-        "veto": false,
-        "reason": "not_needed:passes_on_both"
-      }
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.9.7",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 1,
-        "failed": 0,
-        "skipped": 0
-      },
-      "failures": []
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.11.23",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 1,
-        "failed": 0,
-        "skipped": 0
-      },
-      "failures": []
-    },
-    {
-      "kind": "attempt",
-      "attempt": 2,
-      "proof": "written",
-      "reason": "passes_on_both",
+      "reason": "fixed_by_version",
       "retry": false,
       "sceptic": {
-        "skipped": true,
+        "skipped": false,
         "veto": false,
-        "reason": "not_needed:passes_on_both"
+        "reason": "The test runs both calls from the issue on the same input, `new Date(2020, 3, 1)` with `.tz()` and with `.tz('America/New_York')`, and expects 30 from each. That is the value the issue gives as correct (April has 30 days), not the buggy 1. It does not depend on the clock or the network, so it fails on an assertion while the bug is present and passes once it is fixed."
       }
     },
     {
-      "kind": "repro",
-      "attempt": 2,
-      "version": "1.9.7",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 1,
-        "failed": 0,
-        "skipped": 0
-      },
-      "failures": []
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
     },
     {
       "kind": "repro",
-      "attempt": 2,
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "daysInMonth() returns 30 for April 2020 with and without an explicit timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
       "version": "1.11.23",
       "outcome": "passed",
       "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
       "tests": {
         "passed": 1,
         "failed": 0,
         "skipped": 0
       },
-      "failures": []
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
     },
     {
       "kind": "level",
@@ -104,7 +111,10 @@
   "commit": null,
   "failingLine": null,
   "duplicateOf": null,
-  "gate": null,
-  "costUsd": 0.182604,
-  "updatedAt": "2026-12-20T11:08:15.166Z"
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-20e",
+  "costUsd": 0.15963,
+  "updatedAt": "2026-12-20T16:30:18.595Z"
 }

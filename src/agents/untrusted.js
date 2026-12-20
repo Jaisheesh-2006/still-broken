@@ -16,6 +16,21 @@ function tagNamePattern(tag) {
 }
 
 /**
+ * How a prompt names the zones the harness runs a test in. Pure.
+ * @param {string[]} zones  Non-empty array of non-empty strings, in run order (the issue's zones, then the base zone).
+ * @returns {string} 'the time zone <zone>' for one; 'the time zones <a>, <b>, one after another' for more.
+ * @throws {TypeError} 'zones must be a non-empty array of zone names'.
+ * @example describeZones(['UTC'])  // → 'the time zone UTC'
+ * @example describeZones(['America/New_York', 'UTC'])  // → 'the time zones America/New_York, UTC, one after another'
+ */
+export function describeZones(zones) {
+  if (!Array.isArray(zones) || zones.length === 0 || !zones.every((z) => typeof z === 'string' && z !== '')) {
+    throw new TypeError('zones must be a non-empty array of zone names');
+  }
+  return zones.length === 1 ? `the time zone ${zones[0]}` : `the time zones ${zones.join(', ')}, one after another`;
+}
+
+/**
  * Checks an issue for a prompt builder and normalises its body. Pure. The one check the Reproducer and Sceptic share.
  * @param {unknown} issue  Expected { number: positive integer, title: string, body?: string|null }.
  * @returns {{ number: number, title: string, body: string }}  body is '' when it was null or missing.

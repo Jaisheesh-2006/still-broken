@@ -3,7 +3,7 @@
   "title": "relativeTime outputs wrong amount of months",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "proofs/1137.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-20e/1137.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.9.3",
@@ -15,13 +15,20 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "sceptic_veto:The inputs and expected values (36, 37, 38, 9999) come from the issue, but `duration.humanize()` works by adding the duration to the current time (`dayjs()`) and calling `fromNow`, so the month count depends on today's date. The test never freezes the clock, so it can pass or fail depending on the day it runs rather than because of the reported bug.",
+      "reason": "sceptic_veto:Duration.humanize() works by adding the duration's milliseconds to dayjs() (the current time) and calling fromNow, so the month count depends on today's date, and the test never freezes the clock. It could pass or fail depending on the day it runs rather than on the reported bug; the cases and expected values (36, 37, 38, 9999) are otherwise faithful to the issue.",
       "retry": true,
       "sceptic": {
         "skipped": false,
         "veto": true,
-        "reason": "The inputs and expected values (36, 37, 38, 9999) come from the issue, but `duration.humanize()` works by adding the duration to the current time (`dayjs()`) and calling `fromNow`, so the month count depends on today's date. The test never freezes the clock, so it can pass or fail depending on the day it runs rather than because of the reported bug."
+        "reason": "Duration.humanize() works by adding the duration's milliseconds to dayjs() (the current time) and calling fromNow, so the month count depends on today's date, and the test never freezes the clock. It could pass or fail depending on the day it runs rather than on the reported bug; the cases and expected values (36, 37, 38, 9999) are otherwise faithful to the issue."
       }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
     },
     {
       "kind": "repro",
@@ -38,11 +45,12 @@
       },
       "failures": [
         {
-          "name": "relativeTime humanizes durations over 36 months with the right month count",
+          "name": "relativeTime humanizes long month durations with the exact month count",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n35 !== 36\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   35,\n    36,\n    37,\n+   9855\n-   38,\n-   9999\n  ]\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -59,11 +67,12 @@
       },
       "failures": [
         {
-          "name": "relativeTime humanizes durations over 36 months with the right month count",
+          "name": "relativeTime humanizes long month durations with the exact month count",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n9992 !== 9999\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n    37,\n    38,\n+   9992\n-   9999\n  ]\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "attempt",
@@ -74,8 +83,15 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test uses the issue's exact thresholds config and duration(n, 'month').humanize() calls, and asserts the issue's expected counts (37 and 9999), not the buggy ones (36 and 9855). It freezes Date with mock timers, so the result no longer depends on today's date."
+        "reason": "The test uses the issue's own thresholds, API and inputs (36, 37, 38 and 9999 months) and expects the values the issue asks for (36, 37, 38, 9999), so it fails on the assertion while months are lost. It freezes the clock at a fixed date before calling humanize(), which resolves the dependence on today's date."
       }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
     },
     {
       "kind": "repro",
@@ -92,11 +108,12 @@
       },
       "failures": [
         {
-          "name": "humanize reports the exact month count for durations over 36 months",
+          "name": "relativeTime humanizes long month durations with the exact month count",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n36 !== 37\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n+   36,\n    37,\n+   9855\n-   38,\n-   9999\n  ]\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -113,11 +130,12 @@
       },
       "failures": [
         {
-          "name": "humanize reports the exact month count for durations over 36 months",
+          "name": "relativeTime humanizes long month durations with the exact month count",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n9992 !== 9999\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n    37,\n    38,\n+   9992\n-   9999\n  ]\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "level",
@@ -128,7 +146,10 @@
   "commit": null,
   "failingLine": null,
   "duplicateOf": null,
-  "gate": null,
-  "costUsd": 0.387751,
-  "updatedAt": "2026-12-20T11:05:46.670Z"
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-20e",
+  "costUsd": 0.40685499999999997,
+  "updatedAt": "2026-12-20T16:29:18.172Z"
 }

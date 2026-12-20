@@ -127,6 +127,131 @@ test('the contract example: an empty tz throws tz must be a non-empty string', (
   }
 });
 
+const SEVERAL = (zones) => `A harness runs the test on the reported dayjs version and the latest, in the time zones ${zones.join(', ')}, one after another`;
+
+test('zones: one zone gives the same prompt as the tz alone, word for word', () => {
+  const before = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE });
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: ['UTC'] }), before);
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: undefined }), before);
+  const kolkata = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'Asia/Kolkata' });
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'Asia/Kolkata', zones: ['Asia/Kolkata'] }), kolkata);
+  assert.ok(flat(scepticParts(kolkata).rules).includes(HARNESS_RULE('Asia/Kolkata')));
+  assert.ok(!before.includes('one after another'));
+});
+
+test('zones: several zones read "in the time zones <a>, <b>, one after another" and the harness still sets them', () => {
+  const zones = ['UTC', 'America/New_York'];
+  const prompt = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'UTC', zones });
+  const parts = scepticParts(prompt);
+  const rules = flat(parts.rules);
+  assert.ok(rules.includes(SEVERAL(zones)), parts.rules);
+  assert.ok(rules.includes('and sets the version and the zone itself'), parts.rules);
+  assert.ok(rules.includes('a test that sets no time zone and installs nothing is correct'), parts.rules);
+  assert.ok(!rules.includes('in the time zone UTC,'), 'not the one-zone wording');
+  assertNoEmphasis(parts.instructions);
+  assertSingleNote(prompt, parts, NOTE);
+});
+
+test('zones: three zones keep their order, and another order is another prompt', () => {
+  const zones = ['Asia/Kolkata', 'UTC', 'Pacific/Auckland'];
+  const prompt = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'Asia/Kolkata', zones });
+  assert.ok(flat(scepticParts(prompt).rules).includes(SEVERAL(zones)));
+  assert.notEqual(prompt, buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'Asia/Kolkata', zones: ['Asia/Kolkata', 'Pacific/Auckland', 'UTC'] }));
+});
+
+test('zones: the rest of the prompt does not depend on the zones', () => {
+  const one = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
+  const many = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: ['UTC', 'Asia/Tokyo'] }));
+  assert.equal(many.role, one.role);
+  assert.equal(many.task, one.task);
+  assert.equal(many.output, one.output);
+});
+
+test('zones: the caller\'s array is not changed', () => {
+  const zones = ['UTC', 'Asia/Tokyo'];
+  buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones });
+  assert.deepEqual(zones, ['UTC', 'Asia/Tokyo']);
+});
+
+test('zones that are not a non-empty array of non-empty strings throw TypeError', () => {
+  const cases = [[], 'UTC', 5, {}, ['UTC', ''], [''], [5], [null], [['UTC']]];
+  for (const zones of cases) {
+    assert.throws(
+      () => buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones }),
+      { name: 'TypeError', message: 'zones must be a non-empty array of zone names' },
+      JSON.stringify(zones),
+    );
+  }
+});
+
+const VERDICT_LINE = (zone) => `- The verdict uses the run in ${zone}. Judge the test as it runs there. A test whose result differs in another zone is expected when the bug is about that zone, and is no reason to veto.`;
+const MACHINE_RULE = "its result depends on today's date, the clock, the machine (the time zone does not count: the harness sets it) or the network;";
+const NY_UTC = ['America/New_York', 'UTC'];
+
+test('verdictZone: with several zones the rules name the verdict zone and carry the machine-rule note', () => {
+  const prompt = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: NY_UTC, verdictZone: 'America/New_York' });
+  const parts = scepticParts(prompt);
+  const rules = flat(parts.rules);
+  assert.ok(rules.includes(VERDICT_LINE('America/New_York')), parts.rules);
+  assert.ok(rules.includes(MACHINE_RULE), parts.rules);
+  assert.ok(rules.indexOf(VERDICT_LINE('America/New_York')) > rules.indexOf('A harness runs the test'), 'after the harness rule');
+  assertNoEmphasis(parts.instructions);
+  assertSingleNote(prompt, parts, NOTE);
+});
+
+test('verdictZone: the other zone is named when it is the verdict zone', () => {
+  const rules = flat(scepticParts(buildScepticPrompt({
+    issue: ISSUE, testSource: TEST_SOURCE, tz: 'America/New_York', zones: NY_UTC, verdictZone: 'UTC',
+  })).rules);
+  assert.ok(rules.includes(VERDICT_LINE('UTC')));
+  assert.ok(!rules.includes(VERDICT_LINE('America/New_York')));
+});
+
+test('verdictZone: only the rules change, and only with several zones', () => {
+  const withZone = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: NY_UTC, verdictZone: 'UTC' }));
+  const without = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
+  assert.equal(withZone.role, without.role);
+  assert.equal(withZone.task, without.task);
+  assert.equal(withZone.output, without.output);
+  assert.notEqual(withZone.rules, without.rules);
+});
+
+test('verdictZone: with one zone the prompt is byte for byte what it is without it', () => {
+  const plainPrompt = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE });
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, verdictZone: 'UTC' }), plainPrompt);
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: ['UTC'], verdictZone: 'UTC' }), plainPrompt);
+  const kolkata = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'Asia/Kolkata' });
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'Asia/Kolkata', zones: ['Asia/Kolkata'], verdictZone: 'Asia/Kolkata' }), kolkata);
+  assert.ok(!plainPrompt.includes('The verdict uses the run in'));
+  assert.ok(!flat(plainPrompt).includes('the time zone does not count'));
+});
+
+test('verdictZone: the default is tz when zones holds it, else the last zone', () => {
+  const named = (input) => flat(scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, ...input })).rules);
+  assert.ok(named({ tz: 'UTC', zones: ['UTC', 'America/New_York'] }).includes(VERDICT_LINE('UTC')));
+  assert.ok(named({ tz: 'America/New_York', zones: ['UTC', 'America/New_York'] }).includes(VERDICT_LINE('America/New_York')));
+  assert.ok(named({ tz: 'Asia/Tokyo', zones: ['UTC', 'America/New_York'] }).includes(VERDICT_LINE('America/New_York')));
+  assert.ok(named({ zones: ['America/New_York', 'UTC'] }).includes(VERDICT_LINE('UTC')), 'tz defaults to UTC');
+  assert.ok(named({ zones: ['Asia/Tokyo', 'America/New_York'] }).includes(VERDICT_LINE('America/New_York')), 'UTC not in zones: the last');
+});
+
+test('verdictZone: a given one that is not a non-empty string throws TypeError', () => {
+  for (const verdictZone of ['', 5, null, {}, ['UTC'], true]) {
+    assert.throws(
+      () => buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: NY_UTC, verdictZone }),
+      TypeError,
+      JSON.stringify(verdictZone),
+    );
+  }
+});
+
+test('verdictZone: with several zones it must be one of zones', () => {
+  assert.throws(
+    () => buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: NY_UTC, verdictZone: 'Asia/Tokyo' }),
+    { name: 'TypeError', message: 'verdictZone must be one of zones' },
+  );
+});
+
 test('the task asks whether <proof_test> reproduces <issue> and ends with what done means', () => {
   const { task } = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
   assert.ok(task.includes('<proof_test>'));
@@ -405,3 +530,17 @@ test('passing an outputSchemaFile does not change how the approval parses', asyn
   const result = await runFixture(t, 'sceptic-result.json', { schemaFile: file });
   assert.equal(parseScepticResult(result).outcome, 'ok');
 });
+
+// ---------- #1137: veto when a listed case is left out ----------
+
+const VETO_LINE = '  - it leaves out a case the issue lists as broken;';
+
+for (const [name, extra] of [['one zone', {}], ['several zones', { zones: ['America/New_York', 'UTC'], verdictZone: 'UTC' }]]) {
+  test(`sceptic rules (${name}): the leaves-out veto line follows the buggy-output line`, () => {
+    const prompt = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, ...extra });
+    const lines = prompt.slice(prompt.indexOf('<rules>'), prompt.indexOf('</rules>')).split('\n');
+    const at = lines.findIndex((l) => l === VETO_LINE);
+    assert.ok(at > 0, 'the veto line is in the rules');
+    assert.match(lines[at - 1], /buggy output/);
+  });
+}
