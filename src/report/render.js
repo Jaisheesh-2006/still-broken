@@ -1,0 +1,137 @@
+const VERDICT_TEXT = Object.freeze({
+  already_fixed: 'already fixed', still_broken: 'still broken', duplicate: 'duplicate',
+  could_not_reproduce: 'could not reproduce', no_verdict: 'no verdict',
+});
+
+const pct = (x) => (typeof x === 'number' ? `${(x * 100).toFixed(1)}%` : 'not scored');
+const money = (n) => `$${(typeof n === 'number' ? n : 0).toFixed(2)}`;
+
+/**
+ * The introduction the report opens with when the Reporter gave none: counts only. Pure.
+ * @param {object} data  reportData's result.
+ * @returns {string} 'Night <id> checked <n> issues in <h> hours: <a> already fixed, <s> still broken, <d> duplicates,
+ *   <c> could not reproduce, <x> without a verdict.'
+ */
+export function defaultIntro(data) {
+  const c = data.verdictCounts ?? {};
+  return `Night ${data.nightId} checked ${data.issuesChecked} issues in ${data.hours} hours: ${c.already_fixed ?? 0} already fixed, `
+    + `${c.still_broken ?? 0} still broken, ${c.duplicate ?? 0} duplicates, ${c.could_not_reproduce ?? 0} could not reproduce, `
+    + `${c.no_verdict ?? 0} without a verdict.`;
+}
+
+/** The sections of the report as plain data, shared by both renderers. */
+function sections(data, words) {
+  const reply = (view) => words?.replies?.[String(view.issue)] ?? view.reply;
+  const numbers = [
+    ['Issues checked', String(data.issuesChecked)],
+    ...Object.entries(data.verdictCounts ?? {}).map(([k, n]) => [`Verdict: ${VERDICT_TEXT[k] ?? k}`, String(n)]),
+    ['Accuracy on dev issues', pct(data.accuracy?.dev?.accuracy)],
+    ['Accuracy on holdout issues (scored once, after the night)', pct(data.accuracy?.holdout?.accuracy)],
+    ['SonarQube rejected agent tests', String(data.sonar?.rejectedTests ?? 0)],
+    ['Edits blocked by the guard hook', String(data.editsBlocked ?? 0)],
+    ['Fixes waiting for approval', String(data.fixes?.waiting ?? 0)],
+    ['SonarQube already knew (of bugs checked)', `${data.alreadyKnew?.knew ?? 0} of ${data.alreadyKnew?.checked ?? 0}`
+      + ` (${data.alreadyKnew?.notChecked ?? 0} not checked: no failing line)`],
+    ['Coverage change from merged tests', `${data.coverage?.change ?? 0} points over ${data.coverage?.prs ?? 0} PRs`],
+    ['Cost', money(data.costUsd)],
+    ['Restarts', String(data.restarts ?? 0)],
+    ['Hours', String(data.hours ?? 0)],
+  ];
+  const honesty = [
+    ...(data.honesty?.vetoes ?? []).map((v) => `Sceptic veto on #${v.issue} (attempt ${v.attempt}): ${v.reason}`),
+    ...(data.perIssue ?? []).filter((v) => v.fixOutcome === 'gate_failed' || v.fixOutcome === 'refused')
+      .map((v) => `Fix for #${v.issue} rejected: ${v.fixOutcome}`),
+    ...(data.honesty?.notRun ?? []).map((n) => `Not run for #${n.issue}: ${n.note}`),
+    ...(data.honesty?.failedWorkflows ?? []).map((f) => `Workflow for #${f.issue} ended without a verdict (${f.status}${f.error ? `: ${f.error}` : ''})`),
+    ...(data.sonar?.ungated ? [`${data.sonar.ungated} verdicts were reached without the SonarQube gate`] : []),
+    ...(data.honesty?.unreadableLogLines ? [`${data.honesty.unreadableLogLines} log lines could not be read`] : []),
+    ...(data.finished ? [] : ['The night has no night_stop line: it did not finish, so the holdout was not scored.']),
+  ];
+  return { reply, numbers, honesty, intro: words?.intro ?? defaultIntro(data) };
+}
+
+function prLink(pr) {
+  return pr?.url ? `[#${pr.number}](${pr.url})` : 'none';
+}
+
+/**
+ * The morning report as Markdown (reports/morning-<date>.md). Pure. Order: title 'Morning report: <nightId>', the
+ * intro, '## Close these N issues now' (each already-fixed issue with its versions, zone, test PR and reply),
+ * '## Confirmed bugs' (each still-broken issue with its test PR, fix PR and reply), '## The numbers' (a two-column
+ * table), '## Per issue' (a table: issue, verdict, reported, latest, fix, zone, test PR, gate), '## Honesty'
+ * (vetoes, rejected fixes, checks not run, workflows without a verdict; 'Nothing to report.' when empty). Issue
+ * titles are written as text: '|', '<', '>' and newlines are escaped or replaced.
+ * @param {{ data: object, words?: { intro?: string|null, replies?: Record<string, string> }|null }} input
+ * @returns {string}  Ends with '\n'.
+ * @throws {TypeError} when data is not an object with a perIssue array.
+ */
+export function renderMarkdown(input) {
+  const { data, words = null } = input ?? {};
+  if (data === null || typeof data !== 'object' || !Array.isArray(data.perIssue)) throw new TypeError('data must be report data');
+  const s = sections(data, words);
+  const text = (t) => String(t ?? '').replace(/\r?\n/g, ' ').replaceAll('|', '\\|').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const out = [`# Morning report: ${data.nightId}`, '', text(s.intro), ''];
+  out.push(`## Close these ${data.closeNow.length} issues now`, '');
+  for (const v of data.closeNow) {
+    out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '',
+      `Fails on ${v.versions.reported}, fixed in **${v.versions.fix ?? 'unknown'}**${v.commit ? ` by commit \`${v.commit}\`` : ' (version level)'}`
+      + `, zone ${v.tz ?? 'UTC'}. Test PR: ${prLink(v.testPr)}.`, '', `> ${text(s.reply(v))}`, '');
+  }
+  out.push('## Confirmed bugs', '');
+  if (data.confirmed.length === 0) out.push('None tonight.', '');
+  for (const v of data.confirmed) {
+    out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '', `Test PR: ${prLink(v.testPr)}. Fix PR: ${prLink(v.fixPr)}.`, '',
+      `> ${text(s.reply(v))}`, '');
+  }
+  out.push('## The numbers', '', '| | |', '|---|---|', ...s.numbers.map(([k, n]) => `| ${k} | ${n} |`), '');
+  out.push('## Per issue', '', '| Issue | Verdict | Reported | Latest | Fix | Zone | Test PR | Gate |', '|---|---|---|---|---|---|---|---|');
+  for (const v of data.perIssue) {
+    out.push(`| [#${v.issue}](${v.url}) | ${VERDICT_TEXT[v.verdict ?? 'no_verdict']} | ${v.versions.reported ?? '-'} | ${v.versions.latest ?? '-'} `
+      + `| ${v.versions.fix ?? '-'} | ${v.tz ?? '-'} | ${prLink(v.testPr)} | ${v.gate ? `${v.gate.outcome} ${v.gate.reason ?? ''}`.trim() : v.gateMode} |`);
+  }
+  out.push('', '## Honesty', '', ...(s.honesty.length ? s.honesty.map((h) => `- ${text(h)}`) : ['Nothing to report.']), '');
+  return `${out.join('\n')}\n`.replace(/\n{3,}/g, '\n\n');
+}
+
+const escapeHtml = (t) => String(t ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/github\.com\//.test(u) ? escapeHtml(u) : null);
+const link = (u, label) => (safeUrl(u) ? `<a href="${safeUrl(u)}">${escapeHtml(label)}</a>` : escapeHtml(label));
+
+/**
+ * The same report as one self-contained HTML page for GitHub Pages (inline CSS, no script). Pure. Every text from a
+ * record (titles, reasons, replies) is HTML-escaped; only https://github.com/ links become anchors.
+ * @param {{ data: object, words?: object|null }} input  As renderMarkdown.
+ * @returns {string} '<!doctype html>...' with the same sections, in the same order, as renderMarkdown.
+ * @throws {TypeError} as renderMarkdown.
+ */
+export function renderHtml(input) {
+  const { data, words = null } = input ?? {};
+  if (data === null || typeof data !== 'object' || !Array.isArray(data.perIssue)) throw new TypeError('data must be report data');
+  const s = sections(data, words);
+  const issueCard = (v, extra) => `<article><h3>${link(v.url, `#${v.issue}`)} ${escapeHtml(v.title)}</h3><p>${extra}</p>`
+    + `<blockquote>${escapeHtml(s.reply(v))}</blockquote></article>`;
+  const pr = (p) => (p?.url ? link(p.url, `#${p.number}`) : 'none');
+  const rows = data.perIssue.map((v) => `<tr><td>${link(v.url, `#${v.issue}`)}</td><td>${escapeHtml(VERDICT_TEXT[v.verdict ?? 'no_verdict'])}</td>`
+    + `<td>${escapeHtml(v.versions.reported ?? '-')}</td><td>${escapeHtml(v.versions.latest ?? '-')}</td><td>${escapeHtml(v.versions.fix ?? '-')}</td>`
+    + `<td>${escapeHtml(v.tz ?? '-')}</td><td>${pr(v.testPr)}</td><td>${escapeHtml(v.gate ? `${v.gate.outcome} ${v.gate.reason ?? ''}` : v.gateMode)}</td></tr>`);
+  return [
+    '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>Still Broken? Morning report ${escapeHtml(data.nightId)}</title>`,
+    '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse}'
+      + 'td,th{border:1px solid #ccc;padding:.25rem .5rem;text-align:left}blockquote{border-left:4px solid #ccc;margin:0;padding-left:1rem}</style>',
+    '</head>', '<body>',
+    `<h1>Morning report: ${escapeHtml(data.nightId)}</h1>`, `<p>${escapeHtml(s.intro)}</p>`,
+    `<h2>Close these ${data.closeNow.length} issues now</h2>`,
+    ...data.closeNow.map((v) => issueCard(v, `Fails on ${escapeHtml(v.versions.reported)}, fixed in <strong>${escapeHtml(v.versions.fix ?? 'unknown')}</strong>`
+      + `${v.commit ? ` by commit <code>${escapeHtml(v.commit)}</code>` : ' (version level)'}, zone ${escapeHtml(v.tz ?? 'UTC')}. Test PR: ${pr(v.testPr)}.`)),
+    '<h2>Confirmed bugs</h2>',
+    ...(data.confirmed.length ? data.confirmed.map((v) => issueCard(v, `Test PR: ${pr(v.testPr)}. Fix PR: ${pr(v.fixPr)}.`)) : ['<p>None tonight.</p>']),
+    '<h2>The numbers</h2>', '<table>', ...s.numbers.map(([k, n]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(n)}</td></tr>`), '</table>',
+    '<h2>Per issue</h2>', '<table>', '<tr><th>Issue</th><th>Verdict</th><th>Reported</th><th>Latest</th><th>Fix</th><th>Zone</th><th>Test PR</th><th>Gate</th></tr>',
+    ...rows, '</table>',
+    '<h2>Honesty</h2>', s.honesty.length ? `<ul>${s.honesty.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul>` : '<p>Nothing to report.</p>',
+    '</body>', '</html>', '',
+  ].join('\n');
+}

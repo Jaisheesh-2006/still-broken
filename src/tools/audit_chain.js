@@ -11,6 +11,7 @@ import {
   readAuditChainAnchor,
 } from '@future-agi/omega-core';
 import { sha256 } from './log_chain.js';
+import { renameWithRetry } from './rename_retry.js';
 
 /** The ledger file's name inside a chain directory (Omega's FileOmegaAuditLogStore reads this path). */
 export const AUDIT_FILE = 'audit.json';
@@ -77,7 +78,11 @@ async function readEntries(file) {
   return records.filter(isEntry);
 }
 
-/** temp → fsync → rename. No directory fsync: it throws EPERM on Windows (the reason this module exists). */
+/**
+ * temp → fsync → rename. No directory fsync: it throws EPERM on Windows (the reason this module exists). The rename is
+ * retried on EPERM/EACCES/EBUSY (renameWithRetry), because Defender or the indexer briefly holds audit.json open
+ * (trial-2026-12-20c stopped twice with log_failed on it).
+ */
 async function writeDurably(target, text, tempName) {
   const temp = `${target}.${tempName}.tmp`;
   try {
@@ -88,7 +93,7 @@ async function writeDurably(target, text, tempName) {
     } finally {
       await handle.close();
     }
-    await rename(temp, target);
+    await renameWithRetry(temp, target);
   } finally {
     await rm(temp, { force: true });
   }

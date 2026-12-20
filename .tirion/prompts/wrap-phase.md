@@ -15,4 +15,5 @@ Done when: verify passed, the phase's wiki page and wiki/index.md are updated, a
 <output>
 - What was done, and anything that failed
 - A PR description to paste: what the phase built, this session's ID, and the line "Code and tests written by Tirion; tests by an independent Tirion subagent"
+- A one-line commit message, at most 72 characters
 </output>

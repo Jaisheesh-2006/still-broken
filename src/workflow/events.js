@@ -10,6 +10,16 @@ function clip(text, max = 300) {
   return line.length > max ? `${line.slice(0, max)}…` : line;
 }
 
+const REQUESTS_TAG_AT_END = /\[requests \d+\]$/;
+
+/** Clips a step summary but keeps a trailing '[requests N]' tag whole, so the request budget can read it back. */
+function clipSummary(text, max = 300) {
+  const raw = String(text ?? '').trimEnd();
+  const tag = REQUESTS_TAG_AT_END.exec(raw);
+  if (!tag) return clip(raw, max);
+  return `${clip(raw.slice(0, tag.index), max)} ${tag[0]}`.trim();
+}
+
 function attemptTag(event) {
   const parts = [`attempt ${Number.isInteger(event.attempt) ? event.attempt : 1}`];
   const pass = Array.isArray(event.loopPasses) ? event.loopPasses.at(-1) : undefined;
@@ -27,7 +37,9 @@ function attemptTag(event) {
  *   'workflow.step.retrying'  result `retrying: <error> [attempt <n>...]`, costUsd 0.
  *   'workflow.step.failed'    result `failed: <error> [attempt <n>...]`, costUsd 0.
  * attempt is the event's attempt (1 when absent); the pass comes from the last of event.loopPasses. The error and summary
- * are clipped to 300 characters on one line.
+ * are clipped to 300 characters on one line (whitespace runs become one space, '…' marks a cut). A summary that ends
+ * in a '[requests <n>]' tag (steps.js's requestsTag) keeps the tag whole: only the text before it is clipped, then one
+ * space and the tag follow, so budget.js's requestsFromLog still counts it however long the reason was.
  * null for: every other kind ('workflow.started', 'workflow.step.started', 'workflow.checkpointed', ...); events of the
  * input and output nodes (nodeKind 'input' or 'output'); events forwarded from a child workflow (non-empty path); an
  * event without a nodeId.
@@ -40,6 +52,8 @@ function attemptTag(event) {
  *   loopPasses: [{ edgeId: 'judge-reproducer-loop', pass: 2, maxPasses: 2 }],
  *   step: { status: 'succeeded', output: { content: { summary: 'written attempt 2', costUsd: 0.21 } } } })
  *   // → { step: 'reproducer', result: 'written attempt 2 [attempt 1, pass 2/2]', costUsd: 0.21, timedOut: false }
+ * @example // summary: 'veto: ' + 'x'.repeat(1000) + ' [requests 4]'
+ *   // → result: 'veto: xxx…(300 characters, then …) [requests 4] [attempt 1]'
  * @example stepLogEntry({ kind: 'workflow.step.retrying', nodeId: 'sceptic', nodeKind: 'tool', attempt: 1, error: 'Workflow node sceptic timed out after 360000 ms.' })
  *   // → { step: 'sceptic', result: 'retrying: Workflow node sceptic timed out after 360000 ms. [attempt 1]', costUsd: 0, timedOut: true }
  * @example stepLogEntry({ kind: 'workflow.checkpointed', checkpoint: {} })  // → null
@@ -55,7 +69,7 @@ export function stepLogEntry(event) {
       ? content.summary : String(event.step?.status ?? 'finished');
     const cost = isPlainObject(content) ? content.costUsd : undefined;
     const costUsd = typeof cost === 'number' && Number.isFinite(cost) && cost >= 0 ? cost : 0;
-    return { step: event.nodeId, result: `${clip(summary)} ${tag}`, costUsd, timedOut: false };
+    return { step: event.nodeId, result: `${clipSummary(summary)} ${tag}`, costUsd, timedOut: false };
   }
   if (event.kind === 'workflow.step.retrying' || event.kind === 'workflow.step.failed') {
     const error = String(event.error ?? event.step?.error ?? 'unknown error');

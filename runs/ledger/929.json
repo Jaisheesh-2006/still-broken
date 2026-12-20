@@ -3,7 +3,7 @@
   "title": "customParseFormat strict mode bug",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "proofs/929.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-20e/929.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.8.28",
@@ -34,11 +34,12 @@
       },
       "failures": [
         {
-          "name": "strict customParseFormat accepts a ZZ offset that differs from the local zone",
+          "name": "strict customParseFormat accepts strings whose ZZ offset differs from the local zone",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "attempt",
@@ -49,8 +50,15 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test strict-parses \"2018-04-01 00:01:00 -0200\" with the issue's format \"YYYY-MM-DD HH:mm:ss ZZ\"; the issue names that input as one that breaks. Under the harness's UTC zone the offset differs from the local one, so the bug gives Invalid Date and the assertion fails, and it passes once strict mode handles offsets as the issue expects."
+        "reason": "The test uses the issue's own format and inputs in strict mode, including both extra broken cases (+0600 and -0200), and asserts the result the issue expects: a valid date in 2018. In the UTC harness the +0000 case matches the local zone, but the other offsets differ from it, so the test still fails on an assertion while the bug is present and passes once it is fixed."
       }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
     },
     {
       "kind": "repro",
@@ -67,11 +75,12 @@
       },
       "failures": [
         {
-          "name": "strict parse of an offset differing from the local zone is not Invalid Date",
+          "name": "strict customParseFormat returns a valid date when the ZZ offset differs from the local zone",
           "kind": "assertion",
-          "message": "Expected \"actual\" to be strictly unequal to:\n\n'Invalid Date'"
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -88,11 +97,12 @@
       },
       "failures": [
         {
-          "name": "strict parse of an offset differing from the local zone is not Invalid Date",
+          "name": "strict customParseFormat returns a valid date when the ZZ offset differs from the local zone",
           "kind": "assertion",
-          "message": "Expected \"actual\" to be strictly unequal to:\n\n'Invalid Date'"
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
         }
-      ]
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "level",
@@ -103,7 +113,10 @@
   "commit": null,
   "failingLine": null,
   "duplicateOf": null,
-  "gate": null,
-  "costUsd": 0.30337800000000004,
-  "updatedAt": "2026-12-20T11:02:26.889Z"
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-20e",
+  "costUsd": 0.317009,
+  "updatedAt": "2026-12-20T16:26:18.743Z"
 }

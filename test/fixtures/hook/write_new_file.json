@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"Write","schema_version":2,"cwd":"<worktree>","tool_input":{"content":"hi\n","file_path":"<worktree>\\hello.txt"}}

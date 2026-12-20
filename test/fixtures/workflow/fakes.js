@@ -12,6 +12,9 @@ export const REPORTED = '1.8.28';
 export const LATEST = '1.11.13';
 export const VERSIONS = ['1.8.27', REPORTED, '1.9.0', '1.10.0', '1.10.4', '1.10.5', '1.11.0', LATEST];
 export const NOW = Date.UTC(2026, 11, 20, 1, 2, 3);
+/** The head commit of the fake test PR, and the tokens a gate-on config needs. */
+export const HEAD_SHA = 'a'.repeat(40);
+export const GATE_CONFIG = Object.freeze({ gate: true, token: 'gh-token', sonarToken: 'sonar-token' });
 /** The night every step config in these tests belongs to (checkStepConfig requires one). */
 export const NIGHT_ID = 'night-2026-12-20';
 
@@ -98,11 +101,19 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
  *   reproducer: queue of { kind: 'good'|'weak'|'unsafe'|'crash'|'timeout'|'failed'|'missing', cost?, before?() }
  *   sceptic: queue of { veto, reason, cost? } or { outcome, output?, reason?, cost? }
  *   fixedIn: version from which runRepro passes (null: every version fails)
+ *   outcomeFor(version, tz): a runRepro outcome for that version in that zone, or a falsy value for the default
  *   installs: { [version]: outcome }  (default 'cached')
  *   prepare: a prepareWorktree result to return instead ('failed' ...)
  *   reset: a resetWorktree result to return instead
  *   reproThrow(version): throw from runRepro when it returns true
  *   writeRecordThrow(): throw from writeRecord when it returns an Error
+ *   Gate tools (only called with config.gate):
+ *   toForkTest(input): a toForkTest result to return instead of the default converted file
+ *   openPr(input): an openPr result to return instead of 'opened' #14
+ *   gate: queue of { outcome: 'passed'|'failed'|'timeout', issues? } for sonarGate (default passed)
+ *   merge: a mergeRegressionPr result to return instead of 'merged'
+ *   coverage: a sonarCoverage result to return instead of ok 99.1 → 99.3
+ *   closePr: a closePr result to return instead of 'closed'
  */
 export function makeTools(scenario = {}) {
   const calls = {};
@@ -182,6 +193,7 @@ export function makeTools(scenario = {}) {
     const expected = kind === 'weak' ? WEAK_EXPECTED : GOOD_EXPECTED;
     let outcome;
     if (kind === 'crash') outcome = 'crashed';
+    else if (scenario.outcomeFor?.(version, input.tz)) outcome = scenario.outcomeFor(version, input.tz);
     else if (scenario.outcomes?.[version]) outcome = scenario.outcomes[version];
     else if (scenario.fixedIn && compareVersions(version, scenario.fixedIn) >= 0) outcome = 'passed';
     else outcome = 'failed_assertion';
@@ -193,6 +205,55 @@ export function makeTools(scenario = {}) {
     const error = scenario.writeRecordThrow?.();
     if (error) throw error;
     return REAL_STEP_TOOLS.writeRecord(input);
+  };
+
+  tools.toForkTest = (input) => {
+    note('toForkTest', input);
+    if (scenario.toForkTest) return scenario.toForkTest(input);
+    return { ok: true, path: `test/nightshift/issue-${input.issue}.test.js`, text: `// converted\n${input.source}` };
+  };
+
+  tools.openPr = async (input) => {
+    note('openPr', input);
+    if (scenario.openPr) return scenario.openPr(input);
+    return {
+      outcome: 'opened', number: 14, url: 'https://github.com/fork/dayjs/pull/14', headSha: HEAD_SHA,
+      branch: `nightshift/issue-${input.issue}-test`, baseSha: 'b'.repeat(40), reason: null, summary: `opened #14 ${HEAD_SHA.slice(0, 12)}`,
+    };
+  };
+
+  tools.sonarGate = async (input) => {
+    note('sonarGate', input);
+    const answer = (scenario.gate ?? []).shift() ?? { outcome: 'passed' };
+    if (answer.outcome === 'timeout') {
+      return { outcome: 'timeout', reason: 'gate_timeout', gateStatus: null, analysedSha: null, issues: [], issueCount: 0, polls: 3, lastNote: null, summary: 'timeout gate_timeout' };
+    }
+    if (answer.outcome === 'failed') {
+      const issues = answer.issues ?? [{
+        key: 'K1', rule: 'javascript:S2699', severity: 'MAJOR', file: `test/nightshift/issue-${input.pullRequest}.test.js`, line: 3,
+        message: 'Add at least one assertion to this test case.',
+      }];
+      return { outcome: 'failed', reason: 'new_issues', gateStatus: 'OK', analysedSha: input.headSha, issues, issueCount: issues.length, polls: 1, lastNote: null, summary: 'failed new_issues' };
+    }
+    return { outcome: 'passed', reason: 'ok', gateStatus: 'OK', analysedSha: input.headSha, issues: [], issueCount: 0, polls: 1, lastNote: null, summary: 'passed' };
+  };
+
+  tools.mergeRegressionPr = async (input) => {
+    note('mergeRegressionPr', input);
+    if (scenario.merge) return scenario.merge;
+    return { outcome: 'merged', reason: null, number: input.number, headSha: input.headSha, ci: [], summary: `merged #${input.number}` };
+  };
+
+  tools.closePr = async (input) => {
+    note('closePr', input);
+    if (scenario.closePr) return scenario.closePr;
+    return { outcome: 'closed', number: input.number, summary: `closed #${input.number}` };
+  };
+
+  tools.sonarCoverage = async (input) => {
+    note('sonarCoverage', input);
+    if (scenario.coverage) return scenario.coverage;
+    return { outcome: 'ok', before: 99.1, after: 99.3, change: 0.2, reason: null };
   };
 
   const count = (name) => (calls[name] ?? []).length;

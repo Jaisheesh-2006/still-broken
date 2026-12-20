@@ -425,6 +425,182 @@ test('malformed input throws TypeError', async (t) => {
   }
 });
 
+// ---------- zones ----------
+
+test('zones: one zone gives the same prompt as before zones existed, word for word', () => {
+  const before = buildReproducerPrompt(BASE);
+  assert.equal(buildReproducerPrompt({ ...BASE, zones: ['UTC'] }), before);
+  assert.equal(buildReproducerPrompt({ ...BASE, zones: undefined }), before);
+  const kolkata = buildReproducerPrompt({ ...BASE, tz: 'Asia/Kolkata' });
+  assert.equal(buildReproducerPrompt({ ...BASE, tz: 'Asia/Kolkata', zones: ['Asia/Kolkata'] }), kolkata);
+  assert.ok(!before.includes('one after another'));
+  assert.ok(!before.includes('time zones'));
+  firstParts(buildReproducerPrompt({ ...BASE, zones: ['UTC'] }));
+});
+
+test('zones: several zones are named in the rules, in order, one after another', () => {
+  const prompt = buildReproducerPrompt({ ...BASE, tz: 'UTC', zones: ['UTC', 'America/New_York'] });
+  const parts = firstParts(prompt);
+  assert.ok(flat(parts.rules).includes('in the time zones UTC, America/New_York, one after another'), parts.rules);
+  assert.equal(prompt.split('America/New_York').length - 1, 1, 'each zone is named once');
+  for (const needle of ['1.8.0', '1.11.13', 'proof.test.cjs', 'Use only these requires:']) assert.ok(parts.rules.includes(needle), needle);
+  assertNoEmphasis(parts.instructions);
+  assertSingleNote(prompt, parts, NOTE);
+});
+
+test('zones: three zones keep their order, and another order is another prompt', () => {
+  const zones = ['Asia/Kolkata', 'UTC', 'Pacific/Auckland'];
+  const prompt = buildReproducerPrompt({ ...BASE, tz: 'Asia/Kolkata', zones });
+  assert.ok(flat(firstParts(prompt).rules).includes('in the time zones Asia/Kolkata, UTC, Pacific/Auckland, one after another'));
+  const other = buildReproducerPrompt({ ...BASE, tz: 'Asia/Kolkata', zones: ['Asia/Kolkata', 'Pacific/Auckland', 'UTC'] });
+  assert.notEqual(prompt, other);
+});
+
+test('zones: several zones are named the same way on a retry', () => {
+  const code = 'no_proof:exit_143';
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: code, zones: ['UTC', 'Asia/Tokyo'] });
+  const parts = retryParts(prompt, code);
+  assert.ok(flat(parts.rules).includes('in the time zones UTC, Asia/Tokyo, one after another'), parts.rules);
+});
+
+test('zones: the caller\'s array is not changed', () => {
+  const zones = ['UTC', 'Asia/Tokyo'];
+  buildReproducerPrompt({ ...BASE, zones });
+  assert.deepEqual(zones, ['UTC', 'Asia/Tokyo']);
+});
+
+test('zones that are not a non-empty array of non-empty strings throw TypeError', async (t) => {
+  const message = 'zones must be a non-empty array of zone names';
+  const cases = {
+    'an empty array': [],
+    'a string': 'UTC',
+    'a number': 5,
+    'an object': { 0: 'UTC' },
+    'holding an empty string': ['UTC', ''],
+    'holding a number': ['UTC', 5],
+    'holding null': [null],
+    'holding an array': [['UTC']],
+  };
+  for (const [name, zones] of Object.entries(cases)) {
+    await t.test(name, () => assert.throws(() => buildReproducerPrompt({ ...BASE, zones }), { name: 'TypeError', message }));
+  }
+});
+
+// ---------- sonarFindings ----------
+
+const SONAR_CODE = 'weak_test:expected_not_in_issue';
+const FINDINGS = [
+  { rule: 'javascript:S1481', line: 7, message: 'Remove the unused local variable "x".' },
+  { rule: 'javascript:S2589', line: null, message: 'This condition\n   always\t evaluates to "true".' },
+  { rule: 'javascript:S1135', message: 'Complete the task.' },
+];
+const FINDING_LINES = [
+  'SonarQube javascript:S1481 (line 7): Remove the unused local variable "x".',
+  'SonarQube javascript:S2589: This condition always evaluates to "true".',
+  'SonarQube javascript:S1135: Complete the task.',
+];
+
+test('sonarFindings: one line each on a retry, in order, between the issue and the rules', () => {
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings: FINDINGS });
+  let from = prompt.indexOf('</issue>');
+  for (const text of FINDING_LINES) {
+    assert.equal(prompt.split(text).length - 1, 1, `${text} appears once`);
+    const at = prompt.indexOf(text);
+    assert.ok(at > from, `${text} is in order, after the issue`);
+    from = at;
+  }
+  assert.ok(from < prompt.indexOf('<rules>'), 'before the rules');
+  assert.ok(prompt.indexOf(FINDING_LINES[0]) > prompt.indexOf('<retry_reason>'), 'after the retry_reason tag opens');
+  assert.ok(prompt.includes(`${describeRetryReason(SONAR_CODE)}`), 'the described reason is still there');
+});
+
+test('sonarFindings: the line number is shown only for an integer, and whitespace in the message is collapsed', () => {
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings: FINDINGS });
+  assert.ok(prompt.includes('SonarQube javascript:S1481 (line 7): '));
+  assert.ok(!prompt.includes('(line null)'));
+  assert.ok(!prompt.includes('javascript:S2589 (line'));
+  assert.ok(!prompt.includes('javascript:S1135 (line'));
+  assert.ok(!/always\s{2,}|always\t/.test(prompt));
+});
+
+test('sonarFindings: only the first 10 are shown', () => {
+  const findings = Array.from({ length: 12 }, (_, i) => ({ rule: `js:S${101 + i}`, line: i + 1, message: `Finding ${101 + i}.` }));
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings: findings });
+  for (const finding of findings.slice(0, 10)) assert.ok(prompt.includes(`SonarQube ${finding.rule} (line ${finding.line}): ${finding.message}`), finding.rule);
+  for (const finding of findings.slice(10)) assert.ok(!prompt.includes(finding.rule), `${finding.rule} is not shown`);
+});
+
+test('sonarFindings: shown only on a retry, and an empty list adds nothing', () => {
+  for (const retryReason of [undefined, null, '']) {
+    const prompt = buildReproducerPrompt({ ...BASE, retryReason, sonarFindings: FINDINGS });
+    assert.equal(prompt, buildReproducerPrompt(BASE), String(retryReason));
+    assert.ok(!prompt.includes('SonarQube'));
+  }
+  const plain = buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE });
+  assert.equal(buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings: [] }), plain);
+  assert.ok(!plain.includes('SonarQube'));
+});
+
+test('sonarFindings: the six parts stay in order and no instruction part holds a finding', () => {
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings: FINDINGS });
+  const rulesAt = prompt.indexOf('<rules>');
+  const instructions = prompt.slice(rulesAt) + prompt.slice(0, prompt.indexOf('</role>'));
+  assert.ok(!instructions.includes('SonarQube'));
+  assert.ok(prompt.startsWith('<role>\n'));
+  assert.ok(prompt.trimEnd().endsWith('</output>'));
+  assertNoEmphasis(prompt.slice(rulesAt));
+});
+
+test('sonarFindings: a message without a line is allowed with line missing, null or an integer', () => {
+  for (const finding of [{ rule: 'a:S1' }, { rule: 'a:S1', line: null }, { rule: 'a:S1', line: 3 }, { rule: 'a:S1', line: 3, message: 'm' }]) {
+    assert.ok(buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings: [finding] }).includes('SonarQube a:S1'), JSON.stringify(finding));
+  }
+});
+
+test('sonarFindings that are not an array of { rule, line, message } throw TypeError', async (t) => {
+  const message = 'sonarFindings must be an array of { rule, line, message }';
+  const cases = {
+    'a string': 'finding',
+    'a number': 3,
+    'an object': { rule: 'a:S1' },
+    'holding null': [null],
+    'holding a string': ['a:S1'],
+    'holding no rule': [{ line: 3, message: 'm' }],
+    'holding a numeric rule': [{ rule: 5 }],
+    'holding a fractional line': [{ rule: 'a:S1', line: 1.5 }],
+    'holding a string line': [{ rule: 'a:S1', line: '3' }],
+    'holding a numeric message': [{ rule: 'a:S1', message: 7 }],
+    'one good and one bad': [{ rule: 'a:S1' }, { rule: 'a:S2', line: 'x' }],
+  };
+  for (const [name, sonarFindings] of Object.entries(cases)) {
+    await t.test(name, () => {
+      assert.throws(() => buildReproducerPrompt({ ...BASE, retryReason: SONAR_CODE, sonarFindings }), { name: 'TypeError', message });
+    });
+  }
+});
+
+// ---------- every RETRY_REASON_TEXT entry, in a prompt ----------
+
+test('every RETRY_REASON_TEXT entry reaches the retry_reason tag of a prompt that keeps its six parts', () => {
+  for (const [key, text] of Object.entries(RETRY_REASON_TEXT)) {
+    if (key.startsWith('sceptic_veto:') || key.includes(',')) continue;
+    const code = key.endsWith(':') ? `${key}zz_rest_9` : key;
+    const prompt = buildReproducerPrompt({ ...BASE, retryReason: code });
+    const parts = retryParts(prompt, code);
+    assertSingleNote(prompt, parts, RETRY_NOTE);
+    assertNoEmphasis(parts.instructions);
+    assert.ok(prompt.includes(text), `${key} text is in the prompt`);
+    assert.match(parts.task, /retry_reason/, key);
+  }
+});
+
+test('every retry code the workflow produces is described in plain English, not left as a raw code', () => {
+  // codes seen in the workflow: a missing proof, a weak test, a Sceptic veto
+  for (const code of ['no_proof:exit_143', 'weak_test:expected_not_in_issue', 'sceptic_veto:made up value']) {
+    assert.notEqual(describeRetryReason(code), code, code);
+  }
+});
+
 // ---------- parseReproducerResult ----------
 
 test('the contract example: ok and the file exists gives written', () => {
@@ -567,3 +743,16 @@ test('a recorded timeout becomes timeout exit_143', async (t) => {
     reason: 'exit_143',
   });
 });
+
+// ---------- #1137: every broken case, in the rules ----------
+
+const KEEP_SMALL = 'Keep it small: one test(...) that asserts every case the issue lists as broken, and nothing else.';
+
+for (const [name, extra] of [['first attempt', {}], ['retry', { retryReason: 'weak_test:expected_not_in_issue' }]]) {
+  test(`reproducer rules (${name}): keep-it-small rule asks for every broken case`, () => {
+    const prompt = buildReproducerPrompt({ ...BASE, ...extra });
+    const rules = prompt.slice(prompt.indexOf('<rules>'), prompt.indexOf('</rules>')).replace(/\s+/g, ' ');
+    assert.ok(rules.includes(KEEP_SMALL));
+    assert.equal(/fewest assertions/i.test(rules), false);
+  });
+}

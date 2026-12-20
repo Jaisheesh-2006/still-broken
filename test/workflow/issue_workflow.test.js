@@ -13,8 +13,11 @@ import {
 } from '../../src/workflow/issue_workflow.js';
 import { STEP_IDS } from '../../src/workflow/steps.js';
 import { readRecord } from '../../src/tools/ledger.js';
+import { compareVersions } from '../../src/tools/versions.js';
 import { describeRetryReason } from '../../src/agents/reproducer.js';
-import { LATEST, NIGHT_ID, baseConfig, featureIssue, makeTools, openRunner, tempRoot } from '../fixtures/workflow/fakes.js';
+import {
+  LATEST, REPORTED, NIGHT_ID, bugIssue, GATE_CONFIG, HEAD_SHA, baseConfig, featureIssue, makeTools, openRunner, tempRoot,
+} from '../fixtures/workflow/fakes.js';
 
 const run = promisify(execFile);
 const CRASH_CHILD = fileURLToPath(new URL('../fixtures/workflow/crash_child.js', import.meta.url));
@@ -63,17 +66,45 @@ test('STEP_SPECS: one row per role, idempotent, no high risk, destructive steps 
   assert.equal(STEP_SPECS.clerk.annotations.destructive, true);
   assert.ok(STEP_SPECS.reproducer.annotations.risk);
   assert.ok(STEP_SPECS.clerk.annotations.risk);
+  // open_pr force-moves its own fork branch; publish merges or closes a PR.
+  for (const id of ['open_pr', 'publish']) {
+    assert.equal(STEP_SPECS[id].annotations.destructive, true, id);
+    assert.ok(STEP_SPECS[id].annotations.risk, id);
+  }
+});
+
+test('STEP_SPECS: the ten steps in flow order', () => {
+  assert.deepEqual(Object.keys(STEP_SPECS), [
+    'scout', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk',
+  ]);
 });
 
 test('stepTimeouts: defaults and formula', () => {
   assert.deepEqual(stepTimeouts(), {
-    scout: 120000, reproducer: 990000, check_test: 600000, examiner: 900000, sceptic: 360000, judge: 30000, clerk: 60000,
+    scout: 120000, reproducer: 990000, check_test: 600000, open_pr: 180000, sonar_gate: 1260000, examiner: 900000,
+    sceptic: 360000, judge: 30000, publish: 720000, clerk: 60000,
   });
+  assert.equal(Object.keys(stepTimeouts()).length, 10);
   assert.equal(stepTimeouts({ reproducerTimeoutSec: 900, scepticTimeoutSec: 300 }).reproducer, 990000);
   const t = stepTimeouts({ reproducerTimeoutSec: 60, scepticTimeoutSec: 10 });
   assert.equal(t.reproducer, 150000);
   assert.equal(t.sceptic, 70000);
   assert.equal(stepTimeouts().judge, 30000);
+});
+
+test('stepTimeouts: the gate and merge waits add their headroom', () => {
+  const t = stepTimeouts({ gateTimeoutMs: 5000, mergeTimeoutMs: 7000 });
+  assert.equal(t.sonar_gate, 65000);
+  assert.equal(t.publish, 127000);
+  assert.equal(t.open_pr, 180000);
+  assert.equal(t.examiner, 900000);
+});
+
+test('stepTimeouts: a gate or merge wait that is not a positive integer is a TypeError', () => {
+  for (const bad of [0, -1, 1.5, '900', NaN]) {
+    assert.throws(() => stepTimeouts({ gateTimeoutMs: bad }), TypeError, `gate ${bad}`);
+    assert.throws(() => stepTimeouts({ mergeTimeoutMs: bad }), TypeError, `merge ${bad}`);
+  }
 });
 
 test('stepTimeouts: a given timeout that is not a positive integer is a TypeError', () => {
@@ -98,7 +129,7 @@ test('drainHeadroomMs: the Reproducer dominates (contract example)', () => {
 test('issueWorkflowMermaid: a flowchart naming every step', () => {
   const text = issueWorkflowMermaid();
   assert.ok(text.startsWith('flowchart'));
-  for (const label of ['Scout', 'Reproducer', 'check_test', 'Examiner', 'Sceptic', 'Judge', 'Clerk']) {
+  for (const label of ['Scout', 'Reproducer', 'check_test', 'open_pr', 'sonar_gate', 'Examiner', 'Sceptic', 'Judge', 'publish', 'Clerk']) {
     assert.ok(text.includes(label), `missing ${label}`);
   }
   for (const id of STEP_IDS) assert.ok(text.includes(id), `missing node ${id}`);
@@ -106,9 +137,9 @@ test('issueWorkflowMermaid: a flowchart naming every step', () => {
 
 test('issueWorkflowCeiling: loop body at most 2 runs, the rest 1, far below 64', () => {
   const { nodeRuns, maxStepRuns } = issueWorkflowCeiling();
-  for (const id of ['reproducer', 'check_test', 'examiner', 'sceptic', 'judge']) assert.equal(nodeRuns[id], 2, id);
-  for (const id of ['scout', 'clerk']) assert.equal(nodeRuns[id], 1, id);
-  assert.equal(maxStepRuns, 14);
+  for (const id of ['reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge']) assert.equal(nodeRuns[id], 2, id);
+  for (const id of ['input', 'scout', 'publish', 'clerk', 'final']) assert.equal(nodeRuns[id], 1, id);
+  assert.equal(maxStepRuns, 19);
   assert.ok(maxStepRuns < 64);
 });
 
@@ -151,8 +182,9 @@ test('a clean still_broken run: every step once, the Sceptic asked, recorded wit
   const record = await env.record();
   assert.equal(record.verdict, 'still_broken');
   assert.equal(record.reason, 'fails_today');
-  assert.equal(record.proofFile, 'proofs/929.test.cjs');
-  assert.ok(existsSync(path.join(env.root, 'proofs', '929.test.cjs')));
+  assert.equal(record.proofFile, 'runs/proofs/night-2026-12-20/929.test.cjs');
+  assert.ok(existsSync(path.join(env.root, 'runs', 'proofs', 'night-2026-12-20', '929.test.cjs')));
+  assert.ok(!existsSync(path.join(env.root, 'proofs')), 'the committed proofs folder is never touched');
   assert.ok(Math.abs(record.costUsd - 0.25) < 1e-9);
   const state = await env.runner.state();
   assert.equal(state.status, 'succeeded');
@@ -187,7 +219,7 @@ test('a weak test then a good one: one retry, the reason passed to attempt 2, th
   const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
   assert.equal(output.status, 'succeeded');
   assert.deepEqual(c.finished.map((f) => f.step),
-    ['scout', 'reproducer', 'check_test', 'judge', 'reproducer', 'check_test', 'examiner', 'sceptic', 'judge', 'clerk']);
+    ['scout', 'reproducer', 'check_test', 'judge', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk']);
   assert.equal(env.count('runTirion:reproducer'), 2);
   assert.equal(env.count('runTirion:sceptic'), 1);
   const [judge1, judge2] = c.of('judge');
@@ -224,12 +256,49 @@ test('at most 2 passes: Tirion timing out every time ends unsettled after attemp
   const c = collector();
   const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
   assert.equal(output.status, 'succeeded');
-  assert.deepEqual(c.finished.map((f) => f.step), ['scout', 'reproducer', 'judge', 'reproducer', 'judge', 'clerk']);
+  assert.deepEqual(c.finished.map((f) => f.step), ['scout', 'reproducer', 'judge', 'reproducer', 'judge', 'publish', 'clerk']);
   assert.equal(env.count('runTirion:reproducer'), 2);
   assert.equal(env.count('runRepro'), 0, 'no proof → check_test never runs');
   const record = await env.record();
   assert.equal(record.verdict, 'could_not_reproduce');
   assert.equal(record.reason, 'no_proof:exit_143');
+});
+
+test('a bug that shows only in an issue-named zone: the Examiner, every fix probe and the record use that zone', async (t) => {
+  const zoned = { ...bugIssue(929), body: `${bugIssue(929).body}\ndayjs.tz('2020-03-08', 'America/New_York')` };
+  const env = await setup(t, {
+    issues: { 929: zoned },
+    outcomeFor: (version, tz) => {
+      if (tz === 'UTC') return 'failed_assertion';
+      return compareVersions(version, '1.10.5') >= 0 ? 'passed' : 'failed_assertion';
+    },
+  });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.equal(output.status, 'succeeded');
+  const [scout] = c.of('scout');
+  assert.deepEqual(scout.zones, ['America/New_York', 'UTC']);
+  const [exam] = c.of('examiner');
+  assert.equal(exam.tz, 'America/New_York');
+  assert.equal(exam.fixVersion, '1.10.5');
+  const probes = env.calls.runRepro.filter((call) => call.expectedVersion !== REPORTED && call.expectedVersion !== LATEST);
+  assert.ok(probes.length > 0, 'the fix search ran probes');
+  assert.ok(probes.every((call) => call.tz === 'America/New_York'), probes.map((call) => call.tz).join(','));
+  assert.ok(env.count('findFixVersion') >= 1);
+  const record = await env.record();
+  assert.equal(record.tz, 'America/New_York');
+  assert.equal(record.verdict, 'already_fixed');
+  assert.equal(record.versions.fix, '1.10.5');
+  assert.equal(record.nightId, NIGHT_ID);
+});
+
+test('both record kinds carry the night id (dropped and recorded)', async (t) => {
+  const env = await setup(t, { issues: { 1: featureIssue(1) } });
+  await env.runner.run({ root: env.root, tools: env.tools, issue: 1 });
+  assert.equal((await env.record(1)).nightId, NIGHT_ID);
+  const env2 = await setup(t);
+  await env2.runner.run({ root: env2.root, tools: env2.tools });
+  assert.equal((await env2.record()).nightId, NIGHT_ID);
 });
 
 // ---------------------------------------------------------------------------
@@ -287,4 +356,163 @@ test('a step that throws is retried (STEP_SPECS retry) and the run still succeed
   assert.equal(output.status, 'succeeded');
   assert.equal(env.count('writeRecord'), 2);
   assert.ok(events.some((e) => e.kind === 'workflow.step.retrying' && e.nodeId === 'clerk'));
+});
+
+// ---------------------------------------------------------------------------
+// the gate: open_pr → sonar_gate → … → publish
+// ---------------------------------------------------------------------------
+
+const GATE_STEPS = ['scout', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk'];
+
+test('gate off (the default): open_pr, sonar_gate and publish run as skipped and the record says so', async (t) => {
+  const env = await setup(t);
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.finished.map((f) => f.step), GATE_STEPS);
+  assert.equal(c.of('open_pr')[0].outcome, 'skipped');
+  assert.equal(c.of('open_pr')[0].ready, true);
+  assert.equal(c.of('sonar_gate')[0].outcome, 'skipped');
+  assert.equal(c.of('sonar_gate')[0].ok, true);
+  assert.equal(c.of('publish')[0].outcome, 'none');
+  assert.equal(c.of('publish')[0].reason, 'gate_off');
+  for (const name of ['toForkTest', 'openPr', 'sonarGate', 'mergeRegressionPr', 'closePr', 'sonarCoverage']) {
+    assert.equal(env.count(name), 0, name);
+  }
+  assert.deepEqual((await env.record()).gate, { mode: 'skipped' });
+});
+
+test('gate on, still broken: the test PR is opened, passed by SonarQube and left open', async (t) => {
+  const env = await setup(t);
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.finished.map((f) => f.step), GATE_STEPS);
+  const [pr] = c.of('open_pr');
+  assert.equal(pr.ready, true);
+  assert.equal(pr.outcome, 'opened');
+  assert.equal(pr.number, 14);
+  const [gate] = c.of('sonar_gate');
+  assert.equal(gate.ok, true);
+  assert.equal(gate.outcome, 'passed');
+  assert.equal(env.calls.sonarGate[0].pullRequest, 14);
+  assert.equal(env.calls.sonarGate[0].headSha, HEAD_SHA);
+  assert.equal(c.of('publish')[0].outcome, 'left_open');
+  assert.equal(env.count('mergeRegressionPr'), 0);
+  assert.equal(env.count('closePr'), 0);
+  const record = await env.record();
+  assert.equal(record.verdict, 'still_broken');
+  assert.equal(record.gate.mode, 'sonar');
+  assert.equal(record.gate.testPr.number, 14);
+  assert.equal(record.gate.testPr.headSha, HEAD_SHA);
+  assert.equal(record.gate.sonar.outcome, 'passed');
+  assert.equal(record.gate.publish, 'left_open');
+});
+
+test('gate on, already fixed: the passed regression test is merged and its coverage read', async (t) => {
+  const env = await setup(t, { fixedIn: '1.10.5' });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(c.of('publish')[0].outcome, 'merged');
+  assert.equal(env.count('mergeRegressionPr'), 1);
+  assert.equal(env.count('sonarCoverage'), 1);
+  assert.equal(env.count('closePr'), 0);
+  const record = await env.record();
+  assert.equal(record.verdict, 'already_fixed');
+  assert.equal(record.gate.publish, 'merged');
+  assert.deepEqual(record.gate.merge, { outcome: 'merged', reason: null });
+  assert.deepEqual(record.gate.coverage, { before: 99.1, after: 99.3, change: 0.2 });
+});
+
+test('gate on: SonarQube rejects the first test → the findings go to attempt 2, which passes', async (t) => {
+  const env = await setup(t, { gate: [{ outcome: 'failed' }, { outcome: 'passed' }] });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.finished.map((f) => f.step), [
+    'scout', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'judge',
+    'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk',
+  ]);
+  assert.equal(env.count('runTirion:sceptic'), 1, 'the Sceptic never sees a test SonarQube rejected');
+  const [judge1, judge2] = c.of('judge');
+  assert.equal(judge1.retry, true);
+  assert.equal(judge1.reason, 'sonar_rejected:new_issues');
+  assert.equal(judge1.sonarFindings[0].rule, 'javascript:S2699');
+  assert.equal(judge2.final, true);
+  assert.equal(judge2.verdict, 'still_broken');
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].sonarFindings, judge1.sonarFindings);
+  assert.equal(env.calls.buildReproducerPrompt[1].retryReason, 'sonar_rejected:new_issues');
+  const record = await env.record();
+  assert.equal(record.verdict, 'still_broken');
+  assert.ok(record.runs.some((r) => r.kind === 'gate' && r.outcome === 'failed'));
+  assert.ok(record.runs.some((r) => r.kind === 'gate' && r.outcome === 'passed'));
+});
+
+test('gate on: SonarQube rejects both tests → could_not_reproduce and the PR is closed', async (t) => {
+  const env = await setup(t, { gate: [{ outcome: 'failed' }, { outcome: 'failed' }] });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(env.count('runTirion:sceptic'), 0);
+  assert.ok(!c.finished.some((f) => f.step === 'examiner'), 'the Examiner never ran');
+  const record = await env.record();
+  assert.equal(record.verdict, 'could_not_reproduce');
+  assert.equal(record.reason, 'sonar_rejected:new_issues');
+  assert.equal(c.of('publish')[0].outcome, 'closed');
+  assert.equal(env.count('closePr'), 1);
+  assert.equal(env.count('mergeRegressionPr'), 0);
+  assert.equal(record.gate.publish, 'closed');
+});
+
+test('gate on: a gate that times out is a rejection too', async (t) => {
+  const env = await setup(t, { gate: [{ outcome: 'timeout' }, { outcome: 'passed' }] });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(c.of('judge')[0].reason, 'sonar_rejected:gate_timeout');
+  assert.equal(c.of('judge')[0].retry, true);
+  assert.equal(c.of('judge')[1].final, true);
+});
+
+test('gate on: a PR that is refused skips the gate and goes to the judge as pr_failed', async (t) => {
+  const refused = () => ({
+    outcome: 'refused', reason: 'secrets_scan:test/nightshift/issue-929.test.js', number: null, url: null, headSha: null,
+    baseSha: null, branch: 'nightshift/issue-929-test', summary: 'refused secrets_scan',
+  });
+  const env = await setup(t, { openPr: refused });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.finished.map((f) => f.step), [
+    'scout', 'reproducer', 'check_test', 'open_pr', 'judge', 'reproducer', 'check_test', 'open_pr', 'judge', 'publish', 'clerk',
+  ]);
+  assert.equal(env.count('sonarGate'), 0);
+  assert.equal(c.of('judge')[0].reason, 'pr_failed:secrets_scan:test/nightshift/issue-929.test.js');
+  assert.equal(c.of('judge')[1].final, true);
+  assert.equal(c.of('publish')[0].outcome, 'none');
+  assert.equal(c.of('publish')[0].reason, 'no_pr');
+  const record = await env.record();
+  assert.equal(record.verdict, 'could_not_reproduce');
+  assert.equal(record.gate.mode, 'sonar');
+  assert.equal(record.gate.testPr, null);
+});
+
+test('gate on: a proof that cannot be converted goes to the judge as pr_failed:fork_test', async (t) => {
+  const env = await setup(t, { toForkTest: () => ({ ok: false, reason: 'require_not_allowed', module: 'fs' }) });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(c.of('open_pr')[0].outcome, 'not_converted');
+  assert.equal(c.of('judge')[0].reason, 'pr_failed:fork_test:fs');
+  assert.equal(env.count('openPr'), 0);
+});
+
+test('gate on: a weak test never reaches open_pr (check_test → judge)', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'weak' }, { kind: 'good' }] });
+  const c = collector();
+  await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  const steps = c.finished.map((f) => f.step);
+  assert.deepEqual(steps.slice(0, 4), ['scout', 'reproducer', 'check_test', 'judge']);
+  assert.equal(env.count('openPr'), 1, 'only the good test is published');
 });

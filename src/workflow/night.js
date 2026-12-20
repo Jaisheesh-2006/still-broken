@@ -7,6 +7,7 @@ import { auditKey, openAuditChain, takeLock } from '../tools/audit_chain.js';
 import { killLeftovers } from '../tools/kill_leftovers.js';
 import { chainFingerprints, planLogRecovery } from '../tools/log_chain.js';
 import { appendLog, isNightId } from '../tools/log.js';
+import { budgetStop, requestsFromLog, requestsIn } from '../tools/budget.js';
 import { DEFAULT_WORK_ROOT, resetWorktree } from '../tools/worktree.js';
 import { createNightLog, createStepEventHandler } from './events.js';
 import { buildIssueWorkflow, drainHeadroomMs, threadIdFor } from './issue_workflow.js';
@@ -49,29 +50,39 @@ export function defaultNightId(now) {
 }
 
 /**
- * Parses `npm run night -- (--issues 929,933 | --dev) [--hours 2] [--night-id <id>]`. Pure.
+ * Parses `npm run night -- (--issues 929,933 | --dev | --backlog) [--hours 2] [--night-id <id>] [--no-gate] [--no-hook]`.
+ * Pure.
  * @param {string[]} argv  The arguments after the script name.
- * @returns {{ ok: true, options: { issues: number[]|null, dev: boolean, hours: number, nightId: string|null } }
- *   | { ok: false, error: string }}
- *   Defaults: hours 2, nightId null (the CLI then uses defaultNightId). issues: in the order given, duplicates removed;
- *   null with --dev. ok false (non-empty error) when: neither or both of --issues and --dev; --issues has no value or an
+ * @returns {{ ok: true, options: { issues: number[]|null, dev: boolean, backlog: boolean, hours: number,
+ *   nightId: string|null, gate: boolean, hook: boolean } } | { ok: false, error: string }}
+ *   Defaults: hours 2, nightId null (the CLI then uses defaultNightId), gate true (--no-gate: no fork PR and no
+ *   SonarQube gate; records say so), hook true (--no-hook: the Reproducer runs without the hook_guard hook). issues: in
+ *   the order given, duplicates removed; null with --dev or --backlog. ok false (non-empty error) when: not exactly one
+ *   of --issues, --dev and --backlog ('give one of --issues, --dev or --backlog'); --issues has no value or an
  *   item that is not a positive integer in digits; --hours is not a number > 0 and <= 24; --night-id has no value, does
- *   not match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ or is longer than 64 characters (Tirion's session-id limit, see
+ *   fails log.js's isNightId (it must match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ and follow git's branch-name rules: no '..',
+ *   no trailing '.' or '.lock') or is longer than 64 characters (Tirion's session-id limit, see
  *   run_tirion's sessionIdFor); an unknown flag or any positional argument.
  * @example parseNightArgs(['--issues', '929,933', '--hours', '2'])
- *   // → { ok: true, options: { issues: [929, 933], dev: false, hours: 2, nightId: null } }
- * @example parseNightArgs(['--dev', '--night-id', 'trial-1']) // → { ok: true, options: { issues: null, dev: true, hours: 2, nightId: 'trial-1' } }
- * @example parseNightArgs(['--issues', '929', '--dev']) // → { ok: false, error: 'give --issues or --dev, not both' }
+ *   // → { ok: true, options: { issues: [929, 933], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true } }
+ * @example parseNightArgs(['--dev', '--night-id', 'trial-1', '--no-gate']) // → { ok: true, options: { issues: null, dev: true, backlog: false, hours: 2, nightId: 'trial-1', gate: false, hook: true } }
+ * @example parseNightArgs(['--issues', '929', '--dev']) // → { ok: false, error: 'give one of --issues, --dev or --backlog' }
  */
 export function parseNightArgs(argv) {
   let issues = null;
   let dev = false;
+  let backlog = false;
+  let gate = true;
+  let hook = true;
   let hours = 2;
   let nightId = null;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--dev') {
-      dev = true;
+    if (arg === '--dev' || arg === '--backlog' || arg === '--no-gate' || arg === '--no-hook') {
+      if (arg === '--dev') dev = true;
+      else if (arg === '--backlog') backlog = true;
+      else if (arg === '--no-gate') gate = false;
+      else hook = false;
       continue;
     }
     if (!['--issues', '--hours', '--night-id'].includes(arg)) {
@@ -94,9 +105,8 @@ export function parseNightArgs(argv) {
       nightId = value;
     }
   }
-  if (issues === null && !dev) return { ok: false, error: 'give --issues <n,n,...> or --dev' };
-  if (issues !== null && dev) return { ok: false, error: 'give --issues or --dev, not both' };
-  return { ok: true, options: { issues, dev, hours, nightId } };
+  if ([issues !== null, dev, backlog].filter(Boolean).length !== 1) return { ok: false, error: 'give one of --issues, --dev or --backlog' };
+  return { ok: true, options: { issues, dev, backlog, hours, nightId, gate, hook } };
 }
 
 /**
@@ -124,6 +134,42 @@ export function readDevIssues(text) {
   return [...new Set(issues)];
 }
 
+/**
+ * The issue order of `npm run night -- --backlog` (PLAN.md Phase 3 fix 2): the dev issues, then the holdout issues,
+ * then the open dayjs issues pickCandidates keeps, oldest first (createdAt ascending; ties by number), with no issue
+ * twice. Pure. Only numbers enter: no answer-key field reaches the night.
+ * @param {object} input
+ * @param {number[]} input.devIssues  @param {number[]} input.holdoutIssues  Positive integers.
+ * @param {Array<{ number: number, createdAt: string }>} input.openIssues  fetchIssues' issues.
+ * @param {object} input.npm  npmVersions' result (for pickCandidates).
+ * @param {typeof import('../tools/pick_candidates.js').pickCandidates} input.pickCandidates
+ * @returns {{ issues: number[], dev: number, holdout: number, open: number, dropped: number }}  open: open issues added
+ *   (not already in dev or holdout); dropped: open issues pickCandidates dropped.
+ * @throws {TypeError} when an issue list is not an array of positive integers, openIssues is not an array, or
+ *   pickCandidates is not a function.
+ * @example backlogIssues({ devIssues: [929], holdoutIssues: [1272], openIssues: [{ number: 2000, createdAt: '2022-01-01T00:00:00Z', ... }, { number: 1500, createdAt: '2021-01-01T00:00:00Z', ... }], npm, pickCandidates })
+ *   // → { issues: [929, 1272, 1500, 2000], dev: 1, holdout: 1, open: 2, dropped: 0 }
+ */
+export function backlogIssues(input) {
+  const { devIssues, holdoutIssues, openIssues, npm, pickCandidates } = input ?? {};
+  for (const [name, list] of [['devIssues', devIssues], ['holdoutIssues', holdoutIssues]]) {
+    if (!Array.isArray(list) || !list.every(isPositiveInt)) throw new TypeError(`${name} must be an array of positive integers`);
+  }
+  if (!Array.isArray(openIssues)) throw new TypeError('openIssues must be an array');
+  if (typeof pickCandidates !== 'function') throw new TypeError('pickCandidates must be a function');
+  const picked = pickCandidates({ issues: openIssues, npm });
+  const created = new Map(openIssues.map((issue) => [issue.number, Date.parse(issue.createdAt)]));
+  const open = picked.candidates.map((c) => c.number)
+    .sort((a, b) => ((created.get(a) || 0) - (created.get(b) || 0)) || a - b);
+  const issues = [...new Set([...devIssues, ...holdoutIssues])];
+  const before = issues.length;
+  for (const n of open) if (!issues.includes(n)) issues.push(n);
+  return {
+    issues, dev: new Set(devIssues).size, holdout: before - new Set(devIssues).size, open: issues.length - before,
+    dropped: picked.dropped.length,
+  };
+}
+
 function positiveNumber(text) {
   if (typeof text !== 'string' || text.trim() === '') return null;
   const value = Number(text);
@@ -137,7 +183,9 @@ function positiveNumber(text) {
  * (required, non-empty, and different from each other), TIRION_SESSION_COST_CAP_USD (required, number > 0),
  * NIGHT_BUDGET_USD (required, number > 0: the night stops cleanly once its Tirion cost reaches it), AUDIT_LOG_KEY
  * (required, at least 16 bytes), FORK_DIR (optional absolute path; default DEFAULT_FORK_DIR), TIRION_PROVIDER_PROFILE
- * (optional; default 'claude-plan'), GITHUB_TOKEN (optional, passed to fetchIssue only).
+ * (optional; default 'claude-plan'), GITHUB_TOKEN (optional: fetchIssue, and the fork PR tools), SONAR_TOKEN
+ * (optional: the SonarQube gate; the CLI requires it and GITHUB_TOKEN unless --no-gate), NIGHT_MAX_REQUESTS (optional
+ * positive integer: the night also stops cleanly once its Tirion model requests reach it).
  *
  * @param {Record<string, string|undefined>} env
  * @param {object} options
@@ -145,8 +193,9 @@ function positiveNumber(text) {
  * @param {(file: string) => boolean} [options.exists]  Default: always true (the CLI passes fs.existsSync).
  * @returns {{ ok: true, config: { root: string, tirionExe: string, reproducerModel: string, scepticModel: string,
  *   costCapUsd: number, providerProfile: string, forkDir?: string, token?: string, workRoot: string },
- *   nightBudgetUsd: number, auditKey: string } | { ok: false, errors: string[] }}
- *   config is ready for buildIssueWorkflow (workRoot = DEFAULT_WORK_ROOT; forkDir/token absent when unset). errors:
+ *   nightBudgetUsd: number, maxRequests: number|null, auditKey: string } | { ok: false, errors: string[] }}
+ *   config is ready for buildIssueWorkflow (workRoot = DEFAULT_WORK_ROOT; forkDir, token and sonarToken absent when
+ *   unset). maxRequests null when NIGHT_MAX_REQUESTS is unset. errors:
  *   one message per problem, naming the variable, in the order above; 'REPRODUCER_MODEL and SCEPTIC_MODEL must
  *   differ' when they are equal. Secrets are never put in a message.
  * @example readNightEnv({ TIRION_EXE: 'C:\\t\\tirion.exe', REPRODUCER_MODEL: 'claude-opus-5-5', SCEPTIC_MODEL: 'claude-sonnet-5-5',
@@ -178,6 +227,9 @@ export function readNightEnv(env, options) {
   }
   const forkDir = e.FORK_DIR?.trim() || undefined;
   if (forkDir !== undefined && !path.isAbsolute(forkDir)) errors.push('FORK_DIR must be an absolute path');
+  const rawMax = e.NIGHT_MAX_REQUESTS?.trim() || '';
+  const maxRequests = rawMax === '' ? null : Number(rawMax);
+  if (maxRequests !== null && (!/^\d+$/.test(rawMax) || !isPositiveInt(maxRequests))) errors.push('NIGHT_MAX_REQUESTS must be a positive integer');
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -185,8 +237,10 @@ export function readNightEnv(env, options) {
       root, tirionExe, reproducerModel, scepticModel, costCapUsd,
       providerProfile: e.TIRION_PROVIDER_PROFILE?.trim() || 'claude-plan', workRoot: DEFAULT_WORK_ROOT,
       ...(forkDir ? { forkDir } : {}), ...(e.GITHUB_TOKEN ? { token: e.GITHUB_TOKEN } : {}),
+      ...(e.SONAR_TOKEN ? { sonarToken: e.SONAR_TOKEN } : {}),
     },
     nightBudgetUsd,
+    maxRequests,
     auditKey: e.AUDIT_LOG_KEY,
   };
 }
@@ -321,14 +375,19 @@ async function squareLogWithChain({ logText, chain, log, readText }) {
  *      createWorkflowCheckpointer({ store, durability: 'sync' }), app createOmega({ journal: false }).
  *   6. Logs 'night_start'; cleanLeftovers (logs 'leftovers'; its error is logged as 'leftovers error: <message>').
  *   7. For each issue in order, first checking the clock and the budget: now() >= drainAt → stop 'deadline';
- *      spent >= nightBudgetUsd → stop 'budget'. Then app.getWorkflowState('issue-<n>', { checkpointer }):
+ *      budget's budgetStop({ spentUsd: spent, limitUsd: nightBudgetUsd, requests, maxRequests }).stop → logs step
+ *      'budget_stop' (issue null, result its summary, e.g. 'requests 400 reached the limit 400') and stops 'budget'.
+ *      requests: the '[requests <n>]' tags of the log (requestsFromLog at start, then requestsIn of every line written). Then app.getWorkflowState('issue-<n>', { checkpointer }):
  *        - status in FINISHED_STATUSES → logs 'issue_skip' and goes on (never runWorkflow: it would start over);
  *        - 'running' or 'waiting' → resume; no saved run → start. Logs 'issue_start' ('start' or
  *          'resume from <nextNodeIds>').
  *      app.runWorkflow(workflow, { issue }, { threadId, checkpointer, onEvent, drain }) where onEvent is
  *      createStepEventHandler (one log line per step attempt; Tirion cost added to spent; a step timeout runs
  *      cleanLeftovers before Omega retries) and drain = AbortSignal.any([deps.timeoutSignal(drainAt - now()), budget])
- *      (budget aborts once spent >= nightBudgetUsd). Never the hard-abort `signal`.
+ *      (budget aborts once budgetStop says stop, by cost or by requests). Never the hard-abort `signal`. A run drained by
+ *      the budget also logs 'budget_stop' before 'issue_end'.
+ *   2b. Every step gets chainHead: the audit chain's latest { index, hash } written so far (null before the first
+ *      line), which open_pr writes into each PR description.
  *      Result: 'succeeded' → done; 'failed' or 'refused' → failed; 'waiting' → paused (a drained run; the next night
  *      resumes it), and the night stops with 'budget' when the budget aborted the drain, else 'deadline'. A throw
  *      from runWorkflow is logged as 'issue_error' and counts as failed. Logs 'issue_end'. After a run that saw a
@@ -347,12 +406,14 @@ async function squareLogWithChain({ logText, chain, log, readText }) {
  * @param {string} input.nightId   As stateFileFor's nightId (at most 64 characters).
  * @param {object} input.config    Step config (see checkStepConfig); config.root is the project root.
  * @param {number} input.nightBudgetUsd  > 0.
+ * @param {number|null} [input.maxRequests=null]  Positive integer (NIGHT_MAX_REQUESTS) or null: no request limit.
  * @param {string|Buffer} input.auditKey  AUDIT_LOG_KEY.
  * @param {() => number} [input.now=Date.now]
  * @param {(line: string) => void} [input.print=console.log]
  * @param {object} [input.deps]  Replacements: stepTools (passed to buildIssueWorkflow as tools), run (process runner),
  *   killLeftovers, resetWorktree, openAuditChain, takeLock (audit_chain's), appendLog, createOmega,
- *   createWorkflowCheckpointer, openStore(file) → run store, timeoutSignal(ms) → AbortSignal, readText(file) → string.
+ *   createWorkflowCheckpointer, openStore(file) → run store, timeoutSignal(ms) → AbortSignal, readText(file) → string,
+ *   sleep(ms) (passed to the gate and merge polls).
  * @returns {Promise<{ exitCode: 0|1|2,
  *   reason: 'done'|'deadline'|'budget'|'log_failed'|'hours_too_short'|'night_already_running',
  *   counts: { done: number, skipped: number, failed: number, paused: number, notStarted: number }, costUsd: number,
@@ -361,7 +422,7 @@ async function squareLogWithChain({ logText, chain, log, readText }) {
  *   or log_failed; 2: hours_too_short or night_already_running. costUsd: the night's Tirion cost (including before a restart).
  *   Summary line printed and logged: 'night <id> stopped (<reason>): <done> done, <skipped> skipped, <failed> failed,
  *   <paused> paused, <notStarted> not started; Tirion $<spent> of $<budget>'.
- * @throws {TypeError} for invalid input (see above) or a bad config (as buildIssueWorkflow); store / chain errors other
+ * @throws {TypeError} for invalid input (see above; also maxRequests not a positive integer or null) or a bad config (as buildIssueWorkflow); store / chain errors other
  *   than the lock pass through.
  * @example await runNight({ issues: [929, 933], hours: 2, nightId: 'night-2026-12-20', config, nightBudgetUsd: 5, auditKey })
  *   // prints 'night night-2026-12-20 stopped (done): 2 done, 0 skipped, 0 failed, 0 paused, 0 not started; Tirion $0.6100 of $5.0000'
@@ -371,7 +432,8 @@ async function squareLogWithChain({ logText, chain, log, readText }) {
  */
 export async function runNight(input) {
   checkNightInput(input);
-  const { issues, hours, nightId, config, nightBudgetUsd, now = Date.now, print = console.log } = input;
+  const { issues, hours, nightId, config, nightBudgetUsd, maxRequests = null, now = Date.now, print = console.log } = input;
+  if (maxRequests !== null && !isPositiveInt(maxRequests)) throw new TypeError('maxRequests must be a positive integer or null');
   const deps = { ...REAL_NIGHT_DEPS, ...input.deps };
   const root = config.root;
   const counts = { done: 0, skipped: 0, failed: 0, paused: 0, notStarted: 0 };
@@ -383,7 +445,11 @@ export async function runNight(input) {
     print(`error: hours_too_short (each step may need up to ${(headroom / 3_600_000).toFixed(2)} h to finish)`);
     return { exitCode: 2, reason: 'hours_too_short', counts: { ...counts, notStarted: issues.length }, costUsd: 0, results };
   }
-  const workflow = buildIssueWorkflow({ config: { ...config, nightId }, tools: deps.stepTools, now, run: deps.run });
+  let lastAudit = null;
+  const workflow = buildIssueWorkflow({
+    config: { ...config, nightId }, tools: deps.stepTools, now, run: deps.run, chainHead: () => lastAudit,
+    ...(deps.sleep ? { sleep: deps.sleep } : {}),
+  });
   const workRoot = config.workRoot ?? DEFAULT_WORK_ROOT;
   const { runsDir } = projectDirs(root);
 
@@ -403,7 +469,9 @@ export async function runNight(input) {
   let log;
   let store;
   let spent = 0;
+  let requests = 0;
   let reason = 'done';
+  const overBudget = () => budgetStop({ spentUsd: spent, limitUsd: nightBudgetUsd, requests, maxRequests });
   const cleanup = async (issue) => {
     try {
       const done = await cleanLeftovers({ killLeftovers: deps.killLeftovers, resetWorktree: deps.resetWorktree, workRoot, run: deps.run });
@@ -421,9 +489,21 @@ export async function runNight(input) {
       if (error?.code !== 'EAUDITLOCKED') throw error;
       return alreadyRunning(error);
     }
-    log = createNightLog({ runsDir, nightId, chain, now, appendLog: deps.appendLog });
+    const chained = createNightLog({ runsDir, nightId, chain, now, appendLog: deps.appendLog });
+    log = {
+      ...chained,
+      write: async (entry) => {
+        const written = await chained.write(entry);
+        if (Number.isInteger(written?.audit?.index) && typeof written.audit.hash === 'string') {
+          lastAudit = { index: written.audit.index, hash: written.audit.hash };
+        }
+        requests += requestsIn(entry?.result);
+        return written;
+      },
+    };
     const logText = await readTextOr(deps.readText, path.join(runsDir, `${nightId}.log`));
     spent = costFromLog(logText);
+    requests = requestsFromLog(logText);
     const stateFile = stateFileFor(root, nightId);
     await mkdir(path.dirname(stateFile), { recursive: true });
     store = await deps.openStore(stateFile);
@@ -443,8 +523,9 @@ export async function runNight(input) {
         reason = 'deadline';
         break;
       }
-      if (spent >= nightBudgetUsd) {
+      if (overBudget().stop) {
         reason = 'budget';
+        await log.write({ issue: null, step: 'budget_stop', result: overBudget().summary });
         break;
       }
       const threadId = threadIdFor(issue);
@@ -459,11 +540,19 @@ export async function runNight(input) {
       await log.write({ issue, step: 'issue_start', result: state ? `resume from ${state.nextNodeIds.join(',') || '-'}` : 'start' });
 
       const budget = new AbortController();
+      const stepLog = {
+        ...log,
+        write: async (entry) => {
+          const written = await log.write(entry);
+          if (overBudget().stop && !budget.signal.aborted) budget.abort(new Error(overBudget().summary));
+          return written;
+        },
+      };
       const onEvent = createStepEventHandler({
-        issue, log,
+        issue, log: stepLog,
         onStepCost: (cost) => {
           spent += cost;
-          if (spent >= nightBudgetUsd && !budget.signal.aborted) budget.abort(new Error('night budget reached'));
+          if (overBudget().stop && !budget.signal.aborted) budget.abort(new Error(overBudget().summary));
         },
         onTimeout: () => cleanup(issue),
       });
@@ -480,13 +569,15 @@ export async function runNight(input) {
         await log.write({ issue, step: 'issue_error', result: error.message });
       }
       results.push({ issue, action, status });
+      const drainedByBudget = status === 'waiting' && budget.signal.aborted;
+      if (drainedByBudget) await log.write({ issue: null, step: 'budget_stop', result: overBudget().summary });
       await log.write({ issue, step: 'issue_end', result: `${status}${detail ? `: ${detail}` : ''}` });
       if (onEvent.stats().timeouts > 0) await cleanup(issue);
       if (status === 'succeeded') counts.done += 1;
       else if (status === 'waiting') counts.paused += 1;
       else counts.failed += 1;
       if (status === 'waiting') {
-        reason = budget.signal.aborted ? 'budget' : 'deadline';
+        reason = drainedByBudget ? 'budget' : 'deadline';
         counts.notStarted = issues.length - index - 1;
         break;
       }

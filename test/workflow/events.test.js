@@ -8,6 +8,7 @@ import { FileOmegaAuditLogStore } from '@future-agi/omega-core';
 import { stepLogEntry, createNightLog, createStepEventHandler } from '../../src/workflow/events.js';
 import { openAuditChain, AUDIT_FILE } from '../../src/tools/audit_chain.js';
 import { appendLog } from '../../src/tools/log.js';
+import { requestsFromLog } from '../../src/tools/budget.js';
 import { STEP_IDS } from '../../src/workflow/steps.js';
 import { NOW, makeTools, tempRoot, openRunner, defer } from '../fixtures/workflow/fakes.js';
 
@@ -88,6 +89,27 @@ test('stepLogEntry: summary and error are clipped to 300 characters on one line'
   const failed = stepLogEntry({ kind: 'workflow.step.failed', nodeId: 'judge', nodeKind: 'tool', attempt: 1, error: long });
   assert.ok(!/[\r\n]/.test(failed.result));
   assert.ok(failed.result.length < long.length);
+});
+
+for (const [label, prefix] of [['no_proof', 'no_proof attempt 1: '], ['Sceptic', 'veto: ']]) {
+  test(`stepLogEntry: a ${label} summary keeps its trailing [requests 7] tag whole, so requestsFromLog counts 7`, () => {
+    const summary = `${prefix}${'x'.repeat(1000)} [requests 7]`;
+    const entry = stepLogEntry({ kind: 'workflow.step.finished', nodeId: 'reproducer', nodeKind: 'tool', attempt: 1, step: { status: 'succeeded', output: { content: { summary } } } });
+    assert.ok(entry.result.includes(' [requests 7]'), entry.result);
+    assert.ok(entry.result.endsWith(' [requests 7] [attempt 1]'), entry.result);
+    assert.ok(entry.result.length < 400, `result is ${entry.result.length}`);
+    assert.ok(!/[\r\n]/.test(entry.result));
+    assert.equal(requestsFromLog(`${entry.result}  $0.1\n`), 7);
+  });
+}
+
+test('stepLogEntry: a summary without the requests tag is clipped as before', () => {
+  const summary = `no_proof attempt 1: ${'x'.repeat(1000)}`;
+  const entry = stepLogEntry({ kind: 'workflow.step.finished', nodeId: 'reproducer', nodeKind: 'tool', attempt: 1, step: { status: 'succeeded', output: { content: { summary } } } });
+  assert.ok(entry.result.endsWith(' [attempt 1]'));
+  const text = entry.result.slice(0, -' [attempt 1]'.length);
+  assert.ok(text.replace(/…$/, '').length <= 300, `clipped text is ${text.length}`);
+  assert.equal(requestsFromLog(entry.result), 0);
 });
 
 test('stepLogEntry: null for every other event', () => {
@@ -429,17 +451,25 @@ test('a real issue run logs one line per step with its attempt and cost, and the
     assert.match(line, /\[attempt 1[\],]/);
   }
   assert.ok(lines[1].endsWith('$0.2000'), lines[1]);
-  assert.ok(lines[4].endsWith('$0.0500'), lines[4]);
-  for (const i of [0, 2, 3, 5, 6]) assert.ok(lines[i].endsWith('$0.0000'), lines[i]);
+  assert.equal(lines[6].split('  ')[2], 'sceptic');
+  assert.ok(lines[6].endsWith('$0.0500'), lines[6]);
+  for (const i of [0, 2, 3, 4, 5, 7, 8, 9]) assert.ok(lines[i].endsWith('$0.0000'), lines[i]);
+  // The Tirion steps end their summary with the model requests they used (before the attempt tag).
+  assert.match(lines[1], /\[requests 3\]/);
+  assert.match(lines[6], /\[requests 1\]/);
+  // Gate off: open_pr, sonar_gate and publish log one skipped line each.
+  assert.match(lines[3], /^\S+ {2}#929 {2}open_pr {2}skipped gate_off/);
+  assert.match(lines[4], /^\S+ {2}#929 {2}sonar_gate {2}skipped gate_off/);
+  assert.match(lines[8], /^\S+ {2}#929 {2}publish {2}none gate_off/);
   const stats = onEvent.stats();
-  assert.equal(stats.lines, 7);
+  assert.equal(stats.lines, 10);
   assert.ok(stats.checkpoints > 0);
   assert.equal(stats.timeouts, 0);
   assert.ok(Math.abs(stats.costUsd - 0.25) < 1e-9);
   assert.ok(Math.abs(spent - 0.25) < 1e-9);
   const entries = await readEntries(dir);
   assert.deepEqual(entries.map((e) => e.authorization.fingerprint), lines.map(sha256));
-  assert.deepEqual(await verify(dir), { ok: true, length: 7 });
+  assert.deepEqual(await verify(dir), { ok: true, length: 10 });
 });
 
 // Keep appendLog imported for the contract's default (createNightLog without appendLog uses the real one).

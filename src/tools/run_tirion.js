@@ -10,13 +10,18 @@ import {
 } from '@future-agi/omega-core';
 
 /**
- * The Tirion roles run_tirion knows, and how each is named in Omega's records. The Fixer and Reporter are added in
- * Phase 3, with their own MCP servers and tool rules.
+ * The Tirion roles run_tirion knows, and how each is named in Omega's records: the Reproducer and the Fixer as
+ * 'implementer', the Sceptic and the Reporter (both read-only) as 'reviewer'.
  */
 export const ROLES = Object.freeze({
   reproducer: Object.freeze({ workerRole: 'implementer', capabilities: Object.freeze(['code_edit', 'test_execution']) }),
   sceptic: Object.freeze({ workerRole: 'reviewer', capabilities: Object.freeze(['code_review']) }),
+  fixer: Object.freeze({ workerRole: 'implementer', capabilities: Object.freeze(['code_edit']) }),
+  reporter: Object.freeze({ workerRole: 'reviewer', capabilities: Object.freeze(['code_review']) }),
 });
+
+/** Omega's generic MCP tools (not tied to one server), denied to every role. */
+const GENERIC_MCP_TOOLS = Object.freeze(['mcp_complete', 'mcp_get_prompt', 'mcp_list_prompts', 'mcp_list_resources', 'mcp_read_resource']);
 
 /**
  * Tools each role is denied by default (`--deny-tool`, `*` wildcards). The Sceptic is read-only: no edits, no shell.
@@ -26,16 +31,26 @@ export const ROLES = Object.freeze({
  * `glob` of 'C:/Program Files/nodejs'); a denied tool is refused without ending the turn.
  * Neither role may browse the web, delegate or use any MCP tool ('mcp*': Tirion names them `mcp__<server>__<tool>` and
  * `mcp_*`). `--mcp-config` only adds servers, so the user-level ones (sonarqube, omega-docs) are removed this way.
+ * The Reporter is read-only like the Sceptic. The Fixer edits files in its worktree (its edits pass the hook_guard
+ * PreToolUse hook) but runs no shell; of the MCP tools it keeps only SonarQube's read tools: omega-docs, Omega's
+ * generic MCP tools and SonarQube's `change_*` tools (accepting issues, marking hotspots) are denied.
  * @example DEFAULT_DENY_TOOLS.reproducer
  *   // → ['shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice', 'webfetch', 'websearch', 'delegate*', 'mcp*']
  * @example DEFAULT_DENY_TOOLS.sceptic
  *   // → ['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate*', 'mcp*']
+ * @example DEFAULT_DENY_TOOLS.fixer
+ *   // → ['shell', 'webfetch', 'websearch', 'delegate*', 'mcp__omega_docs__*', 'mcp__sonarqube__change_*',
+ *   //    'mcp_complete', 'mcp_get_prompt', 'mcp_list_prompts', 'mcp_list_resources', 'mcp_read_resource']
  */
 export const DEFAULT_DENY_TOOLS = Object.freeze({
   reproducer: Object.freeze([
     'shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice', 'webfetch', 'websearch', 'delegate*', 'mcp*',
   ]),
   sceptic: Object.freeze(['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate*', 'mcp*']),
+  fixer: Object.freeze([
+    'shell', 'webfetch', 'websearch', 'delegate*', 'mcp__omega_docs__*', 'mcp__sonarqube__change_*', ...GENERIC_MCP_TOOLS,
+  ]),
+  reporter: Object.freeze(['apply_patch', 'write_file', 'shell', 'webfetch', 'websearch', 'delegate*', 'mcp*']),
 });
 
 /** The longest night id a session id may carry (log.js's MAX_NIGHT_ID_LENGTH, re-exported). */
@@ -44,10 +59,11 @@ const MAX_SESSION_ID_LENGTH = 128;
 
 /**
  * The Tirion session id of one issue, role and night: `issue-<issue>-<role>-<nightId>`. Pure. A rerun in the same night
- * returns to the same conversation; another night starts a new one.
+ * returns to the same conversation; another night starts a new one. The Reporter words a whole night, so its id is
+ * `report-<nightId>` and issue is ignored for it.
  * @param {object} input
- * @param {number} input.issue    Positive integer.
- * @param {'reproducer'|'sceptic'} input.role
+ * @param {number} input.issue    Positive integer (any value for the Reporter).
+ * @param {'reproducer'|'sceptic'|'fixer'|'reporter'} input.role
  * @param {string} input.nightId  1 to MAX_NIGHT_ID_LENGTH (64) characters of ASCII letters, digits, '.', '_' and '-',
  *   starting with a letter or digit (Tirion's session-id characters).
  * @returns {string}
@@ -59,9 +75,9 @@ const MAX_SESSION_ID_LENGTH = 128;
 export function sessionIdFor(input) {
   const { issue, role, nightId } = input ?? {};
   checkRole(role);
-  checkPositiveInteger(issue, 'issue');
+  if (role !== 'reporter') checkPositiveInteger(issue, 'issue');
   if (!isNightId(nightId)) throw new TypeError(`invalid nightId: ${nightId}`);
-  const id = `issue-${issue}-${role}-${nightId}`;
+  const id = role === 'reporter' ? `report-${nightId}` : `issue-${issue}-${role}-${nightId}`;
   if (id.length > MAX_SESSION_ID_LENGTH) throw new TypeError(`session id longer than ${MAX_SESSION_ID_LENGTH} characters`);
   return id;
 }
@@ -98,7 +114,7 @@ function checkText(value, name) {
  * (`--prompt -`).
  *
  * @param {object} input
- * @param {'reproducer'|'sceptic'} input.role
+ * @param {'reproducer'|'sceptic'|'fixer'|'reporter'} input.role
  * @param {number} input.issue        Issue number, a positive integer.
  * @param {string} input.nightId      The night this run belongs to (see sessionIdFor).
  * @param {string} input.cwd          Absolute path of the working directory (the worktree).
@@ -112,36 +128,39 @@ function checkText(value, name) {
  *   no flag. Note: the claude-plan route refuses --output-schema before the turn (exit 1).
  * @param {string} [input.mcpConfig=EMPTY_MCP_CONFIG]  Inline JSON map of MCP servers (`--mcp-config`).
  * @param {string[]} [input.denyTools=DEFAULT_DENY_TOOLS[role]]  Patterns, one `--deny-tool` each, in order.
+ * @param {string} [input.hooksConfig]  A hooks.json document as inline JSON (`--hooks-config`; hook_guard's
+ *   hooksConfigFor). Omitted: no flag.
  * @returns {string[]} Exactly, in this order:
  *   ['--prompt', '-', '--cd', cwd, '--access', 'workspace', '--prompt-permission-mode', 'fail-on-ask',
  *    '--timeout', String(timeoutSec), '--format', 'result-json', '--session-id', `issue-${issue}-${role}-${nightId}`,
  *    '--resume-existing', '--max-model-requests', String(maxRequests), '--no-memory-auto-save', '--no-subagents',
  *    ...(providerProfile ? ['--build-provider-profile', providerProfile] : []), '--build-base-model', model,
- *    '--mcp-config', mcpConfig, ...(outputSchemaFile ? ['--output-schema', `@${outputSchemaFile}`] : []),
+ *    '--mcp-config', mcpConfig, ...(hooksConfig ? ['--hooks-config', hooksConfig] : []),
+ *    ...(outputSchemaFile ? ['--output-schema', `@${outputSchemaFile}`] : []),
  *    ...denyTools.flatMap((p) => ['--deny-tool', p])]
  *   `--resume-existing` is safe on the first run: when the id names no session yet, Tirion starts one under it
  *   (checked live 19 Dec), so a rerun of the step in the same night returns to the same conversation. The default
  *   denyTools of both roles end with 'mcp*', so the args end with '--deny-tool', 'mcp*'. The Reproducer's default
  *   denyTools start with 'shell', 'glob', 'grep', 'list_dir', 'tree_view', 'read_slice'; '--prompt-permission-mode',
  *   'fail-on-ask' stays for both roles.
- * @throws {TypeError} when role is not 'reproducer' or 'sceptic'; issue, timeoutSec or maxRequests is not a
- *   positive integer; nightId is invalid (as sessionIdFor: 'invalid nightId: <value>'); cwd or outputSchemaFile is not
- *   an absolute path; model, providerProfile or mcpConfig is not a non-empty string; denyTools is not an array of
- *   non-empty strings.
+ * @throws {TypeError} when role is not one of ROLES ('role must be one of reproducer, sceptic, fixer, reporter');
+ *   issue (except for the Reporter), timeoutSec or maxRequests is not a positive integer; nightId is invalid (as
+ *   sessionIdFor: 'invalid nightId: <value>'); cwd or outputSchemaFile is not an absolute path; model,
+ *   providerProfile, mcpConfig or hooksConfig is not a non-empty string; denyTools is not an array of non-empty strings.
  *
  * @example buildTirionArgs({ role: 'sceptic', issue: 929, nightId: 'night-2026-12-21', cwd: 'C:\\wt\\929', timeoutSec: 300, maxRequests: 8, model: 'claude-sonnet-5-5', providerProfile: 'claude-plan' })
  *   // → ['--prompt', '-', '--cd', 'C:\\wt\\929', ..., '--session-id', 'issue-929-sceptic-night-2026-12-21',
  *   //    '--resume-existing', ..., '--build-provider-profile', 'claude-plan', '--build-base-model', 'claude-sonnet-5-5',
  *   //    '--mcp-config', '{}', '--deny-tool', 'apply_patch', '--deny-tool', 'write_file', ..., '--deny-tool', 'mcp*']
- * @example buildTirionArgs({ role: 'fixer', issue: 929, nightId: 'n1', cwd: 'C:\\wt', timeoutSec: 1, maxRequests: 1, model: 'm' })
- *   // throws TypeError('role must be one of reproducer, sceptic')
+ * @example buildTirionArgs({ role: 'judge', issue: 929, nightId: 'n1', cwd: 'C:\\wt', timeoutSec: 1, maxRequests: 1, model: 'm' })
+ *   // throws TypeError('role must be one of reproducer, sceptic, fixer, reporter')
  * @example buildTirionArgs({ role: 'reproducer', issue: 929, nightId: 'n1', cwd: 'wt', timeoutSec: 1, maxRequests: 1, model: 'm' })
  *   // throws TypeError('cwd must be an absolute path')
  */
 export function buildTirionArgs(input) {
   const {
     role, issue, nightId, cwd, timeoutSec, maxRequests, model, providerProfile, outputSchemaFile,
-    mcpConfig = EMPTY_MCP_CONFIG, denyTools,
+    mcpConfig = EMPTY_MCP_CONFIG, denyTools, hooksConfig,
   } = input ?? {};
   const sessionId = sessionIdFor({ issue, role, nightId });
   checkAbsolute(cwd, 'cwd');
@@ -151,6 +170,7 @@ export function buildTirionArgs(input) {
   if (providerProfile !== undefined) checkText(providerProfile, 'providerProfile');
   if (outputSchemaFile !== undefined) checkAbsolute(outputSchemaFile, 'outputSchemaFile');
   checkText(mcpConfig, 'mcpConfig');
+  if (hooksConfig !== undefined) checkText(hooksConfig, 'hooksConfig');
   const deny = denyTools ?? DEFAULT_DENY_TOOLS[role];
   if (!Array.isArray(deny) || deny.some((p) => typeof p !== 'string' || p.trim() === '')) {
     throw new TypeError('denyTools must be an array of non-empty strings');
@@ -170,6 +190,7 @@ export function buildTirionArgs(input) {
     ...(providerProfile === undefined ? [] : ['--build-provider-profile', providerProfile]),
     '--build-base-model', model,
     '--mcp-config', mcpConfig,
+    ...(hooksConfig === undefined ? [] : ['--hooks-config', hooksConfig]),
     ...(outputSchemaFile === undefined ? [] : ['--output-schema', `@${outputSchemaFile}`]),
     ...deny.flatMap((pattern) => ['--deny-tool', pattern]),
   ];
@@ -180,7 +201,7 @@ export function buildTirionArgs(input) {
  * the Sceptic as 'reviewer'. Deterministic: the same role and exe give the same manifest and fingerprint.
  *
  * @param {object} input
- * @param {'reproducer'|'sceptic'} input.role
+ * @param {'reproducer'|'sceptic'|'fixer'|'reporter'} input.role
  * @param {string} input.tirionExe  Absolute path of tirion.exe.
  * @returns {object} An OmegaDelegatedWorkerAdapterManifest (plain JSON): adapterId 'nightshift-<role>',
  *   name 'NightShift <role>', command tirionExe, args [], taskDelivery 'stdin', roles [workerRole],
@@ -330,7 +351,7 @@ function interpret(run, schema) {
  *   Omega's validateAgainstSchema.
  *
  * @param {object} input
- * @param {'reproducer'|'sceptic'} input.role
+ * @param {'reproducer'|'sceptic'|'fixer'|'reporter'} input.role
  * @param {number} input.issue  Positive integer.
  * @param {string} input.nightId  The night (see sessionIdFor); the session id and the Omega profile id are both
  *   `issue-<issue>-<role>-<nightId>`.
@@ -347,6 +368,7 @@ function interpret(run, schema) {
  * @param {string} input.tirionExe  Absolute path of tirion.exe.
  * @param {string[]} [input.denyTools=DEFAULT_DENY_TOOLS[role]]
  * @param {string} [input.mcpConfig=EMPTY_MCP_CONFIG]
+ * @param {string} [input.hooksConfig]  As buildTirionArgs.
  * @param {string[]} [input.extraPath=[]]  More absolute folders for the pinned PATH (relative ones are dropped).
  * @param {Record<string, string|undefined>} [input.env=process.env]  Where SystemRoot and ProgramFiles are read.
  * @param {AbortSignal} [input.signal]
@@ -377,11 +399,12 @@ function interpret(run, schema) {
 export async function runTirion(input) {
   const {
     role, issue, nightId, cwd, prompt, schema, outputSchemaFile, model, providerProfile, timeoutSec = 600, maxRequests = 40,
-    costCapUsd, tirionExe, denyTools, mcpConfig, extraPath = [], env = process.env, signal,
+    costCapUsd, tirionExe, denyTools, mcpConfig, hooksConfig, extraPath = [], env = process.env, signal,
     runner = new CommandSubagentRunner(),
   } = input ?? {};
   const args = buildTirionArgs({
     role, issue, nightId, cwd, timeoutSec, maxRequests, model, providerProfile, outputSchemaFile, mcpConfig, denyTools,
+    hooksConfig,
   });
   checkAbsolute(tirionExe, 'tirionExe');
   checkText(prompt, 'prompt');

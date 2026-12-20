@@ -1,6 +1,7 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { GITHUB_API, UPSTREAM_REPO } from './dayjs.js';
+import { renameWithRetry } from './rename_retry.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CLOSING = 'close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved';
@@ -57,7 +58,7 @@ async function writeCache(file, fetchedAt, data) {
   const temp = `${file}.${process.pid}.tmp`;
   try {
     await writeFile(temp, JSON.stringify({ fetchedAt, data }), 'utf8');
-    await rename(temp, file);
+    await renameWithRetry(temp, file);
   } finally {
     await rm(temp, { force: true });
   }
