@@ -93,6 +93,40 @@ test('the rules say when to veto and when not to', () => {
   assert.match(rules, /style/);
 });
 
+/** The text with every run of whitespace made one space: the prompts wrap long rules over several lines. */
+const flat = (text) => text.replace(/\s+/g, ' ');
+
+const HARNESS_RULE = (tz) => `A harness runs the test on the reported dayjs version and the latest, in the time zone ${tz}, and sets the version and the zone itself, so a test that sets no time zone and installs nothing is correct.`;
+
+test('the rules: the harness sets the version and the zone, so a test that sets no zone is correct (tz defaults to UTC)', () => {
+  const prompt = buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE });
+  const { rules } = scepticParts(prompt);
+  assert.ok(flat(rules).includes(HARNESS_RULE('UTC')), rules);
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: 'UTC' }), prompt, "tz defaults to 'UTC'");
+  assert.equal(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, tz: undefined }), prompt, 'undefined tz is the default');
+});
+
+test('the contract example: the tz given is named in the harness rule (#929, Asia/Kolkata)', () => {
+  const issue = { number: 929, title: 'customParseFormat strict mode', body: 'dayjs("2018-04-01 00:01:00 +0000", "YYYY-MM-DD HH:mm:ss ZZ", true) should be valid' };
+  const prompt = buildScepticPrompt({ issue, testSource: TEST_SOURCE, tz: 'Asia/Kolkata' });
+  const parts = scepticParts(prompt, { issue });
+  assert.ok(flat(parts.rules).includes(HARNESS_RULE('Asia/Kolkata')), parts.rules);
+  assert.ok(!flat(parts.rules).includes('time zone UTC'));
+  assertNoEmphasis(parts.instructions);
+  assertSingleNote(prompt, parts, NOTE);
+  assert.notEqual(prompt, buildScepticPrompt({ issue, testSource: TEST_SOURCE, tz: 'America/New_York' }));
+});
+
+test('the contract example: an empty tz throws tz must be a non-empty string', () => {
+  for (const tz of ['', 0, 7, null, {}, ['UTC'], true]) {
+    assert.throws(
+      () => buildScepticPrompt({ issue: { number: 929, title: 't' }, testSource: '', tz }),
+      { name: 'TypeError', message: 'tz must be a non-empty string' },
+      JSON.stringify(tz),
+    );
+  }
+});
+
 test('the task asks whether <proof_test> reproduces <issue> and ends with what done means', () => {
   const { task } = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
   assert.ok(task.includes('<proof_test>'));

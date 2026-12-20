@@ -196,6 +196,21 @@ Reproducer ─► check_test ─► open_pr ─► sonar_gate ─► Examiner �
 | `report_data` | Calculates every number in the morning report from the ledger |
 | Accuracy scorer | Compares the night's verdicts with `eval/dev.json`, and with `eval/holdout.json` only after a finished night. Reports the two scores separately, with a confusion table |
 
+### Fixes found by the Phase 2 trials (20 Dec)
+The rerun `trial-2026-12-20b` matched 3 of 5 dev verdicts. Two gaps remain, and both block this phase's goal:
+
+1. **The test runs in the zones the issue names, not only UTC.**
+   - **What went wrong (#1272):** the bug shows only when the computer's own zone is New York. The harness always runs in UTC, so the test passed on 1.9.7 and today, and the verdict was `could_not_reproduce` instead of `already_fixed` (fixed in 1.10.5). The Reproducer can't set the zone itself: `process` is forbidden in a test.
+   - **Fix (code decides):**
+     - The Scout lists the IANA zones written in the issue (for example `America/New_York`), at most 3, and keeps only names in `Intl.supportedValuesOf('timeZone')`.
+     - The harness runs the test in UTC and then in each of those zones.
+     - The Examiner uses the first zone where the reported version fails on an assertion, for today's version and for `find_fix_version` too. The record names that zone.
+     - The Reproducer and Sceptic prompts name the zones.
+   - **Limit:** a zone described only in words ("I'm in London", "BST") isn't found. Count those in the honesty section, not guess.
+2. **A backlog mode, so the night lasts 6 hours.**
+   - **What went wrong:** 5 issues take about 7 minutes, and dev plus holdout is only 30 issues. A 6-hour night needs roughly 150–250.
+   - **Fix:** `npm run night -- --backlog` runs the dev and holdout issues first, then open dayjs issues from `fetch_issues` → `pick_candidates`, oldest first, until the deadline or the budget stops it. This needs `GITHUB_TOKEN`: unauthenticated requests are limited to 60 an hour.
+
 ### Agents added
 - **Fixer** (Tirion): only for small confirmed bugs. If the gate fails, it gets SonarQube's findings and tries again, at most twice.
 - **Reporter** (Tirion, read-only): words the report. Every number in it comes from `report_data`.
@@ -239,6 +254,8 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 
 **Done when:**
 - The dev issues are scored, and the scorer can score the holdout (it runs on it only after the night).
+- #1272 gets `already_fixed`, fixed in 1.10.5, in a rerun of the 5-issue trial.
+- `--backlog` keeps a night busy until its deadline.
 - The report is live on GitHub Pages.
 - **The first 6+ hour run happens overnight**, with the PC kept awake. The holdout is then scored once.
 

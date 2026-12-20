@@ -315,6 +315,94 @@ test('pickCandidates: the expectation words are found anywhere in a multi-line b
   assertKept(pick({ body: `Steps:\n1. run\n${CODE}\n\nthanks\nthe output is incorrect` }));
 });
 
+// ---------- rule 3: a `//` result comment states the expected result ----------
+
+const BODY_1272 = "dayjs(new Date(2020, 3, 1)).tz().daysInMonth() // returns 30\ndayjs(new Date(2020, 3, 1)).tz('America/New_York').daysInMonth() // returns 1";
+
+function issue1272(body) {
+  return { number: 1272, title: 'daysInMonth with tz', createdAt: '2020-12-01T00:00:00Z', labels: [], state: 'open', url: 'u', body };
+}
+
+test('pickCandidates: the contract example #1272 with only `// returns` comments is a candidate', () => {
+  const result = pickCandidates({ issues: [issue1272(BODY_1272)], npm: NPM });
+  assertKept(result, 1272);
+  assert.deepEqual(result.candidates[0], { number: 1272, title: 'daysInMonth with tz', reportedVersion: '1.9.0', versionSource: 'release_at_creation' });
+});
+
+test('pickCandidates: #1272 with CRLF line endings is still a candidate', () => {
+  assertKept(pickCandidates({ issues: [issue1272(BODY_1272.replace(/\n/g, '\r\n'))], npm: NPM }), 1272);
+  assertKept(pickCandidates({ issues: [issue1272(`${BODY_1272.replace(/\n/g, '\r\n')}\r\n`)], npm: NPM }), 1272);
+});
+
+test('pickCandidates: #1272 without its result comments is dropped as no_expected_result', () => {
+  const body = "dayjs(new Date(2020, 3, 1)).tz().daysInMonth()\ndayjs(new Date(2020, 3, 1)).tz('America/New_York').daysInMonth()";
+  assertDropped(pickCandidates({ issues: [issue1272(body)], npm: NPM }), 'no_expected_result', 1272);
+});
+
+test('pickCandidates: the contract example: a feature-request-like comment with no expectation word is dropped', () => {
+  assertDropped(pick({ title: 'week numbers', body: 'dayjs().week() // add support for ISO weeks' }), 'no_expected_result');
+  assertDropped(pick({ title: 'week numbers', body: 'dayjs().week() // add support for ISO weeks\r\n' }), 'no_expected_result');
+});
+
+for (const comment of [
+  '// returns 30',
+  '// return 30',
+  '// gives 30',
+  '// outputs 30',
+  '// prints 30',
+  '// => 30',
+  '// → 30',
+  '//returns 30',
+  '//=>30',
+  '//→30',
+  '//\treturns\t30',
+  '//   returns   30',
+  '// RETURNS 30',
+  '// Prints "2020-01-01"',
+  '// Gives NaN',
+  '// Outputs Invalid Date',
+  '// returns: 30',
+  '// returns 1 (31 in UTC)',
+]) {
+  test(`pickCandidates: the result comment ${JSON.stringify(comment)} counts as an expected result`, () => {
+    assertKept(pick({ body: `${CODE}\ndayjs().daysInMonth() ${comment}` }));
+    assertKept(pick({ body: `\`\`\`js\ndayjs().daysInMonth() ${comment}\n\`\`\`` }), 1);
+    assertKept(pick({ body: `${CODE}\r\n${comment}\r\n` }));
+  });
+}
+
+for (const comment of [
+  '// returns',
+  '// returns   ',
+  '// returns\t',
+  '// =>',
+  '// →',
+  '// add support for weeks',
+  '// returnsX',
+  '// returnsX 30',
+  '// it returns 30',
+  '// this returns 30',
+  '/* returns 30 */',
+  '# returns 30',
+  'returns 30',
+]) {
+  test(`pickCandidates: ${JSON.stringify(comment)} is not a result comment`, () => {
+    assertDropped(pick({ body: `${CODE}\ndayjs().daysInMonth() ${comment}` }), 'no_expected_result');
+    assertDropped(pick({ body: `${CODE}\r\ndayjs().daysInMonth() ${comment}\r\n` }), 'no_expected_result');
+  });
+}
+
+test('pickCandidates: the value must be on the same line as the comment word', () => {
+  assertDropped(pick({ body: `${CODE}\ndayjs().daysInMonth() // returns\n30` }), 'no_expected_result');
+  assertDropped(pick({ body: `${CODE}\r\ndayjs().daysInMonth() // returns\r\n30` }), 'no_expected_result');
+  assertDropped(pick({ body: `${CODE}\ndayjs().daysInMonth() // =>\n30` }), 'no_expected_result');
+});
+
+test('pickCandidates: a result comment does not override an earlier rule', () => {
+  assertDropped(pick({ labels: ['enhancement'], body: `${CODE}\n// returns 30` }), 'feature_request');
+  assertDropped(pick({ body: 'something // returns 30' }), 'no_code_sample');
+});
+
 // ---------- rule 4: linked_fix_pr ----------
 
 const openClosing = { number: 50, state: 'open', merged: false, closesIssue: true };

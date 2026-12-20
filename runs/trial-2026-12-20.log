@@ -1,0 +1,54 @@
+2026-12-20T08:48:00Z  -  night_start  issues 929,933,1137,1237,1272; hours 1; budget $28.0000; spent $0.0000; drain at 2026-12-20T09:14:55.149Z (headroom 33 min)  $0.0000
+2026-12-20T08:48:02Z  -  leftovers  found 0, killed 0, failed 0; worktrees none  $0.0000
+2026-12-20T08:48:02Z  #929  issue_start  start  $0.0000
+2026-12-20T08:48:03Z  #929  scout  ready 1.8.28 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T08:48:36Z  #929  reproducer  written attempt 1 [attempt 1, pass 1/2]  $0.0852
+2026-12-20T08:48:36Z  #929  check_test  weak no_expected_from_issue [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:48:36Z  #929  judge  retry weak_test:no_expected_from_issue [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:49:01Z  #929  reproducer  written attempt 2 [attempt 1, pass 2/2]  $0.0642
+2026-12-20T08:49:02Z  #929  check_test  ok latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:49:02Z  #929  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:49:27Z  #929  sceptic  veto: Whether the bug shows up depends on the machine's local timezone, and the test never sets it: on a host whose local offset is +06:00, strict parsing of '2018-03-01 00:01:00 +0600' succeeds even while the bug is present, so the test passes for a reason unrelated to the fix. The test needs to se… [attempt 1, pass 2/2]  $0.1750
+2026-12-20T08:49:27Z  #929  judge  could_not_reproduce sceptic_veto:Whether the bug shows up depends on the machine's local timezone, and the test never sets it: on a host whose local offset is +06:00, strict parsing of '2018-03-01 00:01:00 +0600' succeeds even while the bug is present, so the test passes for a reason unrelated to th… [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:49:27Z  #929  clerk  recorded could_not_reproduce sceptic_veto:Whether the bug shows up depends on the machine's local timezone, and the test never sets it: on a host whose local offset is +06:00, strict parsing of '2018-03-01 00:01:00 +0600' succeeds even while the bug is present, so the test passes for a reason unrela… [attempt 1]  $0.0000
+2026-12-20T08:49:27Z  #929  issue_end  succeeded: recorded could_not_reproduce sceptic_veto:Whether the bug shows up depends on the machine's local timezone, and the test never sets it: on a host whose local offset is +06:00, strict parsing of '2018-03-01 00:01:00 +0600' succeeds even while the bug is present, so the test passes for a reason unrelated to the fix. The test need…  $0.0000
+2026-12-20T08:49:27Z  #933  issue_start  start  $0.0000
+2026-12-20T08:49:28Z  #933  scout  ready 1.8.27 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T08:50:03Z  -  night_start  issues 929,933,1137,1237,1272; hours 1; budget $28.0000; spent $0.3244; drain at 2026-12-20T09:16:58.449Z (headroom 33 min)  $0.0000
+2026-12-20T08:50:05Z  -  leftovers  found 0, killed 0, failed 0; worktrees none  $0.0000
+2026-12-20T08:50:05Z  #929  issue_skip  thread succeeded  $0.0000
+2026-12-20T08:50:05Z  #933  issue_start  resume from reproducer  $0.0000
+2026-12-20T08:50:35Z  #933  reproducer  no_proof attempt 1: non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a… [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:50:35Z  #933  judge  retry no_proof:non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matc… [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:51:49Z  #933  reproducer  written attempt 2 [attempt 1, pass 2/2]  $0.0490
+2026-12-20T08:51:49Z  #933  check_test  ok latest passed [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:51:58Z  #933  examiner  reported passed, latest passed [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:51:58Z  #933  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:51:58Z  #933  judge  could_not_reproduce passes_on_both [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:51:59Z  #933  clerk  recorded could_not_reproduce passes_on_both [attempt 1]  $0.0000
+2026-12-20T08:51:59Z  #933  issue_end  succeeded: recorded could_not_reproduce passes_on_both  $0.0000
+2026-12-20T08:51:59Z  #1137  issue_start  start  $0.0000
+2026-12-20T08:51:59Z  #1137  scout  ready 1.9.3 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T08:52:37Z  #1137  reproducer  no_proof attempt 1: non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a… [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:52:37Z  #1137  judge  retry no_proof:non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matc… [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:52:59Z  #1137  reproducer  written attempt 2 [attempt 1, pass 2/2]  $0.0604
+2026-12-20T08:53:00Z  #1137  check_test  weak expected_not_in_issue [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:53:00Z  #1137  judge  could_not_reproduce weak_test:expected_not_in_issue [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:53:00Z  #1137  clerk  recorded could_not_reproduce weak_test:expected_not_in_issue [attempt 1]  $0.0000
+2026-12-20T08:53:00Z  #1137  issue_end  succeeded: recorded could_not_reproduce weak_test:expected_not_in_issue  $0.0000
+2026-12-20T08:53:00Z  #1237  issue_start  start  $0.0000
+2026-12-20T08:53:00Z  #1237  scout  ready 1.9.6 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-20T08:54:11Z  #1237  reproducer  no_proof attempt 1: non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a… [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:54:11Z  #1237  judge  retry no_proof:non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matc… [attempt 1, pass 1/2]  $0.0000
+2026-12-20T08:54:31Z  #1237  reproducer  written attempt 2 [attempt 1, pass 2/2]  $0.0635
+2026-12-20T08:54:32Z  #1237  check_test  ok latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:54:39Z  #1237  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:54:57Z  #1237  sceptic  no veto: The test runs the issue's own call, `dayjs('0001-01-01', 'YYYY-MM-DD')`, and checks that the year is 1, which is the expected value the issue states. It does not depend on the clock or the network: while the bug is present `year()` returns 1901 and the assertion fails, and once it is fixed … [attempt 1, pass 2/2]  $0.1170
+2026-12-20T08:54:57Z  #1237  judge  still_broken fails_today [attempt 1, pass 2/2]  $0.0000
+2026-12-20T08:54:57Z  #1237  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-20T08:54:57Z  #1237  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-20T08:54:57Z  #1272  issue_start  start  $0.0000
+2026-12-20T08:54:58Z  #1272  scout  not_checked dropped:no_expected_result [attempt 1]  $0.0000
+2026-12-20T08:54:58Z  #1272  clerk  not_checked not_checked:dropped:no_expected_result [attempt 1]  $0.0000
+2026-12-20T08:54:58Z  #1272  issue_end  succeeded: not_checked not_checked:dropped:no_expected_result  $0.0000
+2026-12-20T08:54:58Z  -  night_stop  night trial-2026-12-20 stopped (done): 4 done, 1 skipped, 0 failed, 0 paused, 0 not started; Tirion $0.6143 of $28.0000  $0.0000
