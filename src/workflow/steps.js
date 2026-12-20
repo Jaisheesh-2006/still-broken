@@ -16,13 +16,18 @@ import { isNightId } from '../tools/log.js';
 import { runTirion } from '../tools/run_tirion.js';
 import { decideVerdict } from '../tools/verdict.js';
 import { compareVersions } from '../tools/versions.js';
-import { DEFAULT_WORK_ROOT, prepareWorktree, resetWorktree } from '../tools/worktree.js';
+import { DEFAULT_WORK_ROOT, PROJECT_ROOT, prepareWorktree, resetWorktree } from '../tools/worktree.js';
 
 /** Attempts per issue: the first Reproducer try and one retry (the judge → reproducer loop's maxPasses). */
 export const MAX_ATTEMPTS = 2;
 
-/** The default fork clone: the dayjs fork the Reproducer works in (overridden by FORK_DIR). */
-export const DEFAULT_FORK_DIR = 'C:\\Users\\Balagowni Jaisheesh\\Desktop\\Projects\\dayjs-nightshift';
+/**
+ * The default fork clone, the dayjs fork the Reproducer works in: a folder named `dayjs-nightshift` next to this repo,
+ * i.e. path.resolve(PROJECT_ROOT, '..', 'dayjs-nightshift') (worktree.js's PROJECT_ROOT), absolute on every platform.
+ * FORK_DIR overrides it (see .env.example). No machine- or user-specific path is built in.
+ * @example DEFAULT_FORK_DIR // with the repo at /home/ci/still-broken → '/home/ci/dayjs-nightshift'
+ */
+export const DEFAULT_FORK_DIR = path.resolve(PROJECT_ROOT, '..', 'dayjs-nightshift');
 
 /** The step ids, in flow order. Each is one toolStep of the issue workflow and one role. */
 export const STEP_IDS = Object.freeze(['scout', 'reproducer', 'check_test', 'examiner', 'sceptic', 'judge', 'clerk']);

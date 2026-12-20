@@ -10,7 +10,7 @@ import {
   checkStepConfig, createStepDeps, scoutStep, reproducerStep, checkTestStep, probeFilePath,
   examinerStep, scepticStep, judgeStep, clerkStep,
 } from '../../src/workflow/steps.js';
-import { DEFAULT_WORK_ROOT } from '../../src/tools/worktree.js';
+import { DEFAULT_WORK_ROOT, PROJECT_ROOT } from '../../src/tools/worktree.js';
 import { SCEPTIC_SCHEMA, buildScepticPrompt } from '../../src/agents/sceptic.js';
 import { describeRetryReason } from '../../src/agents/reproducer.js';
 import { sessionIdFor } from '../../src/tools/run_tirion.js';
@@ -51,7 +51,10 @@ test('constants', () => {
   assert.ok(Object.isFrozen(STEP_IDS));
   assert.ok(Object.isFrozen(REAL_STEP_TOOLS));
   assert.equal(VERSION_LEVEL_NOTE, 'version level: commit bisect not built, so no fixing commit is named');
-  assert.equal(DEFAULT_FORK_DIR, 'C:\\Users\\Balagowni Jaisheesh\\Desktop\\Projects\\dayjs-nightshift');
+  assert.equal(DEFAULT_FORK_DIR, path.resolve(PROJECT_ROOT, '..', 'dayjs-nightshift'));
+  assert.ok(path.isAbsolute(DEFAULT_FORK_DIR));
+  assert.equal(path.basename(DEFAULT_FORK_DIR), 'dayjs-nightshift');
+  assert.equal(path.dirname(DEFAULT_FORK_DIR), path.dirname(PROJECT_ROOT));
   for (const fn of Object.values(REAL_STEP_TOOLS)) assert.equal(typeof fn, 'function');
 });
 
