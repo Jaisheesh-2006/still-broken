@@ -14,13 +14,13 @@ function checkItems(items, name) {
 
 /** The plugins that say something about the bug: check_test makes a test load customParseFormat, so it counts only when the issue names it. */
 function tellingPlugins(item) {
-  return item.plugins.filter((p) => p !== 'customParseFormat' || item.namesParseFormat).sort().join(',');
+  return item.plugins.filter((p) => p !== 'customParseFormat' || item.namesParseFormat).sort((a, b) => a.localeCompare(b)).join(',');
 }
 
 /** The pair { newer, older, linked, shared }, or null when neither rule proposes it. */
 function comparePair(n, o) {
   const linked = n.links.includes(o.issue) || o.links.includes(n.issue);
-  const shared = [...new Set(n.inputs)].filter((v) => o.inputs.includes(v)).sort();
+  const shared = [...new Set(n.inputs)].filter((v) => o.inputs.includes(v)).sort((a, b) => a.localeCompare(b));
   const sameUse = shared.length > 0 && tellingPlugins(n) === tellingPlugins(o);
   return linked || sameUse ? { newer: n.issue, older: o.issue, linked, shared } : null;
 }

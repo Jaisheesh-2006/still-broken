@@ -744,7 +744,7 @@ export function proofLiterals(source) {
       inputs.add(token.value);
     }
   });
-  return { plugins: [...plugins].sort(), inputs: [...inputs].sort() };
+  return { plugins: [...plugins].sort((a, b) => a.localeCompare(b)), inputs: [...inputs].sort((a, b) => a.localeCompare(b)) };
 }
 
 /**

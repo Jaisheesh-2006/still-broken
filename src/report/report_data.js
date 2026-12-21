@@ -248,7 +248,7 @@ export function reportData(input) {
       notChecked: pairs.filter((p) => typeof p.same !== 'boolean').map((p) => ({ issue: p.issue, with: p.with ?? null, reason: String(p.reason ?? '') })),
     },
     rechecks: {
-      from: [...new Set(rechecked.map((v) => v.recheckOf))].sort(), checked: rechecked.length,
+      from: [...new Set(rechecked.map((v) => v.recheckOf))].sort((a, b) => a.localeCompare(b)), checked: rechecked.length,
       resolved: rechecked.filter((v) => v.verdict !== null && v.verdict !== 'could_not_reproduce').length,
       issues: rechecked.map((v) => ({ issue: v.issue, from: v.recheckOf, verdict: v.verdict })),
     },
