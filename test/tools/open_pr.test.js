@@ -27,7 +27,8 @@ function json(body, status = 200) {
 }
 
 /**
- * A fake GitHub. cfg: pulls (list answer), branchHead (sha or null), commits (sha → { tree, parents }).
+ * A fake GitHub. cfg: pulls (list answer), branchHead (sha or null), commits (sha → { tree, parents }),
+ * replies ({ '<METHOD> <path>': { status, body } }, exact path or, for the PR list, 'GET /pulls'; replaces that answer).
  */
 function fakeGithub(cfg = {}) {
   const calls = [];
@@ -38,6 +39,8 @@ function fakeGithub(cfg = {}) {
     let body = null;
     if (init.body) body = JSON.parse(init.body);
     calls.push({ method, url: String(url), path: p, headers: init.headers, body, rawBody: init.body });
+    const own = cfg.replies?.[`${method} ${p.startsWith('/pulls?') ? '/pulls' : p}`];
+    if (own) return json(own.body, own.status);
     if (method === 'GET' && p.startsWith('/pulls?')) return json(cfg.pulls ?? []);
     if (method === 'GET' && p === '/git/ref/heads/dev') return json({ ref: 'refs/heads/dev', object: { sha: BASE_SHA } });
     if (method === 'GET' && p === `/git/ref/heads/${BRANCH}`) {
@@ -403,6 +406,54 @@ test('openPr rejects with github_network when fetch rejects', async () => {
 test('openPr rejects github_malformed when the PR list is not an array', async () => {
   const fetch = async () => json({ not: 'an array' });
   await assert.rejects(openPr(baseInput({ fetch })), /^Error: github_malformed:/);
+});
+
+/** The scenarios that reach each request: [name, request, cfg, what]. */
+const EXISTING = { branchHead: OLD_COMMIT, commits: { [OLD_COMMIT]: { tree: '9'.repeat(40), parents: [BASE_SHA] } } };
+const REQUESTS = [
+  ['the PR list', 'GET /pulls', {}, 'pulls list'],
+  ['the base ref', 'GET /git/ref/heads/dev', {}, 'ref dev'],
+  ['the branch ref', `GET /git/ref/heads/${BRANCH}`, {}, `ref ${BRANCH}`],
+  ['the branch head commit', `GET /git/commits/${OLD_COMMIT}`, EXISTING, `commit ${OLD_COMMIT}`],
+  ['the tree', 'POST /git/trees', {}, 'tree'],
+  ['the new commit', 'POST /git/commits', {}, 'new commit'],
+  ['the PR creation', 'POST /pulls', {}, 'pull create'],
+  ['the PR update', 'PATCH /pulls/14', { pulls: [openPull()] }, 'pull update'],
+];
+
+for (const [name, request, cfg, what] of REQUESTS) {
+  test(`openPr: ${name} answered with 502 rejects github_http:502:${what}`, async () => {
+    const gh = fakeGithub({ ...cfg, replies: { [request]: { status: 502, body: { message: 'Bad gateway' } } } });
+    await assert.rejects(openPr(baseInput(gh)), { message: `github_http:502:${what}` });
+  });
+
+  test(`openPr: ${name} answered with 200 and a bad body rejects github_malformed:${what}`, async () => {
+    const gh = fakeGithub({ ...cfg, replies: { [request]: { status: 200, body: { unexpected: true } } } });
+    await assert.rejects(openPr(baseInput(gh)), { message: `github_malformed:${what}` });
+  });
+}
+
+test('openPr: moving an existing branch answered with 502 rejects github_http:502:ref update <branch>', async () => {
+  const gh = fakeGithub({ ...EXISTING, replies: { [`PATCH /git/refs/heads/${BRANCH}`]: { status: 502, body: null } } });
+  await assert.rejects(openPr(baseInput(gh)), { message: `github_http:502:ref update ${BRANCH}` });
+  assert.ok(!gh.calls.some((c) => c.method === 'POST' && c.path === '/pulls'), 'no PR is opened');
+});
+
+test('openPr: creating the branch answered with 502 rejects github_http:502 naming the branch', async () => {
+  const gh = fakeGithub({ replies: { 'POST /git/refs': { status: 502, body: null } } });
+  // The contract lists 'ref <branch>' and 'ref update <branch>' but does not say which one names the creation.
+  await assert.rejects(openPr(baseInput(gh)), (error) => [`github_http:502:ref update ${BRANCH}`, `github_http:502:ref ${BRANCH}`].includes(error.message));
+  assert.ok(!gh.calls.some((c) => c.method === 'POST' && c.path === '/pulls'), 'no PR is opened');
+});
+
+test('openPr: a missing base branch rejects github_malformed:base <base>', async () => {
+  const gh = fakeGithub({ replies: { 'GET /git/ref/heads/dev': { status: 404, body: { message: 'Not Found' } } } });
+  await assert.rejects(openPr(baseInput(gh)), { message: 'github_malformed:base dev' });
+});
+
+test('openPr: a listed PR of the wrong shape rejects github_malformed:pull', async () => {
+  const gh = fakeGithub({ pulls: [openPull({ number: 'x' })] });
+  await assert.rejects(openPr(baseInput(gh)), { message: 'github_malformed:pull' });
 });
 
 test('openPr rejects when a file cannot be read', async () => {

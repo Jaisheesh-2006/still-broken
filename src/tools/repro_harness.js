@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { run } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { getCallSites } from 'node:util';
 
 /**
  * Prefix of the single stdout line that carries the harness result. The full line is
@@ -69,18 +70,26 @@ export function toJsonSafe(value) {
   return value;
 }
 
+/** Where the code that called the recorder stands: { line, column } from 1, or nulls when it is not in `testFile`. */
+function callPlace(testFile) {
+  const site = getCallSites(3)[2];
+  const inTest = typeof site?.scriptName === 'string' && path.basename(site.scriptName) === path.basename(testFile);
+  return { line: inTest ? site.lineNumber : null, column: inTest ? site.columnNumber : null };
+}
+
 /**
  * Wraps the assertion methods of each module so every call is recorded in `sink` before it runs.
  * @param {object[]} modules  e.g. [require('node:assert'), require('node:assert/strict')].
- * @param {Array<{ method: string, expected: unknown }>} sink
+ * @param {Array<{ method: string, expected: unknown, line: number|null, column: number|null }>} sink
+ * @param {string} testFile  Absolute path; line and column are null for a call from any other file.
  */
-export function recordAssertions(modules, sink) {
+export function recordAssertions(modules, sink, testFile) {
   for (const mod of modules) {
     for (const method of [...COMPARE_METHODS, 'ok']) {
       const original = mod[method];
       if (typeof original !== 'function') continue;
       mod[method] = function recorded(...args) {
-        sink.push({ method, expected: method === 'ok' ? true : toJsonSafe(args[1]) });
+        sink.push({ method, expected: method === 'ok' ? true : toJsonSafe(args[1]), ...callPlace(testFile) });
         return original.apply(this, args);
       };
     }
@@ -201,7 +210,7 @@ export async function main(testFile, config, nonce = '') {
     assertions: [],
   };
   if (result.version !== null) {
-    recordAssertions([assert, strictAssert], result.assertions);
+    recordAssertions([assert, strictAssert], result.assertions, testFile);
     const stream = run({ files: [testFile], isolation: 'none' });
     stream.on('test:pass', (data) => result.events.push(toEvent('pass', data, testFile)));
     stream.on('test:fail', (data) => result.events.push(toEvent('fail', data, testFile)));

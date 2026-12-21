@@ -1,9 +1,9 @@
 {
   "issue": 1137,
   "title": "relativeTime outputs wrong amount of months",
-  "verdict": "could_not_reproduce",
-  "reason": "weak_test:fork_lint",
-  "proofFile": "runs/proofs/night-2026-12-20/1137.test.cjs",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21h/1137.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.9.3",
@@ -15,12 +15,12 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "sceptic_veto:sceptic_failed:tirion: session sess_a4adad1bcb55ca68",
-      "retry": true,
+      "reason": "fails_today",
+      "retry": false,
       "sceptic": {
         "skipped": false,
-        "veto": true,
-        "reason": "sceptic_failed:tirion: session sess_a4adad1bcb55ca68"
+        "veto": false,
+        "reason": "The test uses the issue's exact thresholds, plugins and all four inputs (36, 37, 38, 9999 months), and asserts the expected values the issue states, so lost months fail on the assertion. The clock is frozen and nothing depends on the machine or network; parsing only the number is safe because these thresholds never go above months."
       }
     },
     {
@@ -45,9 +45,9 @@
       },
       "failures": [
         {
-          "name": "relativeTime humanizes durations with the exact amount of months",
+          "name": "relativeTime humanize keeps the full number of months",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n35 !== 36\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n    37,\n+   37,\n+   9855\n-   38,\n-   9999\n  ]\n"
         }
       ],
       "zone": "UTC"
@@ -67,37 +67,7 @@
       },
       "failures": [
         {
-          "name": "relativeTime humanizes durations with the exact amount of months",
-          "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n9992 !== 9999\n"
-        }
-      ],
-      "zone": "UTC"
-    },
-    {
-      "kind": "attempt",
-      "attempt": 2,
-      "proof": "written",
-      "reason": "weak_test:fork_lint",
-      "retry": false,
-      "sceptic": null
-    },
-    {
-      "kind": "repro",
-      "attempt": 2,
-      "version": "1.11.23",
-      "outcome": "failed_assertion",
-      "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 0,
-        "failed": 1,
-        "skipped": 0
-      },
-      "failures": [
-        {
-          "name": "duration humanize with MM threshold up to 9999 outputs the exact amount of months",
+          "name": "relativeTime humanize keeps the full number of months",
           "kind": "assertion",
           "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n    37,\n    38,\n+   9992\n-   9999\n  ]\n"
         }
@@ -115,13 +85,23 @@
   "duplicateOf": null,
   "gate": {
     "mode": "sonar",
-    "testPr": null,
-    "sonar": null,
+    "testPr": {
+      "number": 116,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/116",
+      "headSha": "a881779fe257dd5455a3666cbbdde6fbd3541850",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
     "merge": null,
     "coverage": null,
-    "publish": "none"
+    "publish": "left_open"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.350999,
-  "updatedAt": "2026-12-20T19:58:04.348Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.24796200000000002,
+  "updatedAt": "2026-12-21T05:28:02.441Z"
 }

@@ -3,7 +3,7 @@
   "title": "dayjs('2020-10-01').add(dayjs.duration(1, 'months')) not returns dayjs('2020-11-01')",
   "verdict": "already_fixed",
   "reason": "fixed_by_version",
-  "proofFile": "runs/proofs/night-2026-12-20/1515.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21h/1515.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.10.5",
@@ -20,7 +20,7 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test runs the exact call from the issue, dayjs('2020-10-01').add(dayjs.duration(1, 'months')), and checks for the expected 2020-11-01 that the issue states. It would fail on an assertion while the bug gives 2020-10-31, and it doesn't depend on the clock, the machine or the network."
+        "reason": "The test uses the exact input and API from the issue and asserts the issue's expected result of 2020-11-01, so it fails on an assertion while the duration is converted to 30 days (2020-10-31). It uses fixed dates and does not depend on the clock, machine or network."
       }
     },
     {
@@ -45,7 +45,7 @@
       },
       "failures": [
         {
-          "name": "dayjs(\"2020-10-01\").add(dayjs.duration(1, \"months\")) returns 2020-11-01",
+          "name": "adding a one month duration moves 2020-10-01 to 2020-11-01",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-10-31'\n- '2020-11-01'\n         ^\n"
         }
@@ -114,9 +114,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 20,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/20",
-      "headSha": "99f6848d2dbba78278aa4ca3ba344bd3de78e98a",
+      "number": 119,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/119",
+      "headSha": "bcf99f2d3ebe183a1bca7d3ef26111af9034e754",
       "outcome": "opened"
     },
     "sonar": {
@@ -136,7 +136,7 @@
     },
     "publish": "merged"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.158551,
-  "updatedAt": "2026-12-20T20:06:30.718Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.154298,
+  "updatedAt": "2026-12-21T05:39:18.276Z"
 }

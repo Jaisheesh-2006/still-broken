@@ -3,7 +3,7 @@
   "title": "Multiple calls to `utcOffset` cause formatted time to drift when time is across Daylight Savings Time boundary",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/1534.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21h/1534.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.10.5",
@@ -15,54 +15,24 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "weak_test:fork_lint",
-      "retry": true,
-      "sceptic": null
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.11.23",
-      "outcome": "failed_assertion",
-      "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 0,
-        "failed": 1,
-        "skipped": 0
-      },
-      "failures": [
-        {
-          "name": "repeated utcOffset(-4) does not shift formatted time across DST boundary",
-          "kind": "assertion",
-          "message": "13th 2xUTC offset\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
-        }
-      ],
-      "zone": "UTC"
-    },
-    {
-      "kind": "attempt",
-      "attempt": 2,
-      "proof": "written",
       "reason": "fails_today",
       "retry": false,
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test runs all six cases from the issue, with the same inputs and the same utc plugin API, and expects \"12:00 PM\" for each, which is the issue's stated expected output. It covers the reported broken case (\"13th 2xUTC offset\"), uses fixed instants, doesn't depend on the clock or network, and gets its time zone from the harness."
+        "reason": "The test runs all six cases from the issue with the same inputs, calls and format, and asserts the issue's expected \"12:00 PM\" for each, including the reported broken \"13th 2xUTC offset\" case. The dates are fixed and the harness sets the zone to UTC, so a wrong result from the repeated utcOffset(-4) calls reflects the reported bug and not the clock or the machine."
       }
     },
     {
       "kind": "gate",
-      "attempt": 2,
+      "attempt": 1,
       "outcome": "passed",
       "reason": "ok",
       "rules": []
     },
     {
       "kind": "repro",
-      "attempt": 2,
+      "attempt": 1,
       "version": "1.10.5",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
@@ -75,16 +45,16 @@
       },
       "failures": [
         {
-          "name": "repeated utcOffset(-4) does not shift formatted time across DST boundary",
+          "name": "repeated utcOffset(-4) keeps the formatted time at 12:00 PM",
           "kind": "assertion",
-          "message": "13th 2xUTC offset\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    '13th 1xUTC offset': '12:00 PM',\n+   '13th 2xUTC offset': '4:00 PM',\n-   '13th 2xUTC offset': '12:00 PM',\n    '13th Change UTC offset': '12:00 PM',\n    '14th 1xUTC offset': '12:00 PM',\n+   '14th 2xUTC offset': '4:00 PM',\n-   '14th 2xUTC offset': '12:00 PM',\n    '14th Change UTC offset': '12:00 PM'\n  }\n"
         }
       ],
       "zone": "UTC"
     },
     {
       "kind": "repro",
-      "attempt": 2,
+      "attempt": 1,
       "version": "1.11.23",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
@@ -97,9 +67,9 @@
       },
       "failures": [
         {
-          "name": "repeated utcOffset(-4) does not shift formatted time across DST boundary",
+          "name": "repeated utcOffset(-4) keeps the formatted time at 12:00 PM",
           "kind": "assertion",
-          "message": "13th 2xUTC offset\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    '13th 1xUTC offset': '12:00 PM',\n+   '13th 2xUTC offset': '4:00 PM',\n-   '13th 2xUTC offset': '12:00 PM',\n    '13th Change UTC offset': '12:00 PM',\n    '14th 1xUTC offset': '12:00 PM',\n+   '14th 2xUTC offset': '4:00 PM',\n-   '14th 2xUTC offset': '12:00 PM',\n    '14th Change UTC offset': '12:00 PM'\n  }\n"
         }
       ],
       "zone": "UTC"
@@ -116,9 +86,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 21,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/21",
-      "headSha": "8a0945674db5d7c37330d8453b669c08a13bcda9",
+      "number": 120,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/120",
+      "headSha": "bb7822924529d31aa1cb3e6fc995c6f8d8090a75",
       "outcome": "opened"
     },
     "sonar": {
@@ -131,7 +101,7 @@
     "coverage": null,
     "publish": "left_open"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.29297700000000004,
-  "updatedAt": "2026-12-20T20:09:46.426Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.209831,
+  "updatedAt": "2026-12-21T05:42:16.299Z"
 }

@@ -3,7 +3,7 @@
   "title": "dayjs(string, formats) mutates passed array of formats",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/2136.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21h/2136.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.9.0",
@@ -20,7 +20,7 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test makes the same call as the issue, `dayjs('22.11.2022', ['DD-MM-YYYY', 'DD.MM.YYYY'])`, and checks the expected result from the issue: the array keeps its values and its keys stay ['0', '1'], so it fails while the core adds `date` and `args` and passes once that's fixed. Loading customParseFormat doesn't change the outcome, because the mutation happens in core before any plugin runs, and nothing in the test depends on the clock, the time zone or the network."
+        "reason": "The test uses the issue's exact input and expected output: after dayjs('22.11.2022', FORMATS), the array and its keys must be unchanged, so it fails on an assertion while the 'date' and 'args' keys are added. Loading customParseFormat is harmless, because the mutation happens in the core dayjs() function the issue cites, and nothing depends on the clock, time zone or network."
       }
     },
     {
@@ -86,9 +86,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 23,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/23",
-      "headSha": "a7446001f88c6a5ead17e7681a9a249b409cdd19",
+      "number": 122,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/122",
+      "headSha": "5dd8ad976bd807fbbd51755397da17c3a0a38c80",
       "outcome": "opened"
     },
     "sonar": {
@@ -101,7 +101,7 @@
     "coverage": null,
     "publish": "left_open"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.166998,
-  "updatedAt": "2026-12-20T20:15:31.237Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.171492,
+  "updatedAt": "2026-12-21T05:49:53.287Z"
 }

@@ -2,8 +2,8 @@
   "issue": 933,
   "title": "Error parsing string",
   "verdict": "could_not_reproduce",
-  "reason": "sceptic_veto:The test never loads and extends `dayjs/plugin/customParseFormat`. Without that plugin, core dayjs ignores the 'DDMMYYYY' format string, so the test fails on every version because the format is never applied, not because of the parsing bug the issue reports.",
-  "proofFile": "runs/proofs/night-2026-12-20/933.test.cjs",
+  "reason": "weak_test:missing_plugin:customParseFormat",
+  "proofFile": "runs/proofs/trial-2026-12-21h/933.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.8.27",
@@ -66,42 +66,9 @@
       "kind": "attempt",
       "attempt": 2,
       "proof": "written",
-      "reason": "sceptic_veto:The test never loads and extends `dayjs/plugin/customParseFormat`. Without that plugin, core dayjs ignores the 'DDMMYYYY' format string, so the test fails on every version because the format is never applied, not because of the parsing bug the issue reports.",
+      "reason": "weak_test:missing_plugin:customParseFormat",
       "retry": false,
-      "sceptic": {
-        "skipped": false,
-        "veto": true,
-        "reason": "The test never loads and extends `dayjs/plugin/customParseFormat`. Without that plugin, core dayjs ignores the 'DDMMYYYY' format string, so the test fails on every version because the format is never applied, not because of the parsing bug the issue reports."
-      }
-    },
-    {
-      "kind": "gate",
-      "attempt": 2,
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": []
-    },
-    {
-      "kind": "repro",
-      "attempt": 2,
-      "version": "1.8.27",
-      "outcome": "failed_assertion",
-      "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 0,
-        "failed": 1,
-        "skipped": 0
-      },
-      "failures": [
-        {
-          "name": "dayjs parses 02022000 with format DDMMYYYY",
-          "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '31/07/203'\n- '02/02/2000'\n"
-        }
-      ],
-      "zone": "UTC"
+      "sceptic": null
     },
     {
       "kind": "repro",
@@ -118,7 +85,7 @@
       },
       "failures": [
         {
-          "name": "dayjs parses 02022000 with format DDMMYYYY",
+          "name": "dayjs(\"02022000\", \"DDMMYYYY\") honours the format",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '31/07/0203'\n- '02/02/2000'\n"
         }
@@ -136,23 +103,13 @@
   "duplicateOf": null,
   "gate": {
     "mode": "sonar",
-    "testPr": {
-      "number": 16,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/16",
-      "headSha": "46bdbf63d9c07d5dcfd785287b445b1f63884853",
-      "outcome": "updated"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
+    "testPr": null,
+    "sonar": null,
     "merge": null,
     "coverage": null,
     "publish": "closed"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.096591,
-  "updatedAt": "2026-12-20T19:54:18.107Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.12030199999999999,
+  "updatedAt": "2026-12-21T05:25:01.456Z"
 }

@@ -3,7 +3,7 @@ import {
   workflowToMermaid,
 } from '@future-agi/omega-core';
 import {
-  MAX_ATTEMPTS, STEP_IDS, checkTestStep, clerkStep, createStepDeps, examinerStep, judgeStep, openPrStep, publishStep,
+  MAX_ATTEMPTS, SCEPTIC_TRIES, STEP_IDS, checkTestStep, clerkStep, createStepDeps, examinerStep, judgeStep, openPrStep, publishStep,
   reproducerStep, scepticStep, scoutStep, sonarGateStep,
 } from './steps.js';
 
@@ -33,6 +33,8 @@ const JUDGE = '{{nodes.judge.content}}';
  * Omega tool annotations. Every step is idempotent (AGENTS.md rerun rules); `destructive` and `risk` mark the steps
  * that reset a worktree, overwrite a ledger record, or write to the fork (open_pr force-moves its own branch; publish
  * merges or closes a PR). No step is 'high' risk: that would make Omega ask for approval.
+ * publish has retry { maxAttempts: 2, backoffMs: 10000 }, so a failed GitHub reply (#1424) doesn't fail the issue; the
+ * sceptic also reads check_test's output (its notFound values).
  */
 export const STEP_SPECS = Object.freeze({
   scout: {
@@ -67,7 +69,7 @@ export const STEP_SPECS = Object.freeze({
   },
   sceptic: {
     label: 'Sceptic', description: 'Tirion on another model, read-only, sees only the issue and the proof; may veto.',
-    run: scepticStep, args: { issue: ISSUE, scout: SCOUT, rep: REP, exam: EXAM }, retry: { maxAttempts: 2, backoffMs: 5000 },
+    run: scepticStep, args: { issue: ISSUE, scout: SCOUT, rep: REP, exam: EXAM, check: CHECK }, retry: { maxAttempts: 2, backoffMs: 5000 },
     annotations: { idempotent: true, risk: 'low' },
   },
   judge: {
@@ -77,7 +79,7 @@ export const STEP_SPECS = Object.freeze({
   },
   publish: {
     label: 'publish', description: 'Merges a passing regression test, leaves a still-broken test open, closes the rest.',
-    run: publishStep, args: { issue: ISSUE, judge: JUDGE, pr: PR, gate: GATE }, retry: { maxAttempts: 1 },
+    run: publishStep, args: { issue: ISSUE, judge: JUDGE, pr: PR, gate: GATE }, retry: { maxAttempts: 2, backoffMs: 10000 },
     annotations: { idempotent: true, destructive: true, openWorld: true, risk: 'medium' },
   },
   clerk: {
@@ -90,26 +92,27 @@ export const STEP_SPECS = Object.freeze({
 /**
  * Each step's `config.timeout` (ms), which bounds one attempt of a hung step and aborts its signal. Pure.
  * @param {{ reproducerTimeoutSec?: number, scepticTimeoutSec?: number, gateTimeoutMs?: number, mergeTimeoutMs?: number }}
- *   [config]  Defaults 900, 300, 1200000 and 600000.
+ *   [config]  Defaults 900, 300, 480000 and 600000.
  * @returns {{ scout: number, reproducer: number, check_test: number, open_pr: number, sonar_gate: number,
  *   examiner: number, sceptic: number, judge: number, publish: number, clerk: number }}  scout 120000; reproducer
  *   reproducerTimeoutSec*1000 + 90000 (run_tirion's 30 s grace plus worktree work); check_test 600000; open_pr 600000
  *   (it installs and runs the reported version per zone to pick the verdict zone, and lints with the fork's ESLint);
- *   sonar_gate gateTimeoutMs + 60000; examiner 900000; sceptic scepticTimeoutSec*1000 + 60000; judge 30000; publish
- *   mergeTimeoutMs + 120000; clerk 60000.
+ *   sonar_gate gateTimeoutMs + 60000; examiner 900000; sceptic 2*scepticTimeoutSec*1000 + 60000 (SCEPTIC_TRIES calls);
+ *   judge 30000; publish mergeTimeoutMs + 120000; clerk 60000.
  * @throws {TypeError} when a given timeout is not a positive integer.
  * @example stepTimeouts({ reproducerTimeoutSec: 900, scepticTimeoutSec: 300 }).reproducer  // → 990000
  * @example stepTimeouts().judge  // → 30000
  */
 export function stepTimeouts(config = {}) {
-  const { reproducerTimeoutSec = 900, scepticTimeoutSec = 300, gateTimeoutMs = 1_200_000, mergeTimeoutMs = 600_000 } = config ?? {};
+  const { reproducerTimeoutSec = 900, scepticTimeoutSec = 300, gateTimeoutMs = 480_000, mergeTimeoutMs = 600_000 } = config ?? {};
   for (const [name, value] of [['reproducerTimeoutSec', reproducerTimeoutSec], ['scepticTimeoutSec', scepticTimeoutSec],
     ['gateTimeoutMs', gateTimeoutMs], ['mergeTimeoutMs', mergeTimeoutMs]]) {
     if (!Number.isInteger(value) || value <= 0) throw new TypeError(`${name} must be a positive integer`);
   }
   return {
     scout: 120_000, reproducer: reproducerTimeoutSec * 1000 + 90_000, check_test: 600_000, open_pr: 600_000,
-    sonar_gate: gateTimeoutMs + 60_000, examiner: 900_000, sceptic: scepticTimeoutSec * 1000 + 60_000, judge: 30_000,
+    sonar_gate: gateTimeoutMs + 60_000, examiner: 900_000, judge: 30_000,
+    sceptic: SCEPTIC_TRIES * scepticTimeoutSec * 1000 + 60_000,
     publish: mergeTimeoutMs + 120_000, clerk: 60_000,
   };
 }

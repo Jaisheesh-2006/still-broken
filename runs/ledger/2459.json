@@ -3,7 +3,7 @@
   "title": "dayjs.utc('....') parases milliseconds incorrectly",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/2459.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21h/2459.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.11.10",
@@ -20,7 +20,7 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test covers every input in the issue with `dayjs.utc`. It asserts the expected values the issue gives ('020' for '.02' and '200' for '.2', plus the matching ISO strings), and the two cases the issue calls correct are kept only as controls. Because the input is parsed as UTC, the result doesn't depend on the clock, the machine or the time zone, so the test fails while the bug is present and passes once it is fixed."
+        "reason": "The test calls dayjs.utc() on the exact four inputs from the issue and asserts the issue's expected values ('.02' as 020 ms, '.2' as 200 ms), plus the two cases it lists as already correct. It uses fixed timestamps, so it fails on an assertion only while the reported bug is present and does not depend on the clock, machine or network."
       }
     },
     {
@@ -45,7 +45,7 @@
       },
       "failures": [
         {
-          "name": "dayjs.utc parses fractional seconds without Z correctly",
+          "name": "dayjs.utc parses fractional seconds without Z as milliseconds",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n'002' !== '020'\n"
         }
@@ -67,7 +67,7 @@
       },
       "failures": [
         {
-          "name": "dayjs.utc parses fractional seconds without Z correctly",
+          "name": "dayjs.utc parses fractional seconds without Z as milliseconds",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n'002' !== '020'\n"
         }
@@ -86,9 +86,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 26,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/26",
-      "headSha": "ba938a022face2c45e17e618a4ab44ae2be779eb",
+      "number": 125,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/125",
+      "headSha": "35924e8b52b1221db50248f94104fd9117e79aaa",
       "outcome": "opened"
     },
     "sonar": {
@@ -101,7 +101,7 @@
     "coverage": null,
     "publish": "left_open"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.164225,
-  "updatedAt": "2026-12-20T20:23:20.438Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.161397,
+  "updatedAt": "2026-12-21T06:01:22.469Z"
 }

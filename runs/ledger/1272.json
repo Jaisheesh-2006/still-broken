@@ -3,7 +3,7 @@
   "title": "daysInMonth() returns 1 for april through october when using timezone",
   "verdict": "already_fixed",
   "reason": "fixed_by_version",
-  "proofFile": "runs/proofs/night-2026-12-20/1272.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21h/1272.test.cjs",
   "tz": "America/New_York",
   "versions": {
     "reported": "1.9.7",
@@ -15,12 +15,12 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "fixed_by_version",
-      "retry": false,
+      "reason": "sceptic_veto:The result depends on today's date: dayjs 1.9.7's timezone plugin sets localUtcOffset = d().utcOffset() when it is extended, so in America/New_York the April assertion returns 1 only if the test runs in winter (EST) and returns 30, hiding the bug, if it runs during DST. The test must freeze the clock to a winter date such as December 2020 before calling dayjs.extend(timezone); its API, input and expected value of 30 otherwise match the issue.",
+      "retry": true,
       "sceptic": {
         "skipped": false,
-        "veto": false,
-        "reason": "The test runs the issue's exact calls, `dayjs(new Date(2020, 3, 1)).tz()` and `.tz('America/New_York')`, and expects 30 from both. April has 30 days, and the issue reports 30 as the correct `tz()` result. It doesn't depend on the clock, and in America/New_York the second assertion fails while the bug that returns 1 is present."
+        "veto": true,
+        "reason": "The result depends on today's date: dayjs 1.9.7's timezone plugin sets localUtcOffset = d().utcOffset() when it is extended, so in America/New_York the April assertion returns 1 only if the test runs in winter (EST) and returns 30, hiding the bug, if it runs during DST. The test must freeze the clock to a winter date such as December 2020 before calling dayjs.extend(timezone); its API, input and expected value of 30 otherwise match the issue."
       }
     },
     {
@@ -45,7 +45,7 @@
       },
       "failures": [
         {
-          "name": "daysInMonth() returns 30 for April 2020 with and without an explicit timezone",
+          "name": "daysInMonth() is 30 for April with and without an explicit timezone",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
         }
@@ -103,6 +103,97 @@
       ]
     },
     {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "Freezing the clock to December 2020 before extending the plugins removes the date dependence. Tracing the 1.9.7 source in America/New_York, the explicit-timezone April assertion gets 1 instead of the issue's expected 30, while the latest version's code gives 30, and using noon instead of midnight doesn't affect the bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "daysInMonth() is 30 for April with and without an explicit timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
       "kind": "level",
       "level": "version",
       "note": "version level: commit bisect not built, so no fixing commit is named"
@@ -114,10 +205,10 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 19,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/19",
-      "headSha": "eb3f433492d926d505db71f5e7aab8b7fa6e28da",
-      "outcome": "opened"
+      "number": 118,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/118",
+      "headSha": "7bce647cb5beb3c3b9cb1980cdefd614a026f1d8",
+      "outcome": "updated"
     },
     "sonar": {
       "outcome": "passed",
@@ -136,7 +227,7 @@
     },
     "publish": "merged"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.1324,
-  "updatedAt": "2026-12-20T20:03:26.619Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.6112559999999999,
+  "updatedAt": "2026-12-21T05:37:04.121Z"
 }

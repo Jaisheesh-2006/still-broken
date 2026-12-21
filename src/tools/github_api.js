@@ -62,7 +62,25 @@ export async function githubRequest(api, method, repoPath, body) {
   return { ok: Boolean(response.ok), status: response.status, body: parsed };
 }
 
-/** Throws 'github_malformed:<what>' unless `check` holds: every response is validated before it is used. */
+/**
+ * Throws unless the reply was 2xx, naming the status, so a GitHub outage reads as one and the step's retry runs it again
+ * (#1424: a failed reply was reported as a malformed body). Call it before expectShape; a caller that expects a status
+ * (404 for a missing branch, 405 or 409 for a merge) handles that one first.
+ * @param {{ ok: boolean, status: number }} res  githubRequest's result.
+ * @param {string} what  What was asked for, e.g. 'pull'.
+ * @returns {void}
+ * @throws {Error} 'github_http:<status>:<what>' when res.ok is false.
+ * @example expectOk({ ok: false, status: 502, body: null }, 'pull')  // throws Error('github_http:502:pull')
+ * @example expectOk({ ok: true, status: 200, body: {} }, 'pull')  // → undefined
+ */
+export function expectOk(res, what) {
+  if (!res.ok) throw new Error(`github_http:${res.status}:${what}`);
+}
+
+/**
+ * Throws 'github_malformed:<what>' unless `check` holds: every 2xx body is validated before it is used. Only for the
+ * body of a 2xx reply; expectOk has already thrown for any other.
+ */
 export function expectShape(check, what) {
   if (!check) throw new Error(`github_malformed:${what}`);
 }

@@ -1,9 +1,9 @@
 {
   "issue": 1237,
   "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
-  "verdict": "still_broken",
-  "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/1237.test.cjs",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue's snippet calls dayjs(\"0001-01-01\", \"YYYY-MM-DD\") with only the core package, but the test extends customParseFormat, which sends string-plus-format input through the plugin's own parser instead of the core parser that produced the reported 1901. It therefore tests a different code path and could pass or fail independently of the reported bug; remove the plugin and keep the same assertions.",
+  "proofFile": "runs/proofs/trial-2026-12-21h/1237.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.9.6",
@@ -15,42 +15,9 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "fails_today",
-      "retry": false,
-      "sceptic": {
-        "skipped": false,
-        "veto": false,
-        "reason": "The test calls the API from the issue, `dayjs(str, 'YYYY-MM-DD')`, on both inputs the issue reports as broken (\"0001-01-01\" and \"0000-01-01\"). It expects the correct years, 1 and 0, rather than the buggy 1901 and 1900, and it doesn't depend on the clock or the time zone."
-      }
-    },
-    {
-      "kind": "gate",
-      "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": []
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.9.6",
-      "outcome": "failed_assertion",
-      "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 0,
-        "failed": 1,
-        "skipped": 0
-      },
-      "failures": [
-        {
-          "name": "dayjs parses years 0000 and 0001 correctly",
-          "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
-        }
-      ],
-      "zone": "UTC"
+      "reason": "weak_test:missing_plugin:customParseFormat",
+      "retry": true,
+      "sceptic": null
     },
     {
       "kind": "repro",
@@ -67,7 +34,70 @@
       },
       "failures": [
         {
-          "name": "dayjs parses years 0000 and 0001 correctly",
+          "name": "dayjs parses years 0000 and 0001 without mapping them to 1900 and 1901",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue's snippet calls dayjs(\"0001-01-01\", \"YYYY-MM-DD\") with only the core package, but the test extends customParseFormat, which sends string-plus-format input through the plugin's own parser instead of the core parser that produced the reported 1901. It therefore tests a different code path and could pass or fail independently of the reported bug; remove the plugin and keep the same assertions.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The issue's snippet calls dayjs(\"0001-01-01\", \"YYYY-MM-DD\") with only the core package, but the test extends customParseFormat, which sends string-plus-format input through the plugin's own parser instead of the core parser that produced the reported 1901. It therefore tests a different code path and could pass or fail independently of the reported bug; remove the plugin and keep the same assertions."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 without mapping them to 1900 and 1901",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 without mapping them to 1900 and 1901",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
         }
@@ -86,9 +116,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 18,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/18",
-      "headSha": "117b2e538aa9c7b3d8c70285db9888e353ffd142",
+      "number": 117,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/117",
+      "headSha": "9a7abb234bd5b27f26bf56cee0648503110639a4",
       "outcome": "opened"
     },
     "sonar": {
@@ -99,9 +129,9 @@
     },
     "merge": null,
     "coverage": null,
-    "publish": "left_open"
+    "publish": "closed"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.134742,
-  "updatedAt": "2026-12-20T20:00:43.477Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.222047,
+  "updatedAt": "2026-12-21T05:31:04.924Z"
 }

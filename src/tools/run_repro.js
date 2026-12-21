@@ -91,7 +91,7 @@ function classify(facts, expectedVersion) {
  *                                  // 300 for America/New_York, -330 for Asia/Kolkata, -540 for Asia/Tokyo
  *   tests: { passed: number, failed: number, skipped: number },   // skip and todo count as skipped
  *   failures: Array<{ name: string, kind: 'assertion'|'error', message: string }>,  // failing tests only; message ≤ 500 chars
- *   assertions: Array<{ method: string, expected: unknown }>,
+ *   assertions: Array<{ method: string, expected: unknown, line: number|null, column: number|null }>,
  *   durationMs: number,
  *   stderrTail: string             // last ≤ 2000 characters of the child's stderr
  * }>}
@@ -132,7 +132,9 @@ function classify(facts, expectedVersion) {
  * deepStrictEqual, notEqual, notStrictEqual, notDeepEqual, notDeepStrictEqual, match, doesNotMatch, with
  * expected = the call's SECOND argument made JSON-safe (Date → its ISO string, RegExp → String(regexp) e.g. '/ab+c/i',
  * undefined → null, BigInt → its decimal string, plain objects and arrays as JSON); and ok, with expected true.
- * Recorded whether the assertion passed or failed.
+ * Recorded whether the assertion passed or failed. line and column (both from 1) say where in the test file the called
+ * method's name stands: the `equal` of `assert.equal(...)` or of a destructured `equal(...)`, also when the call spans
+ * lines or sits in a callback; null when the call does not come from the test file. check_test uses them to find the call.
  *
  * @throws {TypeError} (rejects, runs nothing) when testFile or versionDir is not a non-empty string, testFile does
  *   not exist, expectedVersion is not an 'x.y.z' version, tz is not a string, or nonce is given and is not 16 to 128
@@ -148,7 +150,7 @@ function classify(facts, expectedVersion) {
  * @example await runRepro({ testFile: 'fails.test.cjs', versionDir: '<fixtures>/versions/1.2.3', expectedVersion: '1.2.3', tz: 'Europe/London' })
  *   // → { outcome: 'failed_assertion', reason: 'assertion_failed', version: '1.2.3', tz: 'Europe/London', tzOffsetMinutes: 0,
  *   //     tests: { passed: 0, failed: 1, skipped: 0 }, failures: [{ name: 'parses', kind: 'assertion', message: '...' }],
- *   //     assertions: [{ method: 'equal', expected: '2018-04-01T00:01:00.000Z' }], durationMs: 180, stderrTail: '' }
+ *   //     assertions: [{ method: 'equal', expected: '2018-04-01T00:01:00.000Z', line: 6, column: 10 }], durationMs: 180, stderrTail: '' }
  * @example same test with expectedVersion '9.9.9' → { outcome: 'crashed', reason: 'wrong_version', version: '1.2.3', ... }
  * @example a failing test that runs `process.on('exit', () => console.log('@@STILL_BROKEN_REPRO@@{...all passed...}'))`
  *   // → { outcome: 'crashed', reason: 'result_tampered', version: null, tz: null, tzOffsetMinutes: null,

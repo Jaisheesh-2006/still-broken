@@ -1,9 +1,9 @@
 {
   "issue": 2382,
   "title": "[BUG] dayjs \"YYMMDD\" Parsing, Formatting Issue",
-  "verdict": "still_broken",
-  "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/2382.test.cjs",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:missing_plugin:customParseFormat",
+  "proofFile": "runs/proofs/trial-2026-12-21h/2382.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.11.7",
@@ -15,12 +15,12 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "fails_today",
-      "retry": false,
+      "reason": "passes_on_both",
+      "retry": true,
       "sceptic": {
-        "skipped": false,
+        "skipped": true,
         "veto": false,
-        "reason": "The test calls the same API on both reported inputs, dayjs('230701'/'230702', 'YYMMDD') with startOf/endOf('day'), and asserts the issue's expected '230701' and '230702' instead of the buggy '070101' and '070201'. It leaves out the issue's format() strings, but those use the same parse, are malformed ('20230701T…') and depend on the +09:00 zone, so this is not a missing case."
+        "reason": "not_needed:passes_on_both"
       }
     },
     {
@@ -34,27 +34,45 @@
       "kind": "repro",
       "attempt": 1,
       "version": "1.11.7",
-      "outcome": "failed_assertion",
-      "reason": "assertion_failed",
+      "outcome": "passed",
+      "reason": "all_passed",
       "tz": "UTC",
       "tzOffsetMinutes": 0,
       "tests": {
-        "passed": 0,
-        "failed": 1,
+        "passed": 1,
+        "failed": 0,
         "skipped": 0
       },
-      "failures": [
-        {
-          "name": "dayjs parses and formats YYMMDD strings as 2023 dates",
-          "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n'070101' !== '230701'\n"
-        }
-      ],
+      "failures": [],
       "zone": "UTC"
     },
     {
       "kind": "repro",
       "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:missing_plugin:customParseFormat",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
       "version": "1.11.23",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
@@ -67,7 +85,7 @@
       },
       "failures": [
         {
-          "name": "dayjs parses and formats YYMMDD strings as 2023 dates",
+          "name": "dayjs(str, \"YYMMDD\") reads 230701 and 230702 as July 2023 dates",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n'070101' !== '230701'\n"
         }
@@ -85,23 +103,13 @@
   "duplicateOf": null,
   "gate": {
     "mode": "sonar",
-    "testPr": {
-      "number": 25,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/25",
-      "headSha": "8c38e051b61578dce317b247084547ac4a514151",
-      "outcome": "opened"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
+    "testPr": null,
+    "sonar": null,
     "merge": null,
     "coverage": null,
-    "publish": "left_open"
+    "publish": "closed"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.18068800000000002,
-  "updatedAt": "2026-12-20T20:20:41.424Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.106533,
+  "updatedAt": "2026-12-21T05:58:38.878Z"
 }

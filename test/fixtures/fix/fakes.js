@@ -211,6 +211,7 @@ export function makeRun(scenario = {}) {
  *   reset: a resetWorktree result to return instead
  *   pr: queue of openPr results (default opened #14)   prThrow: Error to throw from openPr
  *   sonar: queue of sonarGate results (default passed)  ci: queue of ciState results (default passed)
+ *   sonarThrow, ciThrow: an Error to throw every time, or a function giving the Error (or null) for each call
  *   issues: { [n]: issue }
  *   lintForkTest(input): a lintForkTest result to return (or throw) instead of the default ok, text unchanged
  */
@@ -273,13 +274,15 @@ export function makeFixTools(scenario = {}) {
 
   tools.sonarGate = async (input) => {
     note('sonarGate', input);
-    if (scenario.sonarThrow) throw scenario.sonarThrow;
+    const error = typeof scenario.sonarThrow === 'function' ? scenario.sonarThrow() : scenario.sonarThrow;
+    if (error) throw error;
     return nextOf(scenario.sonar, passedGate());
   };
 
   tools.ciState = async (input) => {
     note('ciState', input);
-    if (scenario.ciThrow) throw scenario.ciThrow;
+    const error = typeof scenario.ciThrow === 'function' ? scenario.ciThrow() : scenario.ciThrow;
+    if (error) throw error;
     if ((calls.ciState ?? []).length > 2000) throw new Error('ciState polled without end');
     return nextOf(scenario.ci, passedCi());
   };

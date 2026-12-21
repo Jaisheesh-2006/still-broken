@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkTest, checkProofSource } from '../../src/tools/check_test.js';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkTest, checkFormatPlugin, checkProofSource, loadsCustomParseFormat } from '../../src/tools/check_test.js';
+import { runRepro } from '../../src/tools/run_repro.js';
 
 const NOT_IN_ISSUE = 'expected_not_in_issue';
 const NONE_FROM_ISSUE = 'no_expected_from_issue';
@@ -36,6 +41,7 @@ test('example: strict parse string found in the issue, ok assertion skipped', ()
     ok: true,
     reasons: [],
     checked: [{ method: 'equal', value: '2018-04-01 00:01:00 +0000', found: true }],
+    notFound: [],
   });
 });
 
@@ -48,15 +54,31 @@ test('example: a number that is not in the issue gives both reasons', () => {
     ok: false,
     reasons: [NOT_IN_ISSUE, NONE_FROM_ISSUE],
     checked: [{ method: 'equal', value: 31, found: false }],
+    notFound: [31],
   });
 });
 
-test('example: only a boolean expected value leaves nothing checked', () => {
+test('example: one value from the issue and one not is no longer weak (#1180)', () => {
+  const result = check('expected 30', [eq(30), eq(31)]);
+  assert.deepEqual(result, {
+    ok: true,
+    reasons: [],
+    checked: [{ method: 'equal', value: 30, found: true }, { method: 'equal', value: 31, found: false }],
+    notFound: [31],
+  });
+});
+
+test('example: a boolean expected value with no source is checked and not found', () => {
   const result = checkTest({
     issueText: 'x',
     assertions: [{ method: 'strictEqual', expected: true }],
   });
-  assert.deepEqual(result, { ok: false, reasons: [NONE_FROM_ISSUE], checked: [] });
+  assert.deepEqual(result, {
+    ok: false,
+    reasons: [NOT_IN_ISSUE, NONE_FROM_ISSUE],
+    checked: [{ method: 'strictEqual', value: true, found: false }],
+    notFound: [true],
+  });
 });
 
 test('example: an array of strings is walked, both leaves found', () => {
@@ -101,6 +123,7 @@ test('no assertions at all: not ok, only no_expected_from_issue', () => {
     ok: false,
     reasons: [NONE_FROM_ISSUE],
     checked: [],
+    notFound: [],
   });
 });
 
@@ -118,11 +141,30 @@ test('all checked values found: ok with no reasons', () => {
   assert.deepEqual(foundFlags(result), [true, true]);
 });
 
-test('one found and one not found: only expected_not_in_issue', () => {
-  const result = check('the result should be foo', [eq('foo'), eq('bar')]);
-  assert.equal(result.ok, false);
-  assert.deepEqual(result.reasons, [NOT_IN_ISSUE]);
-  assert.deepEqual(foundFlags(result), [true, false]);
+test('one found and one not found: ok, the missing one listed in notFound', () => {
+  for (const assertions of [[eq('foo'), eq('bar')], [eq('bar'), eq('foo')]]) {
+    const result = check('the result should be foo', assertions);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.reasons, []);
+    assert.deepEqual(foundFlags(result), assertions.map((a) => a.expected === 'foo'));
+    assert.deepEqual(result.notFound, ['bar']);
+  }
+});
+
+test('notFound: the distinct missing values in order, strings and numbers kept apart', () => {
+  const weak = check('nothing relevant', [eq('b'.repeat(3)), eq(7), eq([7, '7', 'aaa']), eq('bbb')]);
+  assert.equal(weak.ok, false);
+  assert.deepEqual(weak.notFound, ['bbb', 7, '7', 'aaa']);
+  const ok = check('it says foo', [eq(['zz', 'foo', 'yy', 'zz'])]);
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.notFound, ['zz', 'yy']);
+  assert.equal(ok.checked.length, 4, 'checked keeps the repeats');
+});
+
+test('notFound never holds a skipped value', () => {
+  const result = check('it says foo', [eq('foo'), eq('absent', 'ok'), eq(99, 'match'), eq(false), eq(null), eq('  ')]);
+  assert.deepEqual(result.notFound, [false], 'false is checked; the others are skipped');
+  assert.equal(result.ok, true);
 });
 
 test('none found: both reasons, in the documented order, each once', () => {
@@ -134,15 +176,15 @@ test('none found: both reasons, in the documented order, each once', () => {
 
 test('only skipped values: no_expected_from_issue and nothing checked', () => {
   const result = check('some text true null', [
-    eq(true),
-    eq(false),
+    eq(true, 'ok'),
+    eq(false, 'ok'),
     eq(null),
     eq(''),
     eq('   '),
     eq('\n\t '),
     eq('text', 'ok'),
   ]);
-  assert.deepEqual(result, { ok: false, reasons: [NONE_FROM_ISSUE], checked: [] });
+  assert.deepEqual(result, { ok: false, reasons: [NONE_FROM_ISSUE], checked: [], notFound: [] });
 });
 
 test('skipped values mixed with a found value do not cause a reason', () => {
@@ -168,7 +210,7 @@ test('methods ok, match and doesNotMatch are never checked', () => {
     ]);
     assert.deepEqual(
       result,
-      { ok: false, reasons: [NONE_FROM_ISSUE], checked: [] },
+      { ok: false, reasons: [NONE_FROM_ISSUE], checked: [], notFound: [] },
       `method ${method}`,
     );
   }
@@ -206,8 +248,8 @@ test('arrays and objects are walked depth-first, keys are ignored', () => {
   const result = check('values 1 x y 2', [
     eq({ alpha: [1, { beta: 'x' }, false, null], gamma: 'y', delta: { epsilon: 2 } }, 'deepEqual'),
   ]);
-  assert.deepEqual(values(result), [1, 'x', 'y', 2]);
-  assert.deepEqual(foundFlags(result), [true, true, true, true]);
+  assert.deepEqual(values(result), [1, 'x', false, 'y', 2]);
+  assert.deepEqual(foundFlags(result), [true, true, false, true, true]);
   assert.equal(result.ok, true);
   assert.deepEqual(result.reasons, []);
 });
@@ -227,8 +269,9 @@ test('nested leaves: found and missing values are reported individually', () => 
   const result = check('wanted "red" and 3', [eq([['red', 'blue'], [3, 4]], 'deepStrictEqual')]);
   assert.deepEqual(values(result), ['red', 'blue', 3, 4]);
   assert.deepEqual(foundFlags(result), [true, false, true, false]);
-  assert.deepEqual(result.reasons, [NOT_IN_ISSUE]);
-  assert.equal(result.ok, false);
+  assert.deepEqual(result.notFound, ['blue', 4]);
+  assert.deepEqual(result.reasons, []);
+  assert.equal(result.ok, true);
 });
 
 test('empty arrays and objects contribute no leaves', () => {
@@ -236,12 +279,17 @@ test('empty arrays and objects contribute no leaves', () => {
     ok: false,
     reasons: [NONE_FROM_ISSUE],
     checked: [],
+    notFound: [],
   });
 });
 
-test('skipped leaves inside containers (booleans, null, blank strings) are dropped', () => {
+test('skipped leaves inside containers (null, blank strings) are dropped, booleans are kept', () => {
   const result = check('only abc', [eq([true, null, '', '  ', 'abc', false])]);
-  assert.deepEqual(result.checked, [{ method: 'equal', value: 'abc', found: true }]);
+  assert.deepEqual(result.checked, [
+    { method: 'equal', value: true, found: false },
+    { method: 'equal', value: 'abc', found: true },
+    { method: 'equal', value: false, found: false },
+  ]);
   assert.equal(result.ok, true);
 });
 
@@ -443,7 +491,309 @@ test('a number is matched against the whitespace-normalised issue', () => {
 test('numbers and strings in one assertion are each matched by their own rule', () => {
   const result = check('expected 30 and "30 days"', [eq([30, '30 days', 31])]);
   assert.deepEqual(foundFlags(result), [true, true, false]);
-  assert.deepEqual(result.reasons, [NOT_IN_ISSUE]);
+  assert.deepEqual(result.reasons, []);
+  assert.deepEqual(result.notFound, [31]);
+});
+
+// ---------------------------------------------------------------- true and false: the inputs come from the issue
+
+const BOOL_ISSUE = 'dayjs("2018-04-01", "YYYY-MM-DD") and dayjs(1522540800) go wrong, expected true';
+const HEAD = "const dayjs = require('dayjs');";
+
+/** Where the method's name of the nth `assert.<method>(` stands in the source (line and column from 1). */
+function positionOf(source, method = 'equal', nth = 0) {
+  let at = -1;
+  for (let i = 0; i <= nth; i += 1) at = source.indexOf(`assert.${method}(`, at + 1);
+  assert.ok(at >= 0, `assert.${method}( number ${nth} in ${source}`);
+  const before = source.slice(0, at + 'assert.'.length).split('\n');
+  return { line: before.length, column: before.at(-1).length + 1 };
+}
+
+/** checkTest on one asserted boolean of the source's first assert.equal( call. */
+function checkBoolean(source, expected = true, issueText = BOOL_ISSUE) {
+  return checkTest({ issueText, source, assertions: [{ method: 'equal', expected, ...positionOf(source) }] });
+}
+
+/** The source lines hold one assert.equal( call; both true and false count as found (or not) there. */
+function assertBoolean(found, source, issueText = BOOL_ISSUE) {
+  for (const expected of [true, false]) {
+    assert.deepEqual(checkBoolean(source, expected, issueText), {
+      ok: found,
+      reasons: found ? [] : [NOT_IN_ISSUE, NONE_FROM_ISSUE],
+      checked: [{ method: 'equal', value: expected, found }],
+      notFound: found ? [] : [expected],
+    }, `expected ${expected} in:\n${source}`);
+  }
+}
+const assertInputFound = (...source) => assertBoolean(true, source.join('\n'));
+const assertInputMissing = (...source) => assertBoolean(false, source.join('\n'));
+
+test('boolean example (#929): the input is in the issue, so true counts; with another input it does not', () => {
+  const issueText = 'dayjs("2018-04-01", format, true) is invalid';
+  const source = "assert.equal(dayjs('2018-04-01', 'YYYY-MM-DD', true).isValid(), true);";
+  const assertions = [{ method: 'equal', expected: true, line: 1, column: 8 }];
+  assert.deepEqual(checkTest({ issueText, source, assertions }), {
+    ok: true, reasons: [], checked: [{ method: 'equal', value: true, found: true }], notFound: [],
+  });
+  assert.deepEqual(checkTest({ issueText, source: source.replace('2018-04-01', '2019-05-06'), assertions }), {
+    ok: false,
+    reasons: [NOT_IN_ISSUE, NONE_FROM_ISSUE],
+    checked: [{ method: 'equal', value: true, found: false }],
+    notFound: [true],
+  });
+});
+
+test('boolean: found by a string, a number or a plain template in the asserted expression', () => {
+  assertInputFound("assert.equal(dayjs('2018-04-01').isValid(), true);");
+  assertInputFound('assert.equal(dayjs("2018-04-01").isValid(), true);');
+  assertInputFound('assert.equal(dayjs(`2018-04-01`).isValid(), true);');
+  assertInputFound('assert.equal(dayjs(1522540800).isValid(), true);');
+  assertInputFound("assert.equal(dayjs('2019-05-06').isSame(dayjs('2018-04-01')), true);");
+  assertInputFound("assert.equal([1].every(() => dayjs('2018-04-01').isValid()), true);");
+});
+
+test('boolean: inputs match by the same rules as expected values', () => {
+  assertBoolean(true, "assert.equal(dayjs('2018-04-01T00:01:00.000Z').isValid(), true);", 'got 2018-04-01T00:01:00Z');
+  assertBoolean(true, "assert.equal(dayjs('1  April   2018').isValid(), true);", 'got 1 April\n2018');
+  assertBoolean(false, "assert.equal(dayjs('1 april 2018').isValid(), true);", 'got 1 April 2018');
+  assertBoolean(true, 'assert.equal(dayjs().add(30).isValid(), true);', 'add 30 days');
+  assertBoolean(false, 'assert.equal(dayjs().add(30).isValid(), true);', 'add 300 days in 2030');
+});
+
+test('boolean: found through a name bound to a literal, a chain of names, or a call holding the literal', () => {
+  assertInputFound("const input = '2018-04-01';", 'assert.equal(dayjs(input).isValid(), true);');
+  assertInputFound('const input = 1522540800;', 'assert.equal(dayjs(input).isValid(), true);');
+  assertInputFound("const raw = '2018-04-01';", 'const input = raw;', 'const date = input;', 'assert.equal(dayjs(date).isValid(), true);');
+  assertInputFound(HEAD, "const bad = dayjs('2018-04-01', 'YYYY-MM-DD', true);", 'assert.equal(bad.isValid(), true);');
+  assertInputFound(HEAD, "const input = '2018-04-01';", "const format = 'YYYY-MM-DD';", 'const bad = dayjs(input, format, true);', 'const valid = bad.isValid();', 'assert.equal(valid, true);');
+  assertInputFound(HEAD, "const dates = ['2018-04-01'].map((d) => dayjs(d));", 'assert.equal(dates.every((d) => d.isValid()), true);');
+});
+
+test('boolean: the value last assigned before the use counts', () => {
+  assertInputFound("let input = '2019-05-06';", "input = '2018-04-01';", 'assert.equal(dayjs(input).isValid(), true);');
+  assertInputFound("let input = '2018-04-01';", 'input = input.trim();', 'assert.equal(dayjs(input).isValid(), true);');
+  assertInputMissing("let input = '2018-04-01';", "input = '2019-05-06';", 'assert.equal(dayjs(input).isValid(), true);');
+  assertInputMissing("let input = '2019-05-06';", 'assert.equal(dayjs(input).isValid(), true);', "input = '2018-04-01';");
+  assertInputMissing('let input;', 'assert.equal(dayjs(input).isValid(), true);', "input = '2018-04-01';");
+});
+
+const ASSERT_INPUT = '  assert.equal(dayjs(input).isValid(), true);';
+const CALLBACK_CASES = [
+  // [what, the array with the date in it, the callback's first parameter]
+  ['a plain parameter', (date) => `['${date}', 'other']`, 'input'],
+  ['an array pattern', (date) => `[['${date}', 1], ['other', 2]]`, '[input]'],
+  ['an object pattern', (date) => `[{ input: '${date}' }]`, '{ input }'],
+  ['a renaming object pattern', (date) => `[{ value: '${date}' }]`, '{ value: input }'],
+];
+for (const method of ['forEach', 'map']) {
+  for (const [what, arrayOf, parameter] of CALLBACK_CASES) {
+    for (const [kind, open] of [['an arrow', `(${parameter}) => {`], ['a function', `function (${parameter}) {`], ['a named function', `function each(${parameter}) {`]]) {
+      test(`boolean: ${what} of ${kind} given to ${method} is followed to the array`, () => {
+        const inline = (date) => [HEAD, `${arrayOf(date)}.${method}(${open}`, ASSERT_INPUT, '});'];
+        const named = (date) => [HEAD, `const cases = ${arrayOf(date)};`, `cases.${method}(${open}`, ASSERT_INPUT, '});'];
+        for (const build of [inline, named]) {
+          assertInputFound(...build('2018-04-01'));
+          assertInputMissing(...build('2019-05-06'));
+        }
+      });
+    }
+  }
+}
+
+test('boolean: other ways to a forEach or map array', () => {
+  assertInputFound("['2018-04-01'].forEach(input => assert.equal(dayjs(input).isValid(), true));");
+  assertInputFound("['2018-04-01'].forEach((input, index) => {", ASSERT_INPUT, '});');
+  assertInputFound("const cases = ['2018-04-01', ''];", 'cases.filter(Boolean).forEach((input) => {', ASSERT_INPUT, '});');
+  assertInputFound("const first = ['2018-04-01'];", 'const cases = first;', 'cases.forEach((input) => {', ASSERT_INPUT, '});');
+  assertInputFound("['2018-04-01'].forEach((raw) => {", '  const date = dayjs(raw);', '  assert.equal(date.isValid(), true);', '});');
+  assertInputFound("[['2018-04-01']].forEach((row) => {", '  row.map((input) => {', `  ${ASSERT_INPUT}`, '  });', '});');
+});
+
+test('boolean: not found when the only match is not an input', () => {
+  // not in the issue at all
+  assertInputMissing("assert.equal(dayjs('2019-05-06').isValid(), true);");
+  assertInputMissing('assert.equal(dayjs(1522540801).isValid(), true);');
+  assertInputMissing('assert.equal(dayjs().isValid(), true);');
+  // a format string without a digit
+  assertInputMissing("assert.equal(dayjs('2019-05-06', 'YYYY-MM-DD').isValid(), true);");
+  assertInputMissing("const format = 'YYYY-MM-DD';", "assert.equal(dayjs('2019-05-06', format).isValid(), true);");
+  // the module name in a require
+  assertInputMissing(HEAD, "assert.equal(dayjs('2019-05-06').isValid(), true);");
+  assertInputMissing("assert.equal(require('dayjs')('2019-05-06').isValid(), true);");
+  // a comment
+  assertInputMissing("assert.equal(dayjs(/* '2018-04-01' */ '2019-05-06').isValid(), true);");
+  assertInputMissing('assert.equal(', "  // '2018-04-01'", "  dayjs('2019-05-06').isValid(),", '  true,', ');');
+  assertInputMissing("// const input = '2018-04-01';", 'assert.equal(dayjs(input).isValid(), true);');
+  // the expected side, and the message
+  assertInputMissing("assert.equal(dayjs('2019-05-06').isValid(), '2018-04-01' !== '');");
+  assertInputMissing("const expected = '2018-04-01';", "assert.equal(dayjs('2019-05-06').isValid(), Boolean(expected));");
+  assertInputMissing("assert.equal(dayjs('2019-05-06').isValid(), true, '2018-04-01');");
+  // a property name, even when a variable has the same name
+  assertInputMissing("const input = '2018-04-01';", "const other = dayjs('2019-05-06');", 'assert.equal(other.input, true);');
+  // another statement
+  assertInputMissing("dayjs('2018-04-01');", "assert.equal(dayjs('2019-05-06').isValid(), true);");
+});
+
+test('boolean: the true in the issue, a blank string and a template with a substitution are not inputs', () => {
+  assertBoolean(false, "assert.equal(dayjs('').isValid(), true);", 'it says true and false');
+  assertBoolean(false, "assert.equal(dayjs('  ').isValid(), true);", 'some  text');
+  assertInputMissing("assert.equal(dayjs(`2018-04-01${''}`).isValid(), true);");
+});
+
+test('boolean: a format string with a digit in it is an input', () => {
+  assertBoolean(true, "assert.equal(dayjs('2019-05-06', 'YYYY-MM-DD 10').isValid(), true);", 'the format YYYY-MM-DD 10 fails');
+});
+
+test('boolean: a parameter of any other function cannot be followed', () => {
+  assertInputMissing('function check(input) {', ASSERT_INPUT, '}', "check('2018-04-01');");
+  assertInputMissing('const check = (input) => {', ASSERT_INPUT, '};', "check('2018-04-01');");
+  assertInputMissing("['2018-04-01'].filter((input) => {", ASSERT_INPUT, '  return true;', '});');
+  assertInputMissing("['2018-04-01'].forEach((date, input) => {", ASSERT_INPUT, '});');
+});
+
+test('boolean: an object key does not count as the variable of the same name', () => {
+  assertInputMissing("const input = '2018-04-01';", "assert.equal(Boolean({ input: '2019-05-06' }), true);");
+});
+
+test('boolean: a forEach parameter hides a variable of the same name', () => {
+  assertInputMissing("const input = '2018-04-01';", "['2019-05-06'].forEach((input) => {", ASSERT_INPUT, '});');
+});
+
+test('boolean: a parameter of any other function hides a variable of the same name', () => {
+  assertInputMissing("const input = '2018-04-01';", 'function check(input) {', ASSERT_INPUT, '}', "check('2019-05-06');");
+  assertInputMissing("const input = '2018-04-01';", 'const check = (input) => {', ASSERT_INPUT, '};', "check('2019-05-06');");
+});
+
+test('boolean: names that lead to each other end as not found', () => {
+  assertInputMissing('let a = b;', 'let b = a;', 'a = b;', 'assert.equal(dayjs(a).isValid(), true);');
+});
+
+test('boolean: without a source, a line or a column it is not found', () => {
+  const source = "assert.equal(dayjs('2018-04-01').isValid(), true);";
+  const place = { line: 1, column: 8 };
+  const notFound = {
+    ok: false,
+    reasons: [NOT_IN_ISSUE, NONE_FROM_ISSUE],
+    checked: [{ method: 'equal', value: true, found: false }],
+    notFound: [true],
+  };
+  const run = (extra, input) => checkTest({ issueText: BOOL_ISSUE, assertions: [{ method: 'equal', expected: true, ...extra }], ...input });
+  assert.equal(run(place, { source }).ok, true, 'found when all three are given');
+  assert.deepEqual(run(place, {}), notFound);
+  assert.deepEqual(run(place, { source: undefined }), notFound);
+  assert.deepEqual(run(place, { source: '' }), notFound);
+  for (const extra of [{}, { line: 1 }, { column: 8 }, { line: null, column: null }, { line: 1, column: null }, { line: null, column: 8 }]) {
+    assert.deepEqual(run(extra, { source }), notFound, JSON.stringify(extra));
+  }
+});
+
+test('boolean: a position where no call stands is not found', () => {
+  const source = lines("const input = '2018-04-01';", '', "// assert.equal('2018-04-01', true);", "const s = \"assert.equal('2018-04-01', true)\";", 'assert.equal(input, true);');
+  const at = (line, column) => checkTest({ issueText: BOOL_ISSUE, source, assertions: [{ method: 'equal', expected: true, line, column }] }).ok;
+  assert.equal(at(5, 8), true, 'the real call');
+  for (const [line, column] of [[1, 7], [1, 15], [2, 1], [3, 11], [4, 19], [5, 9], [5, 14], [5, 500], [99, 8], [0, 8], [5, 0], [-1, -1]]) {
+    assert.equal(at(line, column), false, `line ${line}, column ${column}`);
+  }
+});
+
+test('boolean: line and column pick the call among several, also on one line', () => {
+  const source = lines(
+    "assert.equal(dayjs('2019-05-06').isValid(), true); assert.equal(dayjs('2018-04-01').isValid(), true);",
+    "assert.equal(dayjs('2020-07-08').isValid(), false);",
+  );
+  const result = checkTest({
+    issueText: BOOL_ISSUE,
+    source,
+    assertions: [
+      { method: 'equal', expected: true, ...positionOf(source) },
+      { method: 'equal', expected: true, ...positionOf(source, 'equal', 1) },
+      { method: 'equal', expected: false, ...positionOf(source, 'equal', 2) },
+    ],
+  });
+  assert.deepEqual(foundFlags(result), [false, true, false]);
+  assert.deepEqual(result.notFound, [true, false]);
+  assert.equal(result.ok, true, 'one found value is enough');
+});
+
+test('boolean: a destructured or renamed method, a call over several lines, and CRLF line ends', () => {
+  const at = (source, line, column, method = 'equal') => checkTest({ issueText: BOOL_ISSUE, source, assertions: [{ method, expected: true, line, column }] }).ok;
+  assert.equal(at("equal(dayjs('2018-04-01').isValid(), true);", 1, 1), true);
+  assert.equal(at("  same(dayjs('2018-04-01').isValid(), true);", 1, 3, 'strictEqual'), true);
+  const spread = ['assert', '  .equal(', "    dayjs('2018-04-01')", '      .isValid(),', '    true,', '  );'];
+  assert.equal(at(spread.join('\n'), 2, 4), true);
+  assert.equal(at(spread.join('\r\n'), 2, 4), true);
+});
+
+test('boolean: inside an array or an object each one is checked, mixed with other values', () => {
+  const source = "assert.deepEqual([dayjs('2018-04-01').isValid(), 1], [true]);";
+  const place = positionOf(source, 'deepEqual');
+  const run = (expected, issueText) => checkTest({ issueText, source, assertions: [{ method: 'deepEqual', expected, ...place }] });
+  const found = run([true, { ok: false, n: 30 }, 'zzz', null], `${BOOL_ISSUE} 30`);
+  assert.deepEqual(found.checked, [
+    { method: 'deepEqual', value: true, found: true },
+    { method: 'deepEqual', value: false, found: true },
+    { method: 'deepEqual', value: 30, found: true },
+    { method: 'deepEqual', value: 'zzz', found: false },
+  ]);
+  assert.deepEqual(found.notFound, ['zzz']);
+  assert.equal(found.ok, true);
+  const missing = run({ a: [true, 31, true], b: false }, 'nothing here');
+  assert.deepEqual(foundFlags(missing), [false, false, false, false]);
+  assert.deepEqual(missing.notFound, [true, 31, false], 'distinct, in order');
+  assert.deepEqual(missing.reasons, [NOT_IN_ISSUE, NONE_FROM_ISSUE]);
+});
+
+test('boolean: ok, match and doesNotMatch stay unchecked with a source', () => {
+  for (const method of ['ok', 'match', 'doesNotMatch']) {
+    const source = `assert.${method}(dayjs('2018-04-01').isValid());`;
+    const result = checkTest({ issueText: BOOL_ISSUE, source, assertions: [{ method, expected: true, ...positionOf(source, method) }] });
+    assert.deepEqual(result, { ok: false, reasons: [NONE_FROM_ISSUE], checked: [], notFound: [] }, method);
+  }
+});
+
+test('strings and numbers do not use the source: their inputs being in the issue does not help', () => {
+  const source = "assert.equal(dayjs('2018-04-01').date(), 31);";
+  const place = positionOf(source);
+  for (const expected of [31, 'made up']) {
+    const result = checkTest({ issueText: BOOL_ISSUE, source, assertions: [{ method: 'equal', expected, ...place }] });
+    assert.deepEqual(result.notFound, [expected]);
+  }
+});
+
+test('throws TypeError when source is given and is not a string', () => {
+  for (const source of [null, 42, {}, ['x'], true, Buffer.from('x')]) {
+    assert.throws(() => checkTest({ issueText: 'x', assertions: [], source }), TypeError, String(source));
+  }
+});
+
+test('the source is read, never run', () => {
+  const source = "globalThis.nightshiftRan = true;\nassert.equal(dayjs('2018-04-01').isValid(), true);";
+  assert.equal(checkBoolean(source).ok, true);
+  assert.equal(globalThis.nightshiftRan, undefined);
+});
+
+// ---------------------------------------------------------------- end to end with run_repro
+
+test('end to end: a proof run by runRepro, its assertions and source given to checkTest', async (t) => {
+  const fixtures = fileURLToPath(new URL('../fixtures/run_repro/', import.meta.url));
+  const root = await mkdtemp(path.join(os.tmpdir(), 'check test '));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await cp(path.join(fixtures, 'dayjs-1.2.3'), path.join(root, 'node_modules', 'dayjs'), { recursive: true });
+  const testFile = path.join(fixtures, 'tests', 'boolean_inputs.test.cjs');
+  const source = readFileSync(testFile, 'utf8');
+  const run = await runRepro({ testFile, versionDir: root, expectedVersion: '1.2.3', tmpDir: root });
+  assert.equal(run.outcome, 'passed', JSON.stringify(run.failures));
+  assert.deepEqual(run.assertions.map((a) => a.expected), [true, true, false]);
+
+  const given = checkTest({ issueText: 'dayjs("2018-04-01") is invalid', assertions: run.assertions, source });
+  assert.deepEqual(foundFlags(given), [true, true, false], 'the forEach dates are in the issue, the last input is not');
+  assert.equal(given.ok, true);
+  assert.deepEqual(given.notFound, [false]);
+
+  const without = checkTest({ issueText: 'dayjs is wrong about dates', assertions: run.assertions, source });
+  assert.deepEqual(foundFlags(without), [false, false, false]);
+  assert.deepEqual(without.reasons, [NOT_IN_ISSUE, NONE_FROM_ISSUE]);
+  assert.deepEqual(without.notFound, [true, false]);
 });
 
 // ================================================================ checkProofSource
@@ -576,6 +926,9 @@ test('proof require: the allowed modules are accepted with single or double quot
     'dayjs/plugin/relative_time',
     'dayjs/plugin/zh-cn',
     'dayjs/plugin/x2',
+    'dayjs/locale/de',
+    'dayjs/locale/la',
+    'dayjs/locale/zh-cn',
   ];
   for (const name of allowed) {
     assertClean(`const m = require('${name}');`, `single ${name}`);
@@ -615,7 +968,15 @@ test('proof require: modules that are not allowed are rejected', () => {
     'node:assert/other',
     'node:testing',
     'dayjs/esm',
-    'dayjs/locale/de',
+    'dayjs/locale',
+    'dayjs/locale/',
+    'dayjs/locale/../index',
+    'dayjs/locale/a/b',
+    'dayjs/locale/de.js',
+    'dayjs/locale/DE',
+    'dayjs/locale/zh_cn',
+    'dayjs/locale/de ',
+    'dayjs/plugin/../locale/de',
     'dayjs/plugin/../x',
     'dayjs/plugin/a/b',
     'dayjs/plugin/a.b',
@@ -1039,4 +1400,193 @@ test('proof realistic: a test that reads the disk is rejected', () => {
     "const text = fs.readFileSync('notes.txt', 'utf8');",
   );
   assert.deepEqual(reasonsOf(source), [REQUIRE_REASON]);
+});
+
+// ================================================================ checkFormatPlugin
+
+const MISSING_PLUGIN = 'missing_plugin:customParseFormat';
+const DAYJS = "const dayjs = require('dayjs');";
+const PLUGIN = "dayjs.extend(require('dayjs/plugin/customParseFormat'));";
+
+/** The source, after `const dayjs = require('dayjs');`, parses with a format and lacks the plugin. */
+function assertFlagged(...source) {
+  const text = lines(DAYJS, ...source);
+  assert.deepEqual(checkFormatPlugin(text), { ok: false, reasons: [MISSING_PLUGIN] }, text);
+}
+
+function assertNotFlagged(...source) {
+  const text = lines(DAYJS, ...source);
+  assert.deepEqual(checkFormatPlugin(text), { ok: true, reasons: [] }, text);
+}
+
+test('format plugin: the contract examples', () => {
+  const flagged = { ok: false, reasons: [MISSING_PLUGIN] };
+  assert.deepEqual(checkFormatPlugin("const dayjs = require('dayjs');\ndayjs('230701', 'YYMMDD');"), flagged);
+  assert.deepEqual(
+    checkFormatPlugin("const dayjs = require('dayjs');\ndayjs.extend(require('dayjs/plugin/customParseFormat'));\ndayjs('230701', 'YYMMDD');"),
+    { ok: true, reasons: [] },
+  );
+  assert.deepEqual(checkFormatPlugin("const formats = ['h:mm A', 'YYYY'];\ndayjs('3:03 PM', formats);"), flagged);
+  assert.deepEqual(checkFormatPlugin("dayjs.tz('2020-01-01', 'America/New_York');"), { ok: true, reasons: [] });
+});
+
+test('format plugin: throws TypeError when source is not a string', () => {
+  for (const source of [undefined, null, 42, {}, ['x'], true]) {
+    assert.throws(() => checkFormatPlugin(source), TypeError, String(source));
+  }
+});
+
+test('format plugin: an empty source and a source without dayjs calls are ok', () => {
+  assert.deepEqual(checkFormatPlugin(''), { ok: true, reasons: [] });
+  assertNotFlagged("moment('230701', 'YYMMDD');");
+});
+
+test('format plugin: a plain string or a template written in the call is flagged', () => {
+  assertFlagged("dayjs('230701', 'YYMMDD');");
+  assertFlagged('dayjs("230701", "YYMMDD");');
+  assertFlagged("dayjs('230701', `YYMMDD`);");
+  assertFlagged("dayjs('230701', 'YYMMDD', true);");
+  assertFlagged("dayjs('230701', 'YYMMDD', 'de', true);");
+  assertFlagged("test('x', () => { assert.equal(dayjs('230701', 'YYMMDD').isValid(), true); });");
+});
+
+test('format plugin: an inline array holding at least one format is flagged, with none it is not', () => {
+  assertFlagged("dayjs('3:03 PM', ['h:mm A', 'YYYY']);");
+  assertFlagged("dayjs('3:03 PM', ['UTC', 'YYYY']);");
+  assertFlagged("dayjs('3:03 PM', [`h:mm A`]);");
+  assertNotFlagged("dayjs('3:03 PM', ['UTC', 'America/New_York']);");
+  assertNotFlagged("dayjs('3:03 PM', []);");
+});
+
+test('format plugin: a name bound to a string, a template or an array is flagged', () => {
+  assertFlagged("const format = 'YYYY-MM-DD';", "dayjs('2020-01-01', format);");
+  assertFlagged("let format = `YYYY-MM-DD`;", "dayjs('2020-01-01', format);");
+  assertFlagged("const formats = ['h:mm A', 'YYYY'];", "dayjs('3:03 PM', formats);");
+  assertFlagged('const formats = [', "  'h:mm A',", "  'YYYY',", '];', "dayjs('3:03 PM', formats);");
+  assertNotFlagged("const zone = 'America/New_York';", "dayjs('2020-01-01', zone);");
+});
+
+test('format plugin: dayjs.utc parses the same way', () => {
+  assertFlagged("dayjs.extend(require('dayjs/plugin/utc'));", "dayjs.utc('230701', 'YYMMDD');");
+  assertFlagged("const format = 'YYMMDD';", "dayjs.utc('230701', format, true);");
+  assertNotFlagged(PLUGIN, "dayjs.utc('230701', 'YYMMDD');");
+});
+
+test('format plugin: another name assigned require(dayjs) counts as dayjs', () => {
+  const flagged = { ok: false, reasons: [MISSING_PLUGIN] };
+  assert.deepEqual(checkFormatPlugin("const d = require('dayjs');\nd('230701', 'YYMMDD');"), flagged);
+  assert.deepEqual(checkFormatPlugin('const lib = require("dayjs");\nlib.utc(\'230701\', \'YYMMDD\');'), flagged);
+  assert.deepEqual(checkFormatPlugin("let d;\nd = require('dayjs');\nd('230701', 'YYMMDD');"), flagged);
+  assert.deepEqual(checkFormatPlugin("const d = require('dayjs/plugin/utc');\nd('230701', 'YYMMDD');"), { ok: true, reasons: [] });
+});
+
+test('format plugin: the plugin required in code is enough; in a comment or a string it is not', () => {
+  assertNotFlagged(PLUGIN, "dayjs('230701', 'YYMMDD');");
+  assertNotFlagged('const customParseFormat = require("dayjs/plugin/customParseFormat");', 'dayjs.extend(customParseFormat);', "dayjs('230701', 'YYMMDD');");
+  assertFlagged(`// ${PLUGIN}`, "dayjs('230701', 'YYMMDD');");
+  assertFlagged(`/* ${PLUGIN} */`, "dayjs('230701', 'YYMMDD');");
+  assertFlagged('const note = "require(\'dayjs/plugin/customParseFormat\')";', "dayjs('230701', 'YYMMDD');");
+  assertFlagged("dayjs.extend(require('dayjs/plugin/utc'));", "dayjs('230701', 'YYMMDD');");
+});
+
+test('format plugin: a time zone, dayjs.tz and every other method are not flagged', () => {
+  assertNotFlagged("dayjs.tz('2020-01-01', 'America/New_York');");
+  assertNotFlagged("dayjs('2020-01-01', 'America/New_York');");
+  for (const zone of ['UTC', 'MST', 'Asia/Shanghai', 'Europe/London', 'Etc/GMT+5']) assertNotFlagged(`dayjs('2020-01-01', '${zone}');`);
+  assertNotFlagged("dayjs.duration(1, 'M');");
+  assertNotFlagged("dayjs('2020-01-01').format('YYYY-MM-DD');");
+  assertNotFlagged("dayjs('2020-01-01').diff('2019-01-01', 'M');");
+});
+
+test('format plugin: an unknown second argument is not flagged', () => {
+  assertNotFlagged("function parse(format) { return dayjs('230701', format); }", "parse('YYMMDD');");
+  assertNotFlagged("const parse = (input, format) => dayjs(input, format);", "parse('230701', 'YYMMDD');");
+  assertNotFlagged("[['230701', 'YYMMDD']].forEach(([input, format]) => dayjs(input, format));");
+  assertNotFlagged("const { format } = { format: 'YYMMDD' };", "dayjs('230701', format);");
+  assertNotFlagged("dayjs('230701', 'YY' + 'MMDD');");
+  assertNotFlagged("const year = 'YY';", "dayjs('230701', `${year}MMDD`);");
+  assertNotFlagged("dayjs('230701', { format: 'YYMMDD' });");
+  assertNotFlagged("dayjs('230701', null);");
+  assertNotFlagged("dayjs('230701', undefined);");
+  assertNotFlagged("dayjs('230701', neverAssigned);");
+});
+
+test('format plugin: a call with one argument or none is not flagged', () => {
+  assertNotFlagged('dayjs();');
+  assertNotFlagged("dayjs('YYYY');");
+  assertNotFlagged("dayjs('a, YYYY');");
+  assertNotFlagged("dayjs.utc('YYYY');");
+});
+
+test('format plugin: calls inside comments and strings are not flagged', () => {
+  assertNotFlagged("// dayjs('230701', 'YYMMDD')");
+  assertNotFlagged("/* dayjs('230701', 'YYMMDD') */");
+  assertNotFlagged(lines('/*', " dayjs('230701', 'YYMMDD')", '*/'));
+  assertNotFlagged('const s = "dayjs(\'230701\', \'YYMMDD\')";');
+  assertNotFlagged("test('dayjs(\"230701\", \"YYMMDD\") is valid', () => {});");
+  assertNotFlagged("const s = `dayjs('230701', 'YYMMDD')`;");
+});
+
+test('format plugin: nested calls, brackets and commas in the first argument do not hide the second', () => {
+  assertFlagged("dayjs(['23', '07', '01'].join(','), 'YY,MM,DD');");
+  assertFlagged("dayjs(pad(23, 7), 'YYMM');");
+  assertFlagged("dayjs('23,07', 'YY,MM');");
+  assertFlagged("dayjs({ y: 1, m: 2 }, 'YYYY');");
+  assertFlagged("dayjs(dayjs('2020-01-01').format('YYYY'), 'YYYY');");
+  assertFlagged("dayjs('230701' /* a, b) */, 'YYMMDD');");
+  assertFlagged('dayjs(', "  '230701',", "  'YYMMDD',", ');');
+  assertNotFlagged("dayjs(pad('230701', 'YYMMDD'));");
+  assertNotFlagged("dayjs(['230701', 'YYMMDD']);");
+});
+
+test('format plugin: every documented token makes a format string', () => {
+  for (const f of ['Y', 'YY', 'M', 'D', 'H', 'S', 'X', 'L', 'LT', 'hh', 'mm', 'ss', 'h', 'k', 'm', 's', 'x', 'h:m', 'DD.MM.YYYY']) {
+    assertFlagged(`dayjs('1', '${f}');`);
+  }
+});
+
+test('format plugin: a string without a token, or with tokens only in [escaped] text, is not a format', () => {
+  for (const f of ['', 'en', 'de', 'hello', '-', '[YYYY]', '[D] [M]']) assertNotFlagged(`dayjs('1', '${f}');`);
+  assertFlagged("dayjs('at 2020', '[at] YYYY');");
+});
+
+test('format plugin: several bad calls give the reason once, one bad call among good ones is enough', () => {
+  assertFlagged("dayjs('230701', 'YYMMDD');", "dayjs('1', 'M');", "dayjs.utc('1', 'D');");
+  assertFlagged("dayjs('2020-01-01');", "dayjs('2020-01-01', 'UTC');", "dayjs('1', 'M');");
+});
+
+// ================================================================ loadsCustomParseFormat
+
+test('loadsCustomParseFormat: true when code requires the plugin', () => {
+  for (const source of [
+    "dayjs.extend(require('dayjs/plugin/customParseFormat'));",
+    'const customParseFormat = require("dayjs/plugin/customParseFormat");',
+    lines(DAYJS, "// a comment first", PLUGIN, "dayjs('230701', 'YYMMDD');"),
+  ]) assert.equal(loadsCustomParseFormat(source), true, source);
+});
+
+test('loadsCustomParseFormat: false when it is not loaded, only named in a comment or a string, or another plugin', () => {
+  for (const source of [
+    '',
+    DAYJS,
+    "// require('dayjs/plugin/customParseFormat')\ndayjs('2020-01-01');",
+    `/* ${PLUGIN} */`,
+    'const note = "require(\'dayjs/plugin/customParseFormat\')";',
+    "const note = `require('dayjs/plugin/customParseFormat')`;",
+    "const name = 'dayjs/plugin/customParseFormat';",
+    'const customParseFormat = 1;',
+    "dayjs.extend(require('dayjs/plugin/utc'));",
+    "dayjs.extend(require('dayjs/plugin/advancedFormat'));",
+  ]) assert.equal(loadsCustomParseFormat(source), false, source);
+});
+
+test('loadsCustomParseFormat: throws TypeError when source is not a string', () => {
+  for (const source of [undefined, null, 42, {}, ['x'], true]) {
+    assert.throws(() => loadsCustomParseFormat(source), TypeError, String(source));
+  }
+});
+
+test('format plugin: the real proofs/929.test.cjs loads the plugin and is ok', () => {
+  const source = readFileSync(new URL('../../proofs/929.test.cjs', import.meta.url), 'utf8');
+  assert.deepEqual(checkFormatPlugin(source), { ok: true, reasons: [] });
 });

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { buildReproducerPrompt, parseReproducerResult } from '../agents/reproducer.js';
 import { SCEPTIC_SCHEMA, buildScepticPrompt, parseScepticResult } from '../agents/sceptic.js';
 import { projectDirs } from '../cli/common.js';
-import { checkProofSource, checkTest } from '../tools/check_test.js';
+import { checkFormatPlugin, checkProofSource, checkTest } from '../tools/check_test.js';
 import { fetchIssue } from '../tools/fetch_issues.js';
 import { PROBE_OUTCOMES, findFixVersion } from '../tools/find_fix_version.js';
 import { groupDuplicates } from '../tools/group_duplicates.js';
@@ -20,7 +20,7 @@ import { FORK_REPO } from '../tools/github_api.js';
 import { hooksConfigFor, refusalsFileFor } from '../tools/hook_guard.js';
 import { runZones } from '../tools/issue_zones.js';
 import { renameWithRetry } from '../tools/rename_retry.js';
-import { closePr, mergeRegressionPr } from '../tools/merge_pr.js';
+import { closePr, closeStalePr, mergeRegressionPr } from '../tools/merge_pr.js';
 import { buildPrBody, openPr } from '../tools/open_pr.js';
 import { FORK_PROJECT_KEY } from '../tools/sonar_api.js';
 import { sonarCoverage } from '../tools/sonar_coverage.js';
@@ -32,6 +32,9 @@ import { DEFAULT_WORK_ROOT, PROJECT_ROOT, prepareWorktree, resetWorktree } from 
 
 /** Attempts per issue: the first Reproducer try and one retry (the judge → reproducer loop's maxPasses). */
 export const MAX_ATTEMPTS = 2;
+
+/** Tirion calls one Sceptic review may take: the first and one retry when it gives no valid answer. */
+export const SCEPTIC_TRIES = 2;
 
 /**
  * The default fork clone, the dayjs fork the Reproducer works in: a folder named `dayjs-nightshift` next to this repo,
@@ -52,9 +55,9 @@ export const VERSION_LEVEL_NOTE = 'version level: commit bisect not built, so no
 /** The real modules every step uses; deps.tools replaces any of them (tests pass fakes). */
 export const REAL_STEP_TOOLS = Object.freeze({
   fetchIssue, npmVersions, pickCandidates, prepareWorktree, resetWorktree, buildReproducerPrompt, runTirion,
-  parseReproducerResult, checkProofSource, checkTest, installVersion, runRepro, findFixVersion, groupDuplicates,
+  parseReproducerResult, checkProofSource, checkFormatPlugin, checkTest, installVersion, runRepro, findFixVersion, groupDuplicates,
   listRecords, buildScepticPrompt, parseScepticResult, decideVerdict, writeRecord, toForkTest, lintForkTest, openPr,
-  sonarGate, mergeRegressionPr, closePr, sonarCoverage,
+  sonarGate, mergeRegressionPr, closePr, closeStalePr, sonarCoverage,
 });
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -94,7 +97,7 @@ function sha256(text) {
  *   sonar_gate, publish). The night CLI turns it on unless --no-gate; false skips those steps, and records say so.
  * @param {string} [config.sonarToken]   SONAR_TOKEN; required (non-empty) with gate, as is token.
  * @param {string} [config.forkRepo=FORK_REPO]  @param {string} [config.sonarProjectKey=FORK_PROJECT_KEY]
- * @param {number} [config.gateTimeoutMs=1200000]  @param {number} [config.gateIntervalMs=30000]
+ * @param {number} [config.gateTimeoutMs=480000]  @param {number} [config.gateIntervalMs=30000]
  * @param {number} [config.mergeTimeoutMs=600000]  Positive integers: sonarGate's and mergeRegressionPr's waits
  *   (stepTimeouts adds headroom on top).
  * @param {boolean} [config.guardHook=false]  Pass hook_guard's PreToolUse hook to the Reproducer (--hooks-config), so a
@@ -119,7 +122,7 @@ export function checkStepConfig(config) {
     forkDir: DEFAULT_FORK_DIR, workRoot: DEFAULT_WORK_ROOT, providerProfile: 'claude-plan',
     reproducerTimeoutSec: 900, scepticTimeoutSec: 300, reproducerMaxRequests: 40, scepticMaxRequests: 8,
     tz: 'UTC', fetch: globalThis.fetch, gate: false, forkRepo: FORK_REPO, sonarProjectKey: FORK_PROJECT_KEY,
-    gateTimeoutMs: 1_200_000, gateIntervalMs: 30_000, mergeTimeoutMs: 600_000, guardHook: false, nodeExe: process.execPath,
+    gateTimeoutMs: 480_000, gateIntervalMs: 30_000, mergeTimeoutMs: 600_000, guardHook: false, nodeExe: process.execPath,
     ...Object.fromEntries(Object.entries(config).filter(([, v]) => v !== undefined)),
   };
   for (const key of ['root', 'forkDir', 'workRoot', 'tirionExe']) {
@@ -260,7 +263,7 @@ const costOf = (result) => (typeof result?.costUsd === 'number' && Number.isFini
  * @returns {Promise<{ outcome: 'ready'|'not_checked', issue: { number: number, title: string, body: string }|null,
  *   reportedVersion: string|null, versionSource: 'issue_text'|'release_at_creation'|null, latestVersion: string|null,
  *   tz: string, zones: string[], reason: string|null, summary: string }>}  Plain JSON. tz = deps.config.tz (default
- *   'UTC'). zones = runZones({ base: tz, text: title + '\n' + body }): up to 3 IANA zones the issue writes by name,
+ *   'UTC'). zones = runZones({ base: tz, text: title + '\n' + body }): up to 3 zones the issue writes by name or as a UTC offset,
  *   then tz last (PLAN.md Phase 3 fix 1); [tz] when the issue is unavailable.
  *   1. tools.fetchIssue({ number, token, fetch, cacheDir, now }) gives no issue (outcome 'not_found', or
  *      'rate_limited' with no cache) → 'not_checked', reason 'issue_unavailable:<its outcome>', issue null, versions null.
@@ -460,22 +463,32 @@ export async function reproducerStep(args, deps, ctx) {
  *   3. tools.runRepro({ testFile: proofFile, versionDir, expectedVersion: latestVersion, tz }) on today's version, once
  *      per zone of scout.zones (or [scout.tz]), in that order (the issue's zones first, the base zone scout.tz last).
  *      The base zone's run is `latest` (the last zone's when scout.tz is not in the list).
- *   4. tools.checkTest({ issueText: title + '\n' + body, assertions: <the base zone's run's assertions> }).
- *   ok = the base zone's run did not crash and checkTest is ok. reasons = ['crashed_latest:<run reason>'] when it
- *   crashed, then checkTest's reasons. A crash in an issue zone is kept in latestRuns but does not make the test weak.
+ *   4. tools.checkFormatPlugin(<proof text>): a format string parsed without customParseFormat makes the test weak,
+ *      because it fails whatever dayjs does (#2382).
+ *   5. tools.checkTest({ issueText: title + '\n' + body, assertions: <the base zone's run's assertions>,
+ *      source: <proof text> }): a true or false counts when its assertion's inputs come from the issue (#929).
+ *   ok = the base zone's run did not crash and both checks are ok. reasons = ['crashed_latest:<run reason>'] when it
+ *   crashed, then checkFormatPlugin's ('missing_plugin:customParseFormat'), then checkTest's reasons. A test with some
+ *   values from the issue and some not is ok; notFound goes to the Sceptic. A crash in an issue zone is kept in latestRuns but does not make the test weak.
  * @param {{ issue: number, scout: object, rep: object }} args  rep: reproducerStep's output with outcome 'written'.
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ ok: boolean, attempt: number, reasons: string[], latest: object|null, latestRuns: object[],
- *   checked: Array<{ method: string, value: string|number, found: boolean }>, summary: string }>}
+ *   checked: Array<{ method: string, value: string|number|boolean, found: boolean }>, notFound: Array<string|number|boolean>,
+ *   summary: string }>}  notFound: checkTest's (the distinct asserted values the issue does not write; [] when the
+ *   proof was not run).
  *   latest: the base zone's run on latestVersion as { kind: 'repro', attempt, version, outcome, reason, tz,
  *   tzOffsetMinutes, tests, failures, zone } (zone: the zone asked for; tz: the child's resolved zone). latestRuns: one
  *   such summary per zone, in zone order (the Examiner reuses them); [] when the proof was not run. summary: 'ok latest
- *   <base outcome>' (plus ' (<zone> <outcome>, ...)' for the issue's zones, in order) or 'weak <reasons joined by ,>'.
+ *   <base outcome>' (plus ' (<zone> <outcome>, ...)' for the issue's zones, in order, and ', <n> not in the issue' when
+ *   notFound is not empty: only the count, because the summary goes into the PR description) or 'weak <reasons joined
+ *   by ,>'.
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt or not 'written'.
  * @throws {Error} the latest version could not be installed ('install_failed:<version>:<reason>').
  * @example await checkTestStep({ issue: 929, scout, rep }, deps)
  *   // → { ok: true, attempt: 1, reasons: [], latest: { kind: 'repro', version: '1.11.13', outcome: 'failed_assertion', ... }, checked: [...], summary: 'ok latest failed_assertion' }
  * @example // expected value made up → { ok: false, reasons: ['expected_not_in_issue'], summary: 'weak expected_not_in_issue', ... }
+ * @example // expects 30 (in the issue) and 31 (not) → { ok: true, reasons: [], notFound: [31], summary: 'ok latest failed_assertion, 1 not in the issue', ... }
+ * @example // dayjs('230701', 'YYMMDD') without the plugin → { ok: false, reasons: ['missing_plugin:customParseFormat'], summary: 'weak missing_plugin:customParseFormat', ... }
  * @example // proof requires 'fs' → { ok: false, reasons: ['unsafe_proof:require_not_allowed'], latest: null, checked: [], ... }
  */
 export async function checkTestStep(args, deps) {
@@ -484,8 +497,8 @@ export async function checkTestStep(args, deps) {
   const attempt = checkAttemptOf(rep, 'rep');
   if (rep.outcome !== 'written' || !isAbsolute(rep.proofFile)) throw new TypeError('rep must be a written reproducer output');
   const { config, tools } = deps;
-  const weak = (reasons, latest = null, checked = [], latestRuns = []) => ({
-    ok: false, attempt, reasons, latest, latestRuns, checked, summary: `weak ${reasons.join(',')}`,
+  const weak = (reasons, latest = null, checked = [], latestRuns = [], notFound = []) => ({
+    ok: false, attempt, reasons, latest, latestRuns, checked, notFound, summary: `weak ${reasons.join(',')}`,
   });
   const source = await readFile(rep.proofFile, 'utf8');
   const screen = tools.checkProofSource(source);
@@ -505,13 +518,16 @@ export async function checkTestStep(args, deps) {
   const base = baseIndexOf(zones, scout.tz);
   const run = runs[base];
   const latest = latestRuns[base];
-  const check = tools.checkTest({ issueText: `${scout.issue.title}\n${scout.issue.body}`, assertions: run.assertions ?? [] });
-  const reasons = [...(run.outcome === 'crashed' ? [`crashed_latest:${run.reason}`] : []), ...check.reasons];
-  if (reasons.length > 0) return weak(reasons, latest, check.checked, latestRuns);
+  const check = tools.checkTest({ issueText: `${scout.issue.title}\n${scout.issue.body}`, assertions: run.assertions ?? [], source });
+  const plugin = tools.checkFormatPlugin(source);
+  const notFound = Array.isArray(check.notFound) ? check.notFound : [];
+  const reasons = [...(run.outcome === 'crashed' ? [`crashed_latest:${run.reason}`] : []), ...plugin.reasons, ...check.reasons];
+  if (reasons.length > 0) return weak(reasons, latest, check.checked, latestRuns, notFound);
   const others = latestRuns.filter((_, i) => i !== base).map((r) => `${r.zone} ${r.outcome}`);
   return {
-    ok: true, attempt, reasons: [], latest, latestRuns, checked: check.checked,
-    summary: `ok latest ${run.outcome}${others.length ? ` (${others.join(', ')})` : ''}`,
+    ok: true, attempt, reasons: [], latest, latestRuns, checked: check.checked, notFound,
+    summary: `ok latest ${run.outcome}${others.length ? ` (${others.join(', ')})` : ''}`
+      + `${notFound.length > 0 ? `, ${notFound.length} not in the issue` : ''}`,
   };
 }
 
@@ -669,8 +685,11 @@ export async function sonarGateStep(args, deps) {
  * publish (code): what happens to the test PR once the verdict is final. Only regression tests auto-merge, and only
  * after CI and the gate pass (AGENTS.md); a still-broken test stays open (red CI shows the bug); a PR that proves
  * nothing is closed.
- *   - gate off, judge not final, or no ready PR of the judge's attempt → outcome 'none' (reason 'gate_off',
- *     'not_final' or 'no_pr').
+ *   - gate off or judge not final → outcome 'none' (reason 'gate_off' or 'not_final').
+ *   - no ready PR of the judge's attempt (the final pass stopped before one, e.g. weak or lint_failed) →
+ *     tools.closeStalePr({ issue, kind: 'test', nightId, token, fetch, forkRepo }): the PR an earlier pass left open on
+ *     this issue and night's branch holds a test that was thrown out. 'closed' → outcome 'closed', reason 'stale_pr'
+ *     (summary 'closed #<number> stale_pr'); 'none' → outcome 'none', reason 'no_pr'.
  *   - verdict 'already_fixed' with this attempt's gate passed → tools.mergeRegressionPr({ number, headSha, gate:
  *     { outcome, analysedSha }, token, fetch, forkRepo, now, sleep?, timeoutMs: mergeTimeoutMs }) → outcome its
  *     outcome ('merged' or 'refused'); after a merge, tools.sonarCoverage({ projectKey, pullRequest, token: sonarToken,
@@ -683,7 +702,9 @@ export async function sonarGateStep(args, deps) {
  * @returns {Promise<{ outcome: 'none'|'merged'|'refused'|'left_open'|'closed', reason: string|null,
  *   merge: { outcome: string, reason: string|null }|null, coverage: { before: number, after: number, change: number }|null,
  *   summary: string }>}  summary: '<outcome> #<number>' plus ' <reason>' when there is one, or 'none <reason>'.
- * @throws {TypeError} issue not a positive integer. Tool errors pass through.
+ * @throws {TypeError} issue not a positive integer. Tool errors pass through (e.g. 'github_http:502:pull'), so the
+ *   step's retry runs it again; every path is safe to rerun.
+ * @example // pass 1 opened #12, pass 2 was lint_failed → { outcome: 'closed', reason: 'stale_pr', merge: null, coverage: null, summary: 'closed #12 stale_pr' }
  */
 export async function publishStep(args, deps) {
   const { issue, judge } = args ?? {};
@@ -694,8 +715,12 @@ export async function publishStep(args, deps) {
   if (!isPlainObject(judge) || judge.final !== true) return none('not_final');
   const pr = sameAttempt(args.pr, judge.attempt);
   const gate = sameAttempt(args.gate, judge.attempt);
-  if (!pr?.ready || !isPositiveInt(pr.number)) return none('no_pr');
   const github = { token: config.token, fetch: config.fetch, forkRepo: config.forkRepo };
+  if (!pr?.ready || !isPositiveInt(pr.number)) {
+    const stale = await tools.closeStalePr({ ...github, issue, kind: 'test', nightId: config.nightId });
+    if (stale.outcome !== 'closed') return none('no_pr');
+    return { outcome: 'closed', reason: 'stale_pr', merge: null, coverage: null, summary: `closed #${stale.number} stale_pr` };
+  }
   const done = (outcome, reason, merge = null, coverage = null) => ({
     outcome, reason, merge, coverage, summary: `${outcome} #${pr.number}${reason ? ` ${reason}` : ''}`,
   });
@@ -720,49 +745,6 @@ export async function publishStep(args, deps) {
   return done(closed.outcome, gate?.ok === true ? null : 'gate_not_passed');
 }
 
-/**
- * Examiner (code): runs the proof on the reported version (today's run comes from check_test), searches for the first
- * fixed version, and checks the ledger for a duplicate. Verdicts stay at version level: bisect_commit is not built,
- * so commit and failingLine are always null for now.
- *   1. The zone (PLAN.md Phase 3 fix 1; the same code as open_pr's zone, so the fork test and the record agree): the
- *      proof runs on the reported version in each zone of scout.zones (or
- *      [scout.tz]) in order, the issue's zones first and the base zone scout.tz last, and the first zone where that
- *      run is failed_assertion is used; when none is, the base zone. When check_test's latestRuns is missing or does
- *      not have one run per zone (an output from before zones), only the base zone [scout.tz] is used.
- *      reported === latest → the reported runs are check_test's latestRuns (its latest when latestRuns is missing).
- *      Otherwise tools.installVersion(reported) once per zone tried; not 'installed'/'cached' → stop, reported run
- *      null, zone the base, and a note 'install_failed:<version>:<outcome>' (the judge then gets 'reported_not_run');
- *      else tools.runRepro per zone, stopping at the first failed_assertion.
- *      latest = check_test's latestRuns entry of that zone (its latest when missing). tz = that zone.
- *   2. Only when the reported run is failed_assertion, the latest passed and reported < latest: tools.findFixVersion
- *      over tools.npmVersions().versions with a probe that installs a version (not installed → 'install_failed') and
- *      runs the proof in that zone (its outcome). Probes are saved after each one to probeFilePath(cacheDir, issue,
- *      proofSha256, zone),
- *      as { issue, proofSha256, saved: { <version>: <outcome> } }, and passed back as `saved`, so a rerun of the step
- *      after a crash repeats no probe. A saved file for another proof is never read (the name holds the proof's hash).
- *   3. tools.groupDuplicates over tools.listRecords({ dir: ledgerDir }) without this issue, plus
- *      { issue, commit: null, failingLine: null }; duplicateOf = its duplicateOf[issue] or null.
- * @param {{ issue: number, scout: object, rep: object, check: object }} args  check: checkTestStep's output for the
- *   same attempt, with ok true.
- * @param {ReturnType<typeof createStepDeps>} deps
- * @returns {Promise<{ attempt: number, reported: object|null, latest: object, fixVersion: string|null,
- *   fixSearch: null|{ outcome: 'found'|'not_monotonic'|'crashed'|'install_failed', lastBad: string, firstGood: string,
- *     probes: Array<{ version: string, outcome: string, saved: boolean }> }, duplicateOf: number|null, commit: null,
- *   failingLine: null, level: 'version', tz: string, zoneRuns: object[], notes: string[], summary: string }>}
- *   reported / latest: run summaries as in check_test, in the chosen zone. zoneRuns: the reported runs of every other
- *   zone tried, in zone order (not chosen; with no zone failing that is every issue zone; [] with one zone). summary: 'reported <outcome|not_run>, latest <outcome>' plus
- *   ', fix <version>' and ', duplicate of #<n>' when found, and ', zone <tz>' when tz is not the base zone.
- * @example // #1272, zones ['America/New_York', 'UTC']: the proof fails in UTC on both versions; in America/New_York it
- *   // fails on 1.9.7 and passes today → tz 'America/New_York', fixVersion found by probes run in America/New_York,
- *   // summary 'reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York'
- * @throws {TypeError} issue not a positive integer; rep without a valid attempt; check missing, of another attempt or
- *   not ok. Errors of the tools (e.g. npm unreachable with no cache) pass through, so the step's retry runs again.
- * @example await examinerStep({ issue: 929, scout, rep, check }, deps)
- *   // reported 1.8.28 failed_assertion, latest 1.11.13 passed, probes 1.10.x …
- *   // → { attempt: 1, reported: {...}, latest: {...}, fixVersion: '1.10.5', fixSearch: { outcome: 'found', ... },
- *   //     duplicateOf: null, commit: null, failingLine: null, level: 'version', notes: [], summary: 'reported failed_assertion, latest passed, fix 1.10.5' }
- * @example // both versions fail → fixVersion null, fixSearch null, summary 'reported failed_assertion, latest failed_assertion'
- */
 /** Runs the proof on one version in one zone: { installed, run } (run null when the version did not install). */
 function proofRunner(rep, deps) {
   const { config, tools } = deps;
@@ -810,6 +792,49 @@ async function chooseVerdictZone({ scout, rep, check, attempt }, deps) {
   return { zones, base, chosen, tz: zones[chosen], tried, latestRuns, notes };
 }
 
+/**
+ * Examiner (code): runs the proof on the reported version (today's run comes from check_test), searches for the first
+ * fixed version, and checks the ledger for a duplicate. Verdicts stay at version level: bisect_commit is not built,
+ * so commit and failingLine are always null for now.
+ *   1. The zone (PLAN.md Phase 3 fix 1; the same code as open_pr's zone, so the fork test and the record agree): the
+ *      proof runs on the reported version in each zone of scout.zones (or
+ *      [scout.tz]) in order, the issue's zones first and the base zone scout.tz last, and the first zone where that
+ *      run is failed_assertion is used; when none is, the base zone. When check_test's latestRuns is missing or does
+ *      not have one run per zone (an output from before zones), only the base zone [scout.tz] is used.
+ *      reported === latest → the reported runs are check_test's latestRuns (its latest when latestRuns is missing).
+ *      Otherwise tools.installVersion(reported) once per zone tried; not 'installed'/'cached' → stop, reported run
+ *      null, zone the base, and a note 'install_failed:<version>:<outcome>' (the judge then gets 'reported_not_run');
+ *      else tools.runRepro per zone, stopping at the first failed_assertion.
+ *      latest = check_test's latestRuns entry of that zone (its latest when missing). tz = that zone.
+ *   2. Only when the reported run is failed_assertion, the latest passed and reported < latest: tools.findFixVersion
+ *      over tools.npmVersions().versions with a probe that installs a version (not installed → 'install_failed') and
+ *      runs the proof in that zone (its outcome). Probes are saved after each one to probeFilePath(cacheDir, issue,
+ *      proofSha256, zone),
+ *      as { issue, proofSha256, saved: { <version>: <outcome> } }, and passed back as `saved`, so a rerun of the step
+ *      after a crash repeats no probe. A saved file for another proof is never read (the name holds the proof's hash).
+ *   3. tools.groupDuplicates over tools.listRecords({ dir: ledgerDir }) without this issue, plus
+ *      { issue, commit: null, failingLine: null }; duplicateOf = its duplicateOf[issue] or null.
+ * @param {{ issue: number, scout: object, rep: object, check: object }} args  check: checkTestStep's output for the
+ *   same attempt, with ok true.
+ * @param {ReturnType<typeof createStepDeps>} deps
+ * @returns {Promise<{ attempt: number, reported: object|null, latest: object, fixVersion: string|null,
+ *   fixSearch: null|{ outcome: 'found'|'not_monotonic'|'crashed'|'install_failed', lastBad: string, firstGood: string,
+ *     probes: Array<{ version: string, outcome: string, saved: boolean }> }, duplicateOf: number|null, commit: null,
+ *   failingLine: null, level: 'version', tz: string, zoneRuns: object[], notes: string[], summary: string }>}
+ *   reported / latest: run summaries as in check_test, in the chosen zone. zoneRuns: the reported runs of every other
+ *   zone tried, in zone order (not chosen; with no zone failing that is every issue zone; [] with one zone). summary: 'reported <outcome|not_run>, latest <outcome>' plus
+ *   ', fix <version>' and ', duplicate of #<n>' when found, and ', zone <tz>' when tz is not the base zone.
+ * @example // #1272, zones ['America/New_York', 'UTC']: the proof fails in UTC on both versions; in America/New_York it
+ *   // fails on 1.9.7 and passes today → tz 'America/New_York', fixVersion found by probes run in America/New_York,
+ *   // summary 'reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York'
+ * @throws {TypeError} issue not a positive integer; rep without a valid attempt; check missing, of another attempt or
+ *   not ok. Errors of the tools (e.g. npm unreachable with no cache) pass through, so the step's retry runs again.
+ * @example await examinerStep({ issue: 929, scout, rep, check }, deps)
+ *   // reported 1.8.28 failed_assertion, latest 1.11.13 passed, probes 1.10.x …
+ *   // → { attempt: 1, reported: {...}, latest: {...}, fixVersion: '1.10.5', fixSearch: { outcome: 'found', ... },
+ *   //     duplicateOf: null, commit: null, failingLine: null, level: 'version', notes: [], summary: 'reported failed_assertion, latest passed, fix 1.10.5' }
+ * @example // both versions fail → fixVersion null, fixSearch null, summary 'reported failed_assertion, latest failed_assertion'
+ */
 export async function examinerStep(args, deps) {
   const { issue, scout, rep } = args ?? {};
   checkIssueArg(issue);
@@ -869,24 +894,30 @@ export async function examinerStep(args, deps) {
  * Examiner's results is not final (unsettled either way) or is 'duplicate' (the duplicate rule comes before the veto).
  * Otherwise tools.runTirion({ role: 'sceptic', issue, nightId, cwd: <workRoot>/issue-<n>-sceptic (an empty folder, created),
  * prompt: tools.buildScepticPrompt({ issue: scout.issue, testSource, tz: scout.tz, zones: scout.zones (or [scout.tz]),
- * verdictZone: exam.tz (the zone the Examiner's verdict came from; scout.tz when exam.tz is missing) }),
+ * verdictZone: exam.tz (the zone the Examiner's verdict came from; scout.tz when exam.tz is missing), notInIssue: the
+ * same attempt's check.notFound ([] when check is missing or has none) }),
  * schema: SCEPTIC_SCHEMA, model: scepticModel,
  * providerProfile, timeoutSec: scepticTimeoutSec, maxRequests: scepticMaxRequests, costCapUsd, tirionExe, signal })
- * and tools.parseScepticResult. Fails closed: when the Sceptic gives no valid answer (timeout, failed,
- * schema_invalid), it counts as a veto with reason 'sceptic_<outcome>:<reason>'.
- * @param {{ issue: number, scout: object, rep: object, exam: object }} args  exam: examinerStep's output, same attempt.
+ * and tools.parseScepticResult. When that gives no valid answer (timeout, failed, schema_invalid), the same call is made
+ * once more (SCEPTIC_TRIES 2, same session; not when signal is already aborted). Still no valid answer → outcome is
+ * the last call's, veto false, reason 'sceptic_<outcome>:<reason>'. A failure is never a veto (#1137 lost its retry to
+ * one) and never a pass: the judge sees the outcome and ends the issue as could_not_reproduce 'sceptic_failed'.
+ * @param {{ issue: number, scout: object, rep: object, exam: object, check?: object|null }} args  exam: examinerStep's
+ *   output, same attempt; check: checkTestStep's output.
  * @param {ReturnType<typeof createStepDeps>} deps
  * @param {{ signal?: AbortSignal }} [ctx]
  * @returns {Promise<{ attempt: number, skipped: boolean, outcome: 'ok'|'timeout'|'failed'|'schema_invalid'|'skipped',
  *   veto: boolean, reason: string, costUsd: number, modelRequests: number|null, summary: string }>}
- *   skipped: outcome 'skipped', veto false, reason 'not_needed:<decideVerdict reason>', costUsd 0.
- *   summary: 'skipped <reason>', 'veto: <reason>' or 'no veto: <reason>' (reason clipped to 300 characters), then
- *   requestsTag(modelRequests) for a Tirion call.
+ *   skipped: outcome 'skipped', veto false, reason 'not_needed:<decideVerdict reason>', costUsd 0. costUsd and
+ *   modelRequests are summed over the calls made (modelRequests null when no call reported any).
+ *   summary: 'skipped <reason>', 'veto: <reason>', 'no veto: <reason>' or 'no answer: <reason>' (both calls failed;
+ *   reason clipped to 300 characters), then requestsTag(modelRequests) for a Tirion call.
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; exam missing or of another attempt.
  * @example await scepticStep({ issue: 929, scout, rep, exam }, deps, { signal })
  *   // → { attempt: 1, skipped: false, outcome: 'ok', veto: false, reason: 'Faithful to the report.', costUsd: 0.05, ... }
  * @example // latest crashed → { skipped: true, outcome: 'skipped', veto: false, reason: 'not_needed:crashed_latest', costUsd: 0, ... }
- * @example // Tirion timed out → { outcome: 'timeout', veto: true, reason: 'sceptic_timeout:exit_143', ... }
+ * @example // the first call fails, the second answers → as if only the second had run, with both calls' cost
+ * @example // Tirion timed out twice → { outcome: 'timeout', veto: false, reason: 'sceptic_timeout:exit_143', summary: 'no answer: sceptic_timeout:exit_143', ... }
  */
 export async function scepticStep(args, deps, ctx) {
   const { issue, scout, rep } = args ?? {};
@@ -906,25 +937,39 @@ export async function scepticStep(args, deps, ctx) {
   const cwd = path.join(config.workRoot, `issue-${issue}-sceptic`);
   await mkdir(cwd, { recursive: true });
   const testSource = await readFile(rep.proofFile, 'utf8');
-  const result = await tools.runTirion({
-    role: 'sceptic', issue, nightId: config.nightId, cwd,
-    prompt: tools.buildScepticPrompt({
-      issue: scout.issue, testSource, tz: scout.tz, zones: zonesOf(scout),
-      verdictZone: typeof exam.tz === 'string' && exam.tz !== '' ? exam.tz : scout.tz,
-    }),
-    schema: SCEPTIC_SCHEMA, model: config.scepticModel, providerProfile: config.providerProfile,
-    timeoutSec: config.scepticTimeoutSec, maxRequests: config.scepticMaxRequests, costCapUsd: config.costCapUsd,
-    tirionExe: config.tirionExe, signal: ctx?.signal,
+  const check = sameAttempt(args.check, attempt);
+  const prompt = tools.buildScepticPrompt({
+    issue: scout.issue, testSource, tz: scout.tz, zones: zonesOf(scout),
+    verdictZone: typeof exam.tz === 'string' && exam.tz !== '' ? exam.tz : scout.tz,
+    notInIssue: Array.isArray(check?.notFound) ? check.notFound : [],
   });
-  const parsed = tools.parseScepticResult(result);
-  const spent = { costUsd: costOf(result), modelRequests: Number.isInteger(result?.modelRequests) ? result.modelRequests : null };
-  const veto = parsed.outcome === 'ok' ? parsed.veto : true;
-  const reason = parsed.outcome === 'ok' ? parsed.reason : `sceptic_${parsed.outcome}:${parsed.reason}`;
+  const spent = { costUsd: 0, modelRequests: null };
+  let parsed = null;
+  for (let call = 1; call <= SCEPTIC_TRIES; call += 1) {
+    const result = await tools.runTirion({
+      role: 'sceptic', issue, nightId: config.nightId, cwd, prompt,
+      schema: SCEPTIC_SCHEMA, model: config.scepticModel, providerProfile: config.providerProfile,
+      timeoutSec: config.scepticTimeoutSec, maxRequests: config.scepticMaxRequests, costCapUsd: config.costCapUsd,
+      tirionExe: config.tirionExe, signal: ctx?.signal,
+    });
+    parsed = tools.parseScepticResult(result);
+    spent.costUsd += costOf(result);
+    if (Number.isInteger(result?.modelRequests)) spent.modelRequests = (spent.modelRequests ?? 0) + result.modelRequests;
+    if (parsed.outcome === 'ok' || ctx?.signal?.aborted === true) break;
+  }
+  const answered = parsed.outcome === 'ok';
+  const veto = answered && parsed.veto;
+  const reason = answered ? parsed.reason : `sceptic_${parsed.outcome}:${parsed.reason}`;
+  let verb = 'no answer';
+  if (answered) verb = veto ? 'veto' : 'no veto';
   return {
     attempt, skipped: false, outcome: parsed.outcome, veto, reason, ...spent,
-    summary: `${veto ? 'veto' : 'no veto'}: ${clip(reason)}${requestsTag(spent.modelRequests)}`,
+    summary: `${verb}: ${clip(reason)}${requestsTag(spent.modelRequests)}`,
   };
 }
+
+/** The Sceptic outcomes that are not an answer: neither a veto nor a pass. */
+const SCEPTIC_FAILURES = new Set(['timeout', 'failed', 'schema_invalid']);
 
 /** The distinct expected values a weak check_test (expected_not_in_issue) could not find in the issue. */
 function notFoundOf(check) {
@@ -932,7 +977,7 @@ function notFoundOf(check) {
   const values = (Array.isArray(check.checked) ? check.checked : [])
     .filter((entry) => isPlainObject(entry) && entry.found === false)
     .map((entry) => entry.value)
-    .filter((value) => typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value)));
+    .filter((value) => ['string', 'boolean'].includes(typeof value) || Number.isFinite(value));
   return [...new Set(values)];
 }
 
@@ -947,8 +992,12 @@ function notFoundOf(check) {
  *   - this attempt's open_pr missing or not ready otherwise → cause 'pr_failed:<its reason, or missing>' (unsettled);
  *   - this attempt's sonar_gate missing or not ok → cause 'sonar_rejected:<its reason, or missing>' (unsettled): a
  *     verdict counts only when SonarQube passed the test (or the gate is off: its outcome is then 'skipped', ok true);
+ *   - this attempt's Sceptic gave no answer (outcome 'timeout', 'failed' or 'schema_invalid', whatever its veto says) →
+ *     verdict 'could_not_reproduce', reason 'sceptic_failed', final on any attempt: the test was never reviewed, and a
+ *     new test would not fix the Sceptic, so the Reproducer gets no retry (decideVerdict on no runs, as the last
+ *     attempt). The runs, tz and fixVersion are still the Examiner's; the detail is in runs' sceptic.reason;
  *   - otherwise decideVerdict({ reported, latest, fixVersion, duplicateOf } from the Examiner, vetoed: sceptic.veto }).
- *   Always attempt = rep.attempt, maxAttempts = MAX_ATTEMPTS (2), so attempt 2 is always final.
+ *   Otherwise attempt = rep.attempt, maxAttempts = MAX_ATTEMPTS (2), so attempt 2 is always final.
  *   reason = the cause when there is one; 'sceptic_veto:<sceptic reason>' for a veto; else decideVerdict's reason.
  *   retry = not final. verdict = decideVerdict's verdict when final, else null.
  *   totalCostUsd = prev.totalCostUsd (when prev is attempt - 1) + rep.costUsd + this attempt's sceptic costUsd.
@@ -956,7 +1005,7 @@ function notFoundOf(check) {
  *     sceptic: { skipped, veto, reason }|null } + its repro runs (reported, latest; or check_test's latest run for a
  *     weak test) + { kind: 'fix_search', attempt, ...fixSearch } when one ran. Every entry is plain JSON.
  *   notFound = when this attempt's check_test is not ok and its reasons include 'expected_not_in_issue': the distinct
- *     `value`s of its `checked` entries with found false, in order (strings and finite numbers only); else [].
+ *     `value`s of its `checked` entries with found false, in order (strings, finite numbers and booleans only); else [].
  *     reproducerStep shows them to the Reproducer on the retry.
  *   sonarFindings = for a 'sonar_rejected' cause, the gate's findings (else []); reproducerStep shows them too.
  *   lintFindings = for the 'weak_test:fork_lint' cause, open_pr's lintFindings (else []); reproducerStep shows them.
@@ -969,7 +1018,7 @@ function notFoundOf(check) {
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, verdict: string|null, reason: string,
  *   fixVersion: string|null, duplicateOf: number|null, proofFile: string|null, totalCostUsd: number, runs: object[],
- *   notFound: Array<string|number>, sonarFindings: object[], lintFindings: object[], tz: string|null, pr: object|null,
+ *   notFound: Array<string|number|boolean>, sonarFindings: object[], lintFindings: object[], tz: string|null, pr: object|null,
  *   gate: object|null, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
  * @example // open_pr { ready: false, outcome: 'lint_failed', lintFindings: [{ rule: 'no-unused-vars', line: 4, message: '...' }] }
  *   // → { attempt: 1, retry: true, reason: 'weak_test:fork_lint', lintFindings: [{ rule: 'no-unused-vars', line: 4, ... }], ... }
@@ -979,9 +1028,11 @@ function notFoundOf(check) {
  *   veto); decideVerdict's own TypeErrors.
  * @example await judgeStep({ issue: 929, rep, check, exam, sceptic, prev: null }, deps)
  *   // → { attempt: 1, retry: false, final: true, verdict: 'still_broken', reason: 'fails_today', ... }
- * @example // weak test on attempt 1 → { attempt: 1, retry: true, final: false, verdict: null, reason: 'weak_test:expected_not_in_issue', ... }
- * @example // #1137: check { ok: false, reasons: ['expected_not_in_issue'], checked: [{ method: 'equal', value: '37 months', found: false }, { method: 'equal', value: 37, found: true }] }
- *   // → { attempt: 1, retry: true, reason: 'weak_test:expected_not_in_issue', notFound: ['37 months'], ... }
+ * @example // Sceptic { outcome: 'failed', veto: false, reason: 'sceptic_failed:tirion' } on attempt 1
+ *   // → { attempt: 1, retry: false, final: true, verdict: 'could_not_reproduce', reason: 'sceptic_failed', ... }
+ * @example // weak test on attempt 1 → { attempt: 1, retry: true, final: false, verdict: null, reason: 'weak_test:no_expected_from_issue', ... }
+ * @example // #1137: check { ok: false, reasons: ['expected_not_in_issue', 'no_expected_from_issue'], checked: [{ method: 'equal', value: '37 months', found: false }] }
+ *   // → { attempt: 1, retry: true, reason: 'weak_test:expected_not_in_issue,no_expected_from_issue', notFound: ['37 months'], ... }
  * @example // veto on attempt 2 → { attempt: 2, retry: false, final: true, verdict: 'could_not_reproduce', reason: 'sceptic_veto:Expected value is made up.', ... }
  */
 export async function judgeStep(args, deps) {
@@ -1003,10 +1054,13 @@ export async function judgeStep(args, deps) {
   if (cause === null && !exam) throw new TypeError('exam is missing for a test that passed check_test');
   if (cause === null && !sceptic) throw new TypeError('sceptic is missing for a test that passed check_test');
   const useRuns = cause === null;
+  const unreviewed = useRuns && SCEPTIC_FAILURES.has(sceptic.outcome);
+  if (unreviewed) cause = 'sceptic_failed';
+  const settled = useRuns && !unreviewed;
   const decided = deps.tools.decideVerdict({
-    reported: useRuns ? exam.reported : null, latest: useRuns ? exam.latest : null,
-    fixVersion: useRuns ? exam.fixVersion : null, duplicateOf: useRuns ? exam.duplicateOf : null,
-    vetoed: useRuns && sceptic?.veto === true, attempt, maxAttempts: MAX_ATTEMPTS,
+    reported: settled ? exam.reported : null, latest: settled ? exam.latest : null,
+    fixVersion: settled ? exam.fixVersion : null, duplicateOf: settled ? exam.duplicateOf : null,
+    vetoed: settled && sceptic.veto === true, attempt: unreviewed ? MAX_ATTEMPTS : attempt, maxAttempts: MAX_ATTEMPTS,
   });
   let reason = cause ?? decided.reason;
   if (cause === null && decided.reason === 'sceptic_veto') reason = `sceptic_veto:${sceptic.reason}`;

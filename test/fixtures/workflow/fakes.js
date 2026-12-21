@@ -63,15 +63,21 @@ export function proofSource(kind = 'good') {
   if (kind === 'unsafe') {
     return "// kind: unsafe\nconst fs = require('fs');\nconst test = require('node:test');\ntest('x', () => { fs.readFileSync('x'); });\n";
   }
-  const expected = kind === 'weak' ? WEAK_EXPECTED : GOOD_EXPECTED;
+  const asserts = expectedOf(kind).map((expected) => `assert.equal(dayjs('2018-04-01').toISOString(), '${expected}');`);
   return [
     `// kind: ${kind}`,
     "const test = require('node:test');",
     "const assert = require('node:assert/strict');",
     "const dayjs = require('dayjs');",
-    `test('strict parse', () => { assert.equal(dayjs('2018-04-01').toISOString(), '${expected}'); });`,
+    `test('strict parse', () => { ${asserts.join(' ')} });`,
     '',
   ].join('\n');
+}
+
+/** The values a proof of this kind asserts: 'mixed' has one the issue writes and one it does not. */
+function expectedOf(kind) {
+  if (kind === 'mixed') return [GOOD_EXPECTED, WEAK_EXPECTED];
+  return [kind === 'weak' ? WEAK_EXPECTED : GOOD_EXPECTED];
 }
 
 function kindOf(source) {
@@ -98,8 +104,10 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
 /**
  * Builds the fake tools. `scenario` (mutable, read at call time):
  *   issues: { [n]: issue | null | 'throw' }  (missing → bugIssue(n))
- *   reproducer: queue of { kind: 'good'|'weak'|'unsafe'|'crash'|'timeout'|'failed'|'missing', cost?, before?() }
- *   sceptic: queue of { veto, reason, cost? } or { outcome, output?, reason?, cost? }
+ *   reproducer: queue of { kind: 'good'|'weak'|'mixed'|'unsafe'|'crash'|'timeout'|'failed'|'missing', cost?, before?() }
+ *   sceptic: queue of { veto, reason, cost?, requests?, before?() } or { outcome, output?, reason?, cost?, requests?, before?() }
+ *     (one entry per Tirion call, so a Sceptic that fails for good needs two)
+ *   checkFormatPlugin(source): a checkFormatPlugin result to return instead of ok (no missing plugin)
  *   fixedIn: version from which runRepro passes (null: every version fails)
  *   outcomeFor(version, tz): a runRepro outcome for that version in that zone, or a falsy value for the default
  *   installs: { [version]: outcome }  (default 'cached')
@@ -112,9 +120,10 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
  *   lintForkTest(input): a lintForkTest result to return (or throw) instead of the default ok, text unchanged
  *   openPr(input): an openPr result to return instead of 'opened' #14
  *   gate: queue of { outcome: 'passed'|'failed'|'timeout', issues? } for sonarGate (default passed)
- *   merge: a mergeRegressionPr result to return instead of 'merged'
+ *   merge: a mergeRegressionPr result, or a function(input) giving (or throwing) one, instead of 'merged'
  *   coverage: a sonarCoverage result to return instead of ok 99.1 → 99.3
  *   closePr: a closePr result to return instead of 'closed'
+ *   closeStalePr(input): a closeStalePr result to return (or throw) instead of 'none' (no stale PR)
  */
 export function makeTools(scenario = {}) {
   const calls = {};
@@ -173,11 +182,13 @@ export function makeTools(scenario = {}) {
       return { outcome: 'ok', output: 'Wrote proof.test.cjs.', costUsd: cost, modelRequests: 3, exitCode: 0, reason: null };
     }
     const s = (scenario.sceptic ?? []).shift() ?? { veto: false, reason: 'Faithful to the report.' };
+    if (s.before) await s.before(input);
     const cost = 'cost' in s ? s.cost : 0.05;
+    const modelRequests = 'requests' in s ? s.requests : 1;
     if (s.outcome) {
-      return { outcome: s.outcome, output: s.output ?? null, costUsd: cost, modelRequests: 1, exitCode: s.outcome === 'timeout' ? 143 : 0, reason: s.reason ?? null };
+      return { outcome: s.outcome, output: s.output ?? null, costUsd: cost, modelRequests, exitCode: s.outcome === 'timeout' ? 143 : 0, reason: s.reason ?? null };
     }
-    return { outcome: 'ok', output: { veto: s.veto, reason: s.reason }, costUsd: cost, modelRequests: 1, exitCode: 0, reason: null };
+    return { outcome: 'ok', output: { veto: s.veto, reason: s.reason }, costUsd: cost, modelRequests, exitCode: 0, reason: null };
   };
 
   tools.installVersion = async (input) => {
@@ -191,14 +202,19 @@ export function makeTools(scenario = {}) {
     const version = input.expectedVersion;
     if (scenario.reproThrow?.(version)) throw new Error(`runRepro crashed on ${version}`);
     const kind = kindOf(readFileSync(input.testFile, 'utf8'));
-    const expected = kind === 'weak' ? WEAK_EXPECTED : GOOD_EXPECTED;
     let outcome;
     if (kind === 'crash') outcome = 'crashed';
     else if (scenario.outcomeFor?.(version, input.tz)) outcome = scenario.outcomeFor(version, input.tz);
     else if (scenario.outcomes?.[version]) outcome = scenario.outcomes[version];
     else if (scenario.fixedIn && compareVersions(version, scenario.fixedIn) >= 0) outcome = 'passed';
     else outcome = 'failed_assertion';
-    return makeRun(version, outcome, expected, input.tz);
+    const assertions = expectedOf(kind).map((expected) => ({ method: 'equal', expected }));
+    return { ...makeRun(version, outcome, GOOD_EXPECTED, input.tz), assertions };
+  };
+
+  tools.checkFormatPlugin = (source) => {
+    note('checkFormatPlugin', source);
+    return scenario.checkFormatPlugin?.(source) ?? { ok: true, reasons: [] };
   };
 
   tools.writeRecord = async (input) => {
@@ -247,6 +263,7 @@ export function makeTools(scenario = {}) {
 
   tools.mergeRegressionPr = async (input) => {
     note('mergeRegressionPr', input);
+    if (typeof scenario.merge === 'function') return scenario.merge(input);
     if (scenario.merge) return scenario.merge;
     return { outcome: 'merged', reason: null, number: input.number, headSha: input.headSha, ci: [], summary: `merged #${input.number}` };
   };
@@ -255,6 +272,13 @@ export function makeTools(scenario = {}) {
     note('closePr', input);
     if (scenario.closePr) return scenario.closePr;
     return { outcome: 'closed', number: input.number, summary: `closed #${input.number}` };
+  };
+
+  tools.closeStalePr = async (input) => {
+    note('closeStalePr', input);
+    if (scenario.closeStalePr) return scenario.closeStalePr(input);
+    const branch = `nightshift/${input.nightId}/issue-${input.issue}-${input.kind}`;
+    return { outcome: 'none', number: null, branch, summary: `none ${branch}` };
   };
 
   tools.sonarCoverage = async (input) => {

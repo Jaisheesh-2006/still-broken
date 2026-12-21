@@ -3,7 +3,7 @@
   "title": "add method with a duration with a fractional second gets rounded up",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/2531.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21h/2531.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.11.10",
@@ -20,7 +20,7 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test runs the issue's own example on a fixed UTC date instead of today's date. It asserts the expected diff of 0 for both cases the issue reports (adding via asSeconds and via asMilliseconds, each compared with adding the duration). So it fails on an assertion while the rounding bug is present and passes once it is fixed."
+        "reason": "The test uses the issue's exact input (a 1.5 second duration) and API calls, and asserts both diffs the issue lists equal the expected 0, so it fails on an assertion while the bug is present. Replacing the current date with a fixed one makes it deterministic without changing the reported behaviour."
       }
     },
     {
@@ -45,7 +45,7 @@
       },
       "failures": [
         {
-          "name": "add with a fractional-second duration does not round the seconds up",
+          "name": "add with a duration of 1.5 seconds matches adding 1.5 seconds",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
         }
@@ -67,7 +67,7 @@
       },
       "failures": [
         {
-          "name": "add with a fractional-second duration does not round the seconds up",
+          "name": "add with a duration of 1.5 seconds matches adding 1.5 seconds",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
         }
@@ -86,9 +86,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 27,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/27",
-      "headSha": "2fb60c2a441ac42fd108e8df91e9e09a61b386bf",
+      "number": 126,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/126",
+      "headSha": "a52309297c1bbf87fc4284c8a3c8562897fb9656",
       "outcome": "opened"
     },
     "sonar": {
@@ -101,7 +101,7 @@
     "coverage": null,
     "publish": "left_open"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.175739,
-  "updatedAt": "2026-12-20T20:26:06.973Z"
+  "nightId": "trial-2026-12-21h",
+  "costUsd": 0.172526,
+  "updatedAt": "2026-12-21T06:03:37.606Z"
 }
