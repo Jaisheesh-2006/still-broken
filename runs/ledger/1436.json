@@ -1,0 +1,107 @@
+{
+  "issue": 1436,
+  "title": "Behavior question, Timezone. First parameter in tz() already wrote timezone? 關於時區的行為問題",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1436.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test runs all three dayjs.tz inputs from the issue. Its expected values are the moment-timezone outputs the issue gives, which honour the explicit offset, so it fails on situations 1 and 3 while the bug is present, and situation 2 is a control that passes either way. With a fixed date and the fixed-offset zone Etc/GMT+4, the result does not depend on the clock or the machine's time zone."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours an explicit offset in the input string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-03-31T04:00:00-04:00'\n- '2021-03-31T00:00:00-04:00'\n               ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours an explicit offset in the input string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-03-31T04:00:00-04:00'\n- '2021-03-31T00:00:00-04:00'\n               ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 94,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/94",
+      "headSha": "c0394a4cbde4f58c37cdb51da746d997dd5327a9",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.187948,
+  "updatedAt": "2026-12-21T00:07:00.354Z"
+}

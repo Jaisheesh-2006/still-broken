@@ -1,0 +1,137 @@
+{
+  "issue": 1226,
+  "title": "Calendar format returns wrong date",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1226.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "calendar() labels dates relative to today (16/11/2020) as the issue expects",
+          "kind": "assertion",
+          "message": "2020-11-17T12:00:00\n+ actual - expected\n\n+ 'Yesterday'\n- 'Tomorrow'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls the same API the issue uses, `today.calendar(dayjs(date), formats)`, with the issue's formats. 'Today' is fixed at 2020-11-16 so the clock can't affect it, and it covers every case the issue lists: 17/11 and 15/11 (labels swapped), 18/11 and 19/11 (day name), 14/11, and a sameElse date, each with the label the issue expects. The one change is 14/11/2020: the issue says 'last Sunday', but that date was a Saturday, so 'Last Saturday' is the right label for the format '[Last] dddd'."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "calendar() labels dates relative to today (16/11/2020) as the issue expects",
+          "kind": "assertion",
+          "message": "2020-11-17T12:00:00\n+ actual - expected\n\n+ 'Yesterday'\n- 'Tomorrow'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "calendar() labels dates relative to today (16/11/2020) as the issue expects",
+          "kind": "assertion",
+          "message": "2020-11-17T12:00:00\n+ actual - expected\n\n+ 'Yesterday'\n- 'Tomorrow'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 63,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/63",
+      "headSha": "bce8a6f3c453c11da02a9f51f7a1a3693ae8de66",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.27255399999999996,
+  "updatedAt": "2026-12-20T22:20:57.437Z"
+}

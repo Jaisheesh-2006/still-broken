@@ -11,6 +11,7 @@ import { parseNightLog } from '../report/report_data.js';
 import { openAuditChain, takeLock } from '../tools/audit_chain.js';
 import { budgetStop } from '../tools/budget.js';
 import { fetchIssue } from '../tools/fetch_issues.js';
+import { lintForkTest } from '../tools/fork_lint.js';
 import { forkTestPath, toForkTest } from '../tools/fork_test.js';
 import { guardDiff, parseUnifiedDiff } from '../tools/guard_diff.js';
 import { hooksConfigFor, refusalsFileFor } from '../tools/hook_guard.js';
@@ -23,7 +24,7 @@ import { sonarGate } from '../tools/sonar_gate.js';
 import { defaultRun, prepareWorktree, resetWorktree } from '../tools/worktree.js';
 import { createNightLog, createStepEventHandler } from './events.js';
 import { NIGHT_LOCK, costFromLog } from './night.js';
-import { checkStepConfig } from './steps.js';
+import { checkStepConfig, proofLintFindings } from './steps.js';
 
 /** Fix attempts per issue: the first try and up to two retries (AGENTS.md: the Fixer gets up to two). */
 export const MAX_FIX_ATTEMPTS = 3;
@@ -36,7 +37,8 @@ export const FIX_STEP_IDS = Object.freeze(['fixer', 'fix_pr', 'fix_gate', 'fix_j
 
 /** The real modules the fix steps use; deps.tools replaces any of them. */
 export const REAL_FIX_TOOLS = Object.freeze({
-  readRecord, writeRecord, fetchIssue, prepareWorktree, resetWorktree, runTirion, toForkTest, openPr, sonarGate, ciState,
+  readRecord, writeRecord, fetchIssue, prepareWorktree, resetWorktree, runTirion, toForkTest, lintForkTest, openPr, sonarGate,
+  ciState,
 });
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -100,7 +102,10 @@ async function git(run, cwd, args) {
  * @param {ReturnType<typeof createFixDeps>} deps
  * @param {{ signal?: AbortSignal }} [ctx]
  * @returns {Promise<{ attempt: number, outcome: 'changed'|'no_fix', reason: string|null, paths: string[],
- *   proofFile: string|null, addedLines: number, costUsd: number, modelRequests: number|null, summary: string }>}
+ *   proofFile: string|null, tz: string|null, addedLines: number, costUsd: number, modelRequests: number|null,
+ *   summary: string }>}  tz: the record's zone (record.tz when a non-empty string, else null) for a still_broken
+ *   record with a proofFile; always null for 'not_fixable' (whatever the record holds); fix_pr runs the regression
+ *   test in it.
  * @throws {TypeError} issue not a positive integer; judge given without retry true, or an attempt past MAX_FIX_ATTEMPTS.
  */
 export async function fixerStep(args, deps, ctx) {
@@ -110,10 +115,11 @@ export async function fixerStep(args, deps, ctx) {
   const attempt = judge === null ? 1 : judge.attempt + 1;
   if (!isPositiveInt(attempt) || attempt > MAX_FIX_ATTEMPTS) throw new TypeError(`attempt ${attempt} exceeds ${MAX_FIX_ATTEMPTS}`);
   const { config, tools, run } = deps;
-  const base = { attempt, paths: [], proofFile: null, addedLines: 0, costUsd: 0, modelRequests: null };
+  const base = { attempt, paths: [], proofFile: null, tz: null, addedLines: 0, costUsd: 0, modelRequests: null };
   const noFix = (reason, extra = {}) => ({ ...base, ...extra, outcome: 'no_fix', reason, summary: `no_fix attempt ${attempt}: ${reason}` });
   const record = await tools.readRecord({ dir: config.ledgerDir, issue });
   if (record?.verdict !== 'still_broken' || typeof record.proofFile !== 'string') return noFix('not_fixable');
+  base.tz = typeof record.tz === 'string' && record.tz !== '' ? record.tz : null;
   const proofFile = path.join(config.root, record.proofFile);
   const fetched = await git(run, config.forkDir, ['fetch', '--no-tags', 'origin', 'dev']);
   if (fetched.code !== 0) return noFix('worktree:fetch');
@@ -163,14 +169,18 @@ export async function fixerStep(args, deps, ctx) {
 /**
  * fix_pr (code): opens or updates the issue's fix PR (kind 'fix', nightId: config.nightId, the night whose confirmed
  * bugs are fixed, so branch nightshift/<nightId>/issue-<n>-fix): the changed
- * source files plus the regression test (toForkTest of the proof, written into the worktree), so CI shows the test
- * pass with the fix. The PR body says a human merges it.
+ * source files plus the regression test (tools.toForkTest of the proof with tz: fix.tz, the record's zone, so a zone
+ * other than UTC is set by the test itself; then tools.lintForkTest with the fork's ESLint; the formatted text is written
+ * into the worktree), so CI shows the test pass with the fix. The PR body says a human merges it.
  * @param {{ issue: number, fix: object }} args  fix: a fixer output with outcome 'changed'.
  * @param {ReturnType<typeof createFixDeps>} deps
  * @returns {Promise<{ attempt: number, ready: boolean, outcome: string, number: number|null, url: string|null,
- *   headSha: string|null, reason: string|null, summary: string }>}  ready false for 'refused' or a proof the fork
- *   can't run ('not_converted').
- * @throws {TypeError} issue not a positive integer; fix not a changed fixer output. openPr's errors pass through.
+ *   headSha: string|null, reason: string|null, lintFindings: object[], summary: string }>}  ready false for 'refused',
+ *   a proof the fork can't run ('not_converted', reason 'fork_test:<module>'), or a test the fork's ESLint still
+ *   rejects ('lint_failed', reason 'fork_lint:<rules joined by ,>', lintFindings as open_pr's; summary 'lint_failed
+ *   <reason>'). lintFindings is [] otherwise.
+ * @throws {TypeError} issue not a positive integer; fix not a changed fixer output; fix.tz not an IANA zone (from
+ *   toForkTest). lintForkTest's and openPr's errors pass through.
  */
 export async function fixPrStep(args, deps) {
   const { issue, fix } = args ?? {};
@@ -178,13 +188,22 @@ export async function fixPrStep(args, deps) {
   if (!isPlainObject(fix) || fix.outcome !== 'changed' || !isPositiveInt(fix.attempt)) throw new TypeError('fix must be a changed fixer output');
   const { config, tools, run, chainHead } = deps;
   const worktree = path.join(config.workRoot, `issue-${issue}`);
-  const converted = tools.toForkTest({ source: await readFile(fix.proofFile, 'utf8'), issue });
+  const notReady = { attempt: fix.attempt, ready: false, number: null, url: null, headSha: null, lintFindings: [] };
+  const converted = tools.toForkTest({ source: await readFile(fix.proofFile, 'utf8'), issue, tz: fix.tz ?? null });
   if (!converted.ok) {
-    return { attempt: fix.attempt, ready: false, outcome: 'not_converted', number: null, url: null, headSha: null, reason: `fork_test:${converted.module}`, summary: 'not_converted' };
+    return { ...notReady, outcome: 'not_converted', reason: `fork_test:${converted.module}`, summary: 'not_converted' };
+  }
+  const linted = await tools.lintForkTest({
+    text: converted.text, path: converted.path, forkDir: config.forkDir, nodeExe: config.nodeExe, run,
+  });
+  if (!linted.ok) {
+    const lintFindings = proofLintFindings(linted.errors, converted.bodyStartLine);
+    const reason = `fork_lint:${[...new Set(lintFindings.map((f) => f.rule))].join(',')}`;
+    return { ...notReady, outcome: 'lint_failed', reason, lintFindings, summary: `lint_failed ${reason}` };
   }
   const target = path.join(worktree, ...forkTestPath(issue).split('/'));
   await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, converted.text, 'utf8');
+  await writeFile(target, linted.text, 'utf8');
   const opened = await tools.openPr({
     issue, kind: 'fix', nightId: config.nightId, worktree, paths: [...fix.paths, converted.path], title: `fix: dayjs issue ${issue} (Still Broken?, waits for a human)`,
     body: buildPrBody({ issue, kind: 'fix', summary: fix.summary, chainHead: chainHead() ?? null }),
@@ -192,7 +211,7 @@ export async function fixPrStep(args, deps) {
   });
   return {
     attempt: fix.attempt, ready: opened.outcome !== 'refused', outcome: opened.outcome, number: opened.number, url: opened.url,
-    headSha: opened.headSha, reason: opened.reason, summary: opened.summary,
+    headSha: opened.headSha, reason: opened.reason, lintFindings: [], summary: opened.summary,
   };
 }
 
@@ -241,7 +260,8 @@ export async function fixGateStep(args, deps) {
  * fix_judge (code): ends the fix loop or sends the Fixer back with the reason (at most MAX_FIX_ATTEMPTS tries).
  *   cause: the fixer's 'no_fix' reason; else the PR's reason when not ready ('pr_failed:<reason>'); else the gate's
  *   reason when not ok. No cause → final, outcome 'opened' (the PR waits for a human). A cause → retry while attempt
- *   < MAX_FIX_ATTEMPTS and the cause is not 'not_fixable'; else final with outcome 'gate_failed' when a PR exists,
+ *   < MAX_FIX_ATTEMPTS and the cause is not 'not_fixable' or 'pr_failed:fork_lint...' (the regression test is the
+ *   proof, which the Fixer may not change, so another try can't help); else final with outcome 'gate_failed' when a PR exists,
  *   'refused' for a guard or secrets refusal ('guard:...' / 'pr_failed:secrets_scan...'), else 'no_fix'.
  * @param {{ issue: number, fix: object, pr: object|null, gate: object|null, prev: object|null }} args
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, outcome: string|null, reason: string|null,
@@ -263,7 +283,7 @@ export async function fixJudgeStep(args) {
   const earlier = sameAttempt(prev, attempt - 1);
   const totalCostUsd = (typeof earlier?.totalCostUsd === 'number' ? earlier.totalCostUsd : 0) + costOf(fix);
   const prView = pr?.ready && isPositiveInt(pr.number) ? { number: pr.number, url: pr.url } : (earlier?.pr ?? null);
-  const retry = cause !== null && attempt < MAX_FIX_ATTEMPTS && cause !== 'not_fixable';
+  const retry = cause !== null && attempt < MAX_FIX_ATTEMPTS && cause !== 'not_fixable' && !cause.startsWith('pr_failed:fork_lint');
   let outcome = null;
   if (!retry) {
     if (cause === null) outcome = 'opened';

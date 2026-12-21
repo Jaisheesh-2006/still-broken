@@ -1,0 +1,107 @@
+{
+  "issue": 1390,
+  "title": ".format('Y') returns timezone offset instead of ISO 8601 year",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1390.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls format('Y') on a fixed 2021 date and expects '2021', the year the issue asks for (Moment's 'Y' token), not the offset. With the bug present it would return '+0000' in UTC and fail on the assertion, and it doesn't depend on the clock or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format('Y') returns the year '2021' instead of a timezone offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'+0000' !== '2021'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format('Y') returns the year '2021' instead of a timezone offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'Y' !== '2021'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 83,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/83",
+      "headSha": "2b73bf795a402ad308dee90095e5f364573cb2f0",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.156721,
+  "updatedAt": "2026-12-20T23:25:53.321Z"
+}

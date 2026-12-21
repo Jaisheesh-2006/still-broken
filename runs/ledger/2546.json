@@ -1,0 +1,123 @@
+{
+  "issue": 2546,
+  "title": "format('x') result is different from moment",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/2546.test.cjs",
+  "tz": "Asia/Shanghai",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and APIs, `dayjs(1704437980110).tz('Asia/Tokyo')` followed by `format('x')` and `utc().format('x')`. It expects '1704437980110', which is moment's output as the issue gives it, so in Asia/Shanghai it fails on the first assertion while the bug is present and passes once it is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Shanghai",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"x\") returns the same unix ms timestamp after tz() as moment",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '1704441580110'\n- '1704437980110'\n        ^\n"
+        }
+      ],
+      "zone": "Asia/Shanghai"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Shanghai",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"x\") returns the same unix ms timestamp after tz() as moment",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '1704441580110'\n- '1704437980110'\n        ^\n"
+        }
+      ],
+      "zone": "Asia/Shanghai"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Asia/Tokyo",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Asia/Tokyo"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 38,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/38",
+      "headSha": "0084c8a99fa99c6ffb37056eaceb4acb454bdbb2",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.158275,
+  "updatedAt": "2026-12-20T20:58:09.659Z"
+}

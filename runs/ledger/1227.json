@@ -1,0 +1,159 @@
+{
+  "issue": 1227,
+  "title": "day.js default timezone problem",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1227.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs() constructor uses the default timezone set by dayjs.tz.setDefault",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-0 !== -300\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls `dayjs.tz.setDefault('America/New_York')` and then `dayjs('20/11/2020','DD/MM/YYYY')`, the same API and input as the issue. It checks what the issue expects: the object carries the default zone (`$x.$timezone`) and has the same offset and timestamp as `dayjs.tz(...)` in that zone. In UTC this fails on an assertion while `dayjs()` ignores the default zone, and nothing depends on the clock, the machine or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs() constructor carries the default timezone set by dayjs.tz.setDefault",
+          "kind": "error",
+          "message": "Cannot read properties of undefined (reading '$timezone')"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs() constructor carries the default timezone set by dayjs.tz.setDefault",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'America/New_York'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs() constructor carries the default timezone set by dayjs.tz.setDefault",
+          "kind": "error",
+          "message": "Cannot read properties of undefined (reading '$timezone')"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 64,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/64",
+      "headSha": "0e0a3b2517f3d0deef5371607cc51e9858f3aa86",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.25004000000000004,
+  "updatedAt": "2026-12-20T22:23:42.648Z"
+}

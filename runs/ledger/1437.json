@@ -1,0 +1,99 @@
+{
+  "issue": 1437,
+  "title": "Timezone startOf DST off-by-one",
+  "verdict": "could_not_reproduce",
+  "reason": "sonar_rejected:timeout",
+  "proofFile": "runs/proofs/night-2026-12-20/1437.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sonar_rejected:timeout",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "timeout",
+      "reason": "timeout",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 95,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/95",
+      "headSha": "e7c227c06529efd2904568465a146fc6093220c5",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "timeout",
+      "reason": "timeout",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.100426,
+  "updatedAt": "2026-12-21T00:27:47.653Z"
+}

@@ -9,7 +9,7 @@ import path from 'node:path';
 import {
   MAX_ATTEMPTS, DEFAULT_FORK_DIR, STEP_IDS, VERSION_LEVEL_NOTE, REAL_STEP_TOOLS,
   savedProofPath, nightProofPath, checkStepConfig, createStepDeps, scoutStep, reproducerStep, checkTestStep, probeFilePath,
-  examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep,
+  examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep, proofLintFindings,
 } from '../../src/workflow/steps.js';
 import { runZones } from '../../src/tools/issue_zones.js';
 import { buildPrBody } from '../../src/tools/open_pr.js';
@@ -2033,9 +2033,10 @@ test('open_pr: gate off → ready, skipped, nothing converted or published', asy
   const out = await openPrStep({ issue: 929, scout, rep, check }, env.deps);
   assert.deepEqual(out, {
     attempt: 1, ready: true, outcome: 'skipped', number: null, url: null, headSha: null, branch: null, path: null,
-    reason: 'gate_off', summary: 'skipped gate_off',
+    zone: null, lintFindings: [], reason: 'gate_off', summary: 'skipped gate_off',
   });
   assert.equal(env.count('toForkTest'), 0);
+  assert.equal(env.count('lintForkTest'), 0);
   assert.equal(env.count('openPr'), 0);
   plain(out);
 });
@@ -2048,11 +2049,20 @@ test('open_pr: converts the proof, writes it in the worktree and opens the test 
   const out = await openPrStep({ issue: 929, scout, rep, check }, env.deps);
   assert.deepEqual(out, {
     attempt: 1, ready: true, outcome: 'opened', number: 14, url: 'https://github.com/fork/dayjs/pull/14', headSha: HEAD_SHA,
-    branch: 'nightshift/issue-929-test', path: FORK_PATH, reason: null, summary: `opened #14 ${HEAD_SHA.slice(0, 12)}`,
+    branch: 'nightshift/issue-929-test', path: FORK_PATH, zone: 'UTC', lintFindings: [], reason: null,
+    summary: `opened #14 ${HEAD_SHA.slice(0, 12)}`,
   });
   plain(out);
   assert.equal(env.calls.toForkTest[0].issue, 929);
   assert.equal(env.calls.toForkTest[0].source, proofSource('good'));
+  assert.equal(env.calls.toForkTest[0].tz, 'UTC');
+  assert.equal(env.count('lintForkTest'), 1);
+  const lint = env.calls.lintForkTest[0];
+  assert.equal(lint.text, `// converted\n${proofSource('good')}`);
+  assert.equal(lint.path, FORK_PATH);
+  assert.equal(lint.forkDir, env.config.forkDir);
+  assert.equal(lint.nodeExe, env.config.nodeExe);
+  assert.equal(lint.run, run);
   const dir = path.join(env.config.workRoot, 'issue-929');
   assert.equal(await readFile(path.join(dir, ...FORK_PATH.split('/')), 'utf8'), `// converted\n${proofSource('good')}`);
   assert.equal(env.count('openPr'), 1);
@@ -2135,6 +2145,228 @@ test('open_pr: wiring bugs are TypeErrors', async (t) => {
   await assert.rejects(openPrStep({ issue: 929, scout, rep, check: { ...check, attempt: 2 } }, env.deps), TypeError);
   await assert.rejects(openPrStep({ issue: 929, scout, rep, check: { ...check, ok: false } }, env.deps), TypeError);
   assert.equal(env.count('openPr'), 0);
+});
+
+// ---------- open_pr: the verdict zone ----------
+
+/** zonedExamEnv with the gate on: a scout with `zones`, runRepro answering `outcomes(version, tz)` (null: the fake's default). */
+async function zonedPrEnv(t, outcomes, zones = NY_FIRST, scenario = {}) {
+  const env = await gateEnv(t, scenario);
+  const scout = { ...(await scoutStep({ issue: 929 }, env.deps)), zones };
+  const base = env.tools.runRepro;
+  env.tools.runRepro = async (input) => {
+    const run = await base(input);
+    const outcome = outcomes(input.expectedVersion, input.tz);
+    return outcome ? makeRun(input.expectedVersion, outcome, GOOD_EXPECTED, input.tz) : run;
+  };
+  const deps = createStepDeps({ config: env.rawConfig, tools: env.tools, now: () => NOW });
+  const rep = await reproducerStep({ issue: 929, scout, judge: null }, deps, {});
+  const check = await checkTestStep({ issue: 929, scout, rep }, deps);
+  assert.equal(check.ok, true);
+  return { env, deps, scout, rep, check };
+}
+
+test('open_pr: the first zone failing on the reported version is the zone, passed to toForkTest', async (t) => {
+  const { env, deps, scout, rep, check } = await zonedPrEnv(t, (v, tz) => (v === REPORTED && tz === 'UTC' ? 'passed' : null));
+  assert.equal(scout.tz, 'UTC');
+  const out = await openPrStep({ issue: 929, scout, rep, check }, deps);
+  assert.equal(out.zone, 'America/New_York');
+  assert.equal(out.ready, true);
+  assert.equal(out.outcome, 'opened');
+  assert.equal(env.calls.toForkTest[0].tz, 'America/New_York');
+  assert.deepEqual(reportedCalls(env), ['America/New_York'], 'the first failing zone ends the loop');
+  assert.ok(env.calls.installVersion.some((c) => c.version === REPORTED), 'the reported version is installed');
+  plain(out);
+});
+
+test('open_pr: a later zone failing wins over an earlier passing one', async (t) => {
+  const { env, deps, scout, rep, check } = await zonedPrEnv(t, (v, tz) => (v === REPORTED && tz === 'America/New_York' ? 'passed' : null));
+  const out = await openPrStep({ issue: 929, scout, rep, check }, deps);
+  assert.equal(out.zone, 'UTC');
+  assert.equal(env.calls.toForkTest[0].tz, 'UTC');
+  assert.deepEqual(reportedCalls(env), ['America/New_York', 'UTC']);
+});
+
+test('open_pr: no zone failing on the reported version → the base zone scout.tz', async (t) => {
+  const { env, deps, scout, rep, check } = await zonedPrEnv(t, (v) => (v === REPORTED ? 'passed' : null));
+  const out = await openPrStep({ issue: 929, scout, rep, check }, deps);
+  assert.equal(out.zone, scout.tz);
+  assert.equal(env.calls.toForkTest[0].tz, scout.tz);
+  assert.deepEqual(reportedCalls(env), ['America/New_York', 'UTC'], 'every zone was tried');
+});
+
+test('open_pr: reported equals latest → check_test\'s latestRuns pick the zone, nothing runs again', async (t) => {
+  const { env, deps, scout, rep, check } = await zonedPrEnv(t, (v, tz) => (tz === 'UTC' ? 'passed' : null));
+  const runs = env.count('runRepro');
+  const out = await openPrStep({ issue: 929, scout: { ...scout, reportedVersion: LATEST }, rep, check }, deps);
+  assert.equal(env.count('runRepro'), runs, 'nothing is run again');
+  assert.equal(out.zone, 'America/New_York');
+  assert.equal(env.calls.toForkTest[0].tz, 'America/New_York');
+});
+
+test('open_pr: the reported version not installing → the base zone, no throw', async (t) => {
+  const { env, deps, scout, rep, check } = await zonedPrEnv(t, () => null, NY_FIRST, { installs: { [REPORTED]: 'not_found' } });
+  const out = await openPrStep({ issue: 929, scout, rep, check }, deps);
+  assert.equal(out.zone, 'UTC');
+  assert.equal(env.calls.toForkTest[0].tz, 'UTC');
+  assert.deepEqual(reportedCalls(env), []);
+  assert.equal(out.outcome, 'opened');
+});
+
+// ---------- open_pr: the fork's lint ----------
+
+/** A converted file whose proof starts at line 5 (four code-written head lines). */
+const headedForkTest = (input) => ({
+  ok: true, path: `test/nightshift/issue-${input.issue}.test.js`, text: `h1\nh2\nh3\n\n${input.source}`, bodyStartLine: 5,
+});
+const lintError = (rule, line, message = `${rule} broke`) => ({ rule, line, column: 3, message });
+
+test('open_pr: errors left by the fork\'s ESLint are lint_failed, line-mapped into the proof, and nothing is opened', async (t) => {
+  const errors = [
+    lintError('no-unused-vars', 8, "'x' is assigned a value but never used."),
+    lintError('semi', 2),
+    lintError('indent', 5),
+    lintError('parse_error', null),
+  ];
+  const env = await gateEnv(t, { toForkTest: headedForkTest, lintForkTest: (input) => ({ ok: false, text: input.text, fixed: true, errors }) });
+  const { scout, rep, check } = await through(env, 'check_test');
+  const out = await openPrStep({ issue: 929, scout, rep, check }, env.deps);
+  assert.equal(out.attempt, 1);
+  assert.equal(out.ready, false);
+  assert.equal(out.outcome, 'lint_failed');
+  assert.equal(out.reason, 'fork_lint');
+  assert.equal(out.zone, 'UTC');
+  assert.deepEqual(out.lintFindings, [
+    { rule: 'no-unused-vars', line: 4, message: "'x' is assigned a value but never used." },
+    { rule: 'semi', line: null, message: 'semi broke' },
+    { rule: 'indent', line: 1, message: 'indent broke' },
+    { rule: 'parse_error', line: null, message: 'parse_error broke' },
+  ]);
+  assert.equal(out.summary, 'lint_failed fork_lint:no-unused-vars,semi,indent,parse_error');
+  assert.equal(out.number, null);
+  assert.equal(out.url, null);
+  assert.equal(out.headSha, null);
+  assert.equal(env.count('openPr'), 0);
+  assert.equal(existsSync(path.join(env.config.workRoot, 'issue-929', ...FORK_PATH.split('/'))), false, 'no file written');
+  plain(out);
+});
+
+test('open_pr: lintFindings keeps the first 10 errors', async (t) => {
+  const errors = Array.from({ length: 12 }, (_, i) => lintError(`rule-${i}`, 5 + i));
+  const env = await gateEnv(t, { toForkTest: headedForkTest, lintForkTest: (input) => ({ ok: false, text: input.text, fixed: false, errors }) });
+  const { scout, rep, check } = await through(env, 'check_test');
+  const out = await openPrStep({ issue: 929, scout, rep, check }, env.deps);
+  assert.equal(out.outcome, 'lint_failed');
+  assert.deepEqual(out.lintFindings, errors.slice(0, 10).map((e, i) => ({ rule: e.rule, line: 1 + i, message: e.message })));
+});
+
+test('open_pr: the file written and published is the formatted text', async (t) => {
+  const env = await gateEnv(t, { lintForkTest: () => ({ ok: true, text: 'formatted by eslint\n', fixed: true, errors: [] }) });
+  const { scout, rep, check } = await through(env, 'check_test');
+  const out = await openPrStep({ issue: 929, scout, rep, check }, env.deps);
+  assert.equal(out.outcome, 'opened');
+  assert.deepEqual(out.lintFindings, []);
+  const file = path.join(env.config.workRoot, 'issue-929', ...FORK_PATH.split('/'));
+  assert.equal(await readFile(file, 'utf8'), 'formatted by eslint\n');
+  assert.equal(env.count('openPr'), 1);
+});
+
+test('open_pr: a proof that cannot be converted is not linted', async (t) => {
+  const env = await gateEnv(t, { toForkTest: () => ({ ok: false, reason: 'require_not_allowed', module: 'fs' }) });
+  const { scout, rep, check } = await through(env, 'check_test');
+  const out = await openPrStep({ issue: 929, scout, rep, check }, env.deps);
+  assert.equal(out.outcome, 'not_converted');
+  assert.deepEqual(out.lintFindings, []);
+  assert.equal(env.count('lintForkTest'), 0);
+});
+
+test('open_pr: lintForkTest errors pass through and nothing is opened', async (t) => {
+  const env = await gateEnv(t, { lintForkTest: () => { throw new Error('eslint_failed:2:Oops! Something went wrong.'); } });
+  const { scout, rep, check } = await through(env, 'check_test');
+  await assert.rejects(openPrStep({ issue: 929, scout, rep, check }, env.deps), /eslint_failed:2:/);
+  assert.equal(env.count('openPr'), 0);
+});
+
+test('proofLintFindings: first 10, { rule, line, message }, line counted in the proof or null', () => {
+  const errors = [lintError('a', 3), lintError('b', 2), lintError('c', null), lintError('d', 10)];
+  assert.deepEqual(proofLintFindings(errors, 3), [
+    { rule: 'a', line: 1, message: 'a broke' },
+    { rule: 'b', line: null, message: 'b broke' },
+    { rule: 'c', line: null, message: 'c broke' },
+    { rule: 'd', line: 8, message: 'd broke' },
+  ]);
+  const many = Array.from({ length: 15 }, (_, i) => lintError(`r${i}`, 24 + i));
+  const out = proofLintFindings(many, 24);
+  assert.equal(out.length, 10);
+  assert.deepEqual(out.map((f) => f.line), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(proofLintFindings([], 3), []);
+  plain(out);
+});
+
+// ---------- judge and reproducer: the fork's lint ----------
+
+const LINT_FINDINGS = [{ rule: 'no-unused-vars', line: 4, message: "'x' is assigned a value but never used." }];
+const lintFailedPrOf = (attempt) => prOf(attempt, {
+  ready: false, outcome: 'lint_failed', reason: 'fork_lint', zone: 'UTC', lintFindings: LINT_FINDINGS,
+  summary: 'lint_failed fork_lint:no-unused-vars',
+});
+
+test('judge: an open_pr that is lint_failed is weak_test:fork_lint (unsettled) and copies its lintFindings', async (t) => {
+  const deps = await judgeEnv(t);
+  const out = await judgeWith({ issue: 929, rep: repOf(1), check: checkOf(1), pr: lintFailedPrOf(1), gate: null, exam: null, sceptic: null, prev: null }, deps);
+  assert.equal(out.attempt, 1);
+  assert.equal(out.reason, 'weak_test:fork_lint');
+  assert.equal(out.retry, true);
+  assert.equal(out.final, false);
+  assert.equal(out.verdict, null);
+  assert.deepEqual(out.lintFindings, LINT_FINDINGS);
+  assert.deepEqual(out.sonarFindings, []);
+  assert.deepEqual(out.notFound, []);
+  assert.equal(out.pr, null);
+  assert.equal(out.tz, null);
+  assert.deepEqual(out.runs[0], { kind: 'attempt', attempt: 1, proof: 'written', reason: 'weak_test:fork_lint', retry: true, sceptic: null });
+  assert.equal(out.summary, 'retry weak_test:fork_lint');
+  plain(out);
+
+  const second = await judgeWith({ issue: 929, rep: repOf(2), check: checkOf(2), pr: lintFailedPrOf(2), gate: null, exam: null, sceptic: null, prev: out }, deps);
+  assert.equal(second.reason, 'weak_test:fork_lint');
+  assert.equal(second.final, true);
+  assert.equal(second.retry, false);
+  assert.equal(second.verdict, 'could_not_reproduce');
+  assert.deepEqual(second.lintFindings, LINT_FINDINGS);
+});
+
+test('judge: lintFindings is [] for any other cause and for a verdict', async (t) => {
+  const deps = await judgeEnv(t);
+  const refused = prOf(1, { ready: false, outcome: 'refused', reason: 'secrets_scan:x', lintFindings: LINT_FINDINGS });
+  const prFailed = await judgeWith({ issue: 929, rep: repOf(1), check: checkOf(1), pr: refused, gate: null, exam: null, sceptic: null, prev: null }, deps);
+  assert.equal(prFailed.reason, 'pr_failed:secrets_scan:x');
+  assert.deepEqual(prFailed.lintFindings, []);
+  const verdict = await judgeWith({ issue: 929, rep: repOf(1), check: checkOf(1), exam: examOf(1), sceptic: scepticOf(1), prev: null }, deps);
+  assert.equal(verdict.verdict, 'still_broken');
+  assert.deepEqual(verdict.lintFindings, []);
+});
+
+test('reproducer: attempt 2 passes the judge\'s lintFindings to the prompt; attempt 1 and a non-array give []', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'good' }, { kind: 'good' }] });
+  const scout = await scoutStep({ issue: 929 }, env.deps);
+  await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+  assert.deepEqual(env.calls.buildReproducerPrompt[0].lintFindings, []);
+  const judge = { attempt: 1, retry: true, final: false, reason: 'weak_test:fork_lint', lintFindings: LINT_FINDINGS };
+  const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+  assert.equal(rep.attempt, 2);
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].lintFindings, LINT_FINDINGS);
+  assert.equal(env.calls.buildReproducerPrompt[1].retryReason, 'weak_test:fork_lint');
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].sonarFindings, []);
+  const prompt = env.calls.runTirion[1].prompt;
+  assert.ok(prompt.includes(describeRetryReason('weak_test:fork_lint')));
+  assert.ok(prompt.includes("ESLint no-unused-vars (line 4): 'x' is assigned a value but never used."));
+
+  const env2 = await setup(t, { reproducer: [{ kind: 'good' }, { kind: 'good' }] });
+  const scout2 = await scoutStep({ issue: 929 }, env2.deps);
+  await reproducerStep({ issue: 929, scout: scout2, judge: null }, env2.deps, {});
+  await reproducerStep({ issue: 929, scout: scout2, judge: { ...judge, lintFindings: 'nope' } }, env2.deps, {});
+  assert.deepEqual(env2.calls.buildReproducerPrompt[1].lintFindings, []);
 });
 
 // ---------------------------------------------------------------------------

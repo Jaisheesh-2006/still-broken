@@ -1,0 +1,137 @@
+{
+  "issue": 1416,
+  "title": "dayjs Duration cannot parse its own ISO8601 format",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-20/1416.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.10"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input. It checks the two problems the issue reports: scientific notation in toISOString, and the output not parsing back (it asserts the result is not P0D and that the round trip gives the same string and about 6120000 ms). It does not depend on the clock, the time zone or the network, so on v1.10.4 it fails on an assertion and once fixed it passes."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "duration can parse its own toISOString output (issue 1416)",
+          "kind": "assertion",
+          "message": "no scientific notation in ISO string, got PT1H42M9.313225746154785e-13S"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.9",
+      "firstGood": "1.11.10",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.16",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 89,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/89",
+      "headSha": "f2d66799b0a25599b0d5957c4ac9165a7d4b5bfe",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.182373,
+  "updatedAt": "2026-12-20T23:49:07.006Z"
+}

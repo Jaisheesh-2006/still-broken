@@ -93,7 +93,8 @@ export const STEP_SPECS = Object.freeze({
  *   [config]  Defaults 900, 300, 1200000 and 600000.
  * @returns {{ scout: number, reproducer: number, check_test: number, open_pr: number, sonar_gate: number,
  *   examiner: number, sceptic: number, judge: number, publish: number, clerk: number }}  scout 120000; reproducer
- *   reproducerTimeoutSec*1000 + 90000 (run_tirion's 30 s grace plus worktree work); check_test 600000; open_pr 180000;
+ *   reproducerTimeoutSec*1000 + 90000 (run_tirion's 30 s grace plus worktree work); check_test 600000; open_pr 600000
+ *   (it installs and runs the reported version per zone to pick the verdict zone, and lints with the fork's ESLint);
  *   sonar_gate gateTimeoutMs + 60000; examiner 900000; sceptic scepticTimeoutSec*1000 + 60000; judge 30000; publish
  *   mergeTimeoutMs + 120000; clerk 60000.
  * @throws {TypeError} when a given timeout is not a positive integer.
@@ -107,7 +108,7 @@ export function stepTimeouts(config = {}) {
     if (!Number.isInteger(value) || value <= 0) throw new TypeError(`${name} must be a positive integer`);
   }
   return {
-    scout: 120_000, reproducer: reproducerTimeoutSec * 1000 + 90_000, check_test: 600_000, open_pr: 180_000,
+    scout: 120_000, reproducer: reproducerTimeoutSec * 1000 + 90_000, check_test: 600_000, open_pr: 600_000,
     sonar_gate: gateTimeoutMs + 60_000, examiner: 900_000, sceptic: scepticTimeoutSec * 1000 + 60_000, judge: 30_000,
     publish: mergeTimeoutMs + 120_000, clerk: 60_000,
   };

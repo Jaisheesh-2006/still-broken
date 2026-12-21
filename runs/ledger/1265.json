@@ -1,0 +1,107 @@
+{
+  "issue": 1265,
+  "title": "dayjs.tz(datetimeStrWithOffset) changes local date time with the same offset",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1265.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The reporter's machine is on GMT+09:00, so a bare `dayjs.tz(str)` falls back to their local zone, Asia/Tokyo. Because the harness runs in UTC, the test names `'Asia/Tokyo'` explicitly to recreate that setup, and it asserts the expected output `2020-11-24T02:55:43+09:00` taken from the issue. On the buggy versions the string's own offset is ignored, so this assertion fails with `2020-11-23T17:55:43+09:00`, and it does not depend on the clock, the machine or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz keeps the date time of a string carrying the same offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-11-23T17:55:43+09:00'\n- '2020-11-24T02:55:43+09:00'\n            ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz keeps the date time of a string carrying the same offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-11-23T17:55:43+09:00'\n- '2020-11-24T02:55:43+09:00'\n            ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 70,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/70",
+      "headSha": "679cb4631a0d99e35b877da873c307ae44863c78",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.17872,
+  "updatedAt": "2026-12-20T22:44:21.794Z"
+}

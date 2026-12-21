@@ -1,0 +1,115 @@
+{
+  "issue": 917,
+  "title": "ISO8601 dates with timezones not parsed properly in Safari",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:fork_lint",
+  "proofFile": "runs/proofs/night-2026-12-20/917.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.27",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.27",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "ISO8601 date with explicit -0400 offset formats instead of Invalid Date (issue 917)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- 'Monday, May 25, 2020 - 11:53'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.161062,
+  "updatedAt": "2026-12-20T21:32:24.947Z"
+}

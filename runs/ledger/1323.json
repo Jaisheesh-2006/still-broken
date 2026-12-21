@@ -1,0 +1,121 @@
+{
+  "issue": 1323,
+  "title": "dayjs(\"2021-01-29T05:24:00+05:30\").format(\"DD/MM/YYYY h:mm A\") works fine in Firefox and Safari but not in chrome",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+  "proofFile": "runs/proofs/night-2026-12-20/1323.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.2",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The expected value '08/01/2021 5:24 PM' is only the issue's example of the display format. It does not match the input 2021-01-29T05:24:00+05:30, which in UTC is '28/01/2021 11:54 PM', so the test fails on every version for a reason unrelated to the bug. The report is also a Chrome-only parsing difference, which this Node test does not exercise.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The expected value '08/01/2021 5:24 PM' is only the issue's example of the display format. It does not match the input 2021-01-29T05:24:00+05:30, which in UTC is '28/01/2021 11:54 PM', so the test fails on every version for a reason unrelated to the bug. The report is also a Chrome-only parsing difference, which this Node test does not exercise."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.2",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1323: format(\"DD/MM/YYYY h:mm A\") of an ISO string with +05:30 offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '28/01/2021 11:54 PM'\n- '08/01/2021 5:24 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1323: format(\"DD/MM/YYYY h:mm A\") of an ISO string with +05:30 offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '28/01/2021 11:54 PM'\n- '08/01/2021 5:24 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.220169,
+  "updatedAt": "2026-12-20T23:02:22.964Z"
+}

@@ -579,6 +579,97 @@ test('sonarFindings that are not an array of { rule, line, message } throw TypeE
   }
 });
 
+// ---------- lintFindings ----------
+
+const LINT_CODE = 'weak_test:fork_lint';
+const LINT_FINDINGS = [
+  { rule: 'no-unused-vars', line: 4, message: "'x' is assigned a value but never used." },
+  { rule: 'semi', line: null, message: 'Extra\n   semicolon.' },
+  { rule: 'parse_error', message: 'Parsing error: Unexpected token' },
+];
+const LINT_LINES = [
+  "ESLint no-unused-vars (line 4): 'x' is assigned a value but never used.",
+  'ESLint semi: Extra semicolon.',
+  'ESLint parse_error: Parsing error: Unexpected token',
+];
+
+test('RETRY_REASON_TEXT: weak_test:fork_lint names the fork\'s ESLint rules', () => {
+  assert.equal(
+    RETRY_REASON_TEXT['weak_test:fork_lint'],
+    "Your test breaks the dayjs repository's ESLint rules, which its CI checks before any test runs.",
+  );
+  assert.equal(describeRetryReason(LINT_CODE), RETRY_REASON_TEXT['weak_test:fork_lint']);
+});
+
+test('lintFindings: the contract example', () => {
+  const prompt = buildReproducerPrompt({
+    issue: ISSUE, reportedVersion: '1.8.0', latestVersion: '1.11.13', retryReason: LINT_CODE,
+    lintFindings: [{ rule: 'no-unused-vars', line: 4, message: "'x' is assigned a value but never used." }],
+  });
+  assert.ok(prompt.includes(
+    "<retry_reason>\nYour test breaks the dayjs repository's ESLint rules, which its CI checks before any test runs.\n"
+    + "ESLint no-unused-vars (line 4): 'x' is assigned a value but never used.\n</retry_reason>",
+  ), prompt);
+});
+
+test('lintFindings: one line each on a retry, in order, inside retry_reason, before the rules', () => {
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: LINT_CODE, lintFindings: LINT_FINDINGS });
+  let from = prompt.indexOf('<retry_reason>');
+  for (const text of LINT_LINES) {
+    assert.equal(prompt.split(text).length - 1, 1, `${text} appears once`);
+    const at = prompt.indexOf(text);
+    assert.ok(at > from, `${text} is in order, inside retry_reason`);
+    from = at;
+  }
+  assert.ok(from < prompt.indexOf('</retry_reason>'), 'inside the untrusted tag');
+  assert.ok(!prompt.includes('(line null)'));
+  assert.ok(!prompt.includes('semi (line'));
+  const rulesAt = prompt.indexOf('<rules>');
+  assert.ok(!(prompt.slice(rulesAt) + prompt.slice(0, prompt.indexOf('</role>'))).includes('ESLint no-unused-vars'));
+});
+
+test('lintFindings come after sonarFindings', () => {
+  const prompt = buildReproducerPrompt({
+    ...BASE, retryReason: LINT_CODE, sonarFindings: [{ rule: 'javascript:S1481', line: 7, message: 'm' }], lintFindings: LINT_FINDINGS,
+  });
+  assert.ok(prompt.indexOf('SonarQube javascript:S1481 (line 7): m') < prompt.indexOf(LINT_LINES[0]));
+});
+
+test('lintFindings: only the first 10 are shown', () => {
+  const findings = Array.from({ length: 12 }, (_, i) => ({ rule: `rule-${101 + i}`, line: i + 1, message: `Finding ${101 + i}.` }));
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: LINT_CODE, lintFindings: findings });
+  for (const f of findings.slice(0, 10)) assert.ok(prompt.includes(`ESLint ${f.rule} (line ${f.line}): ${f.message}`), f.rule);
+  for (const f of findings.slice(10)) assert.ok(!prompt.includes(f.rule), `${f.rule} is not shown`);
+});
+
+test('lintFindings: shown only on a retry, and an empty list adds nothing', () => {
+  for (const retryReason of [undefined, null, '']) {
+    const prompt = buildReproducerPrompt({ ...BASE, retryReason, lintFindings: LINT_FINDINGS });
+    assert.equal(prompt, buildReproducerPrompt(BASE), String(retryReason));
+    assert.ok(!prompt.includes('ESLint no-unused-vars'));
+  }
+  assert.equal(buildReproducerPrompt({ ...BASE, retryReason: LINT_CODE, lintFindings: [] }), buildReproducerPrompt({ ...BASE, retryReason: LINT_CODE }));
+});
+
+test('lintFindings that are not an array of { rule, line, message } throw TypeError', async (t) => {
+  const message = 'lintFindings must be an array of { rule, line, message }';
+  const cases = {
+    'a string': 'finding',
+    'an object': { rule: 'semi' },
+    'holding null': [null],
+    'holding no rule': [{ line: 3, message: 'm' }],
+    'holding a numeric rule': [{ rule: 5 }],
+    'holding a fractional line': [{ rule: 'semi', line: 1.5 }],
+    'holding a string line': [{ rule: 'semi', line: '3' }],
+    'holding a numeric message': [{ rule: 'semi', message: 7 }],
+  };
+  for (const [name, lintFindings] of Object.entries(cases)) {
+    await t.test(name, () => {
+      assert.throws(() => buildReproducerPrompt({ ...BASE, retryReason: LINT_CODE, lintFindings }), { name: 'TypeError', message });
+    });
+  }
+});
+
 // ---------- every RETRY_REASON_TEXT entry, in a prompt ----------
 
 test('every RETRY_REASON_TEXT entry reaches the retry_reason tag of a prompt that keeps its six parts', () => {

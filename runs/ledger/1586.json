@@ -1,0 +1,107 @@
+{
+  "issue": 1586,
+  "title": "WeekOfYear plugin is off by one in 2021 (is returning 30 when it should return 29)",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1586.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls the same API on the same input as the issue (dayjs('2021-07-21').week() with the weekOfYear plugin and default locale) and asserts the issue's expected value of 29, so it fails on an assertion while 30 is returned. The date is fixed and parsed as local time, so the result does not depend on the clock, machine or network; whether 29 is right for the default US locale, rather than ISO weeks, is a question about the issue's claim, not the test's faithfulness."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"2021-07-21\").week() returns 29",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n30 !== 29\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"2021-07-21\").week() returns 29",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n30 !== 29\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 113,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/113",
+      "headSha": "26cadccc003cf2dcc472a840e437f48274cc4831",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.15984700000000002,
+  "updatedAt": "2026-12-21T01:38:35.984Z"
+}

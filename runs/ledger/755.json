@@ -1,0 +1,137 @@
+{
+  "issue": 755,
+  "title": "Inconsistent behavior of .diff() with \"month\" unit",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/755.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.18",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in months is additive across a split date range",
+          "kind": "assertion",
+          "message": "expected the two partial diffs to sum to 1, got 0.41935483870967744 + 0.5517241379310345 = 0.971078976640712"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the exact inputs from the issue and checks what the issue expects: the whole Feb 1 to Mar 1 range equals 1, as the issue reports, and the two partial diffs add up to it. The reported bug's sum of 0.971 fails that check. The result depends only on fixed dates, with no clock, network or machine dependence."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.18",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in months is additive across a split date range",
+          "kind": "assertion",
+          "message": "expected 0.41935483870967744 + 0.5517241379310345 to equal 1, got 0.971078976640712"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in months is additive across a split date range",
+          "kind": "assertion",
+          "message": "expected 0.41935483870967744 + 0.5517241379310345 to equal 1, got 0.971078976640712"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 44,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/44",
+      "headSha": "410fca50a95668c2a42e0f564861448fb0a637b6",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.227467,
+  "updatedAt": "2026-12-20T21:20:19.461Z"
+}

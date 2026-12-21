@@ -1,0 +1,149 @@
+{
+  "issue": 1180,
+  "title": "dayjs().tz(timezone) uses current timezone offset instead of date timezone offset",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue",
+  "proofFile": "runs/proofs/night-2026-12-20/1180.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The bug depends on the clock: the timezone plugin reads the current local offset (`dayjs().utcOffset()`), so the result changes with the season. This test doesn't freeze the date, so in Europe/Paris it fails in winter but would pass on the buggy version between late March and late October. It also checks a UTC instant string (`2020-07-31T22:00:00Z`) instead of the issue's input `dayjs('2020-08-01', 'Europe/Paris').tz('Europe/Paris')`.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The bug depends on the clock: the timezone plugin reads the current local offset (`dayjs().utcOffset()`), so the result changes with the season. This test doesn't freeze the date, so in Europe/Paris it fails in winter but would pass on the buggy version between late March and late October. It also checks a UTC instant string (`2020-07-31T22:00:00Z`) instead of the issue's input `dayjs('2020-08-01', 'Europe/Paris').tz('Europe/Paris')`."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz() uses the offset of the date itself, not the current offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-08-01T00:00:00+01:00'\n- '2020-08-01T00:00:00+02:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.4",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.8",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.299772,
+  "updatedAt": "2026-12-20T21:51:31.559Z"
+}

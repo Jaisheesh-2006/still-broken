@@ -1,0 +1,107 @@
+{
+  "issue": 1001,
+  "title": "Timezone plugin unexpected daylight calculation",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1001.test.cjs",
+  "tz": "America/Vancouver",
+  "versions": {
+    "reported": "1.8.33",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test runs the issue's exact steps: `dayjs.tz('2020-03-08', 'America/Vancouver').set('hour', 12).set('minute', 30)`. It expects `2020-03-08T12:30:00-07:00`, the moment-timezone output the issue gives as correct, and does not assert the buggy `2020-03-07T12:30:00-08:00`. Its other check, `1583694000000`, is also from the issue and comes from an input with a fixed offset, so nothing depends on the clock, the network or the machine."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.33",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Vancouver",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(...).set hour/minute on a DST-change day matches moment-timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-03-07T12:30:00-08:00'\n- '2020-03-08T12:30:00-07:00'\n            ^\n"
+        }
+      ],
+      "zone": "America/Vancouver"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Vancouver",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(...).set hour/minute on a DST-change day matches moment-timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-03-08T12:30:00-08:00'\n- '2020-03-08T12:30:00-07:00'\n                        ^\n"
+        }
+      ],
+      "zone": "America/Vancouver"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 30,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/30",
+      "headSha": "0767fbd3eb13c6dae6b47c2c625fe1e7e23b3c7e",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.17801899999999998,
+  "updatedAt": "2026-12-20T20:34:12.608Z"
+}

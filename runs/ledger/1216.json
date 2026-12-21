@@ -1,0 +1,233 @@
+{
+  "issue": 1216,
+  "title": "inconsistent timezone offset when passing in unix timestamp and iso string",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-20/1216.test.cjs",
+  "tz": "America/Los_Angeles",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test leaves out a case the issue reports as broken: `dayjs('2020-08-01').tz('America/Los_Angeles').format()`, which returned `-08:00` instead of the expected `2020-08-01T00:00:00-07:00`. For that expression the test only checks `utcOffset()/60`, not the `format()` output the issue reports.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test leaves out a case the issue reports as broken: `dayjs('2020-08-01').tz('America/Los_Angeles').format()`, which returned `-08:00` instead of the expected `2020-08-01T00:00:00-07:00`. For that expression the test only checks `utcOffset()/60`, not the `format()` output the issue reports."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "America/Los_Angeles is -07:00 on 2020-08-01 for every input form",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-08-01T00:00:00-08:00'\n- '2020-08-01T00:00:00-07:00'\n                        ^\n"
+        }
+      ],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test now checks all four dayjs expressions the issue reports, including `dayjs('2020-08-01').tz('America/Los_Angeles').format()`, and each expects the issue's stated value of `2020-08-01T00:00:00-07:00` or an offset of -7. Its inputs are fixed values, so the result doesn't depend on the clock or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "America/Los_Angeles is -07:00 on 2020-08-01 for every input form",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-08-01T00:00:00-08:00'\n- '2020-08-01T00:00:00-07:00'\n                        ^\n"
+        }
+      ],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 58,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/58",
+      "headSha": "8cfe1c507b3b29dec1fbc075c8194905aeee5039",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.378553,
+  "updatedAt": "2026-12-20T22:06:28.833Z"
+}

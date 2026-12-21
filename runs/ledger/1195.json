@@ -1,0 +1,123 @@
+{
+  "issue": 1195,
+  "title": "dayjs.tz.setDefault doesn't work as expected.",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1195.test.cjs",
+  "tz": "Asia/Calcutta",
+  "versions": {
+    "reported": "1.9.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls the API from the issue (`dayjs.tz.setDefault('America/Toronto')`, then `dayjs.tz.guess()`) and expects the value the reporter expected, 'America/Toronto'. In Asia/Calcutta it fails on that assertion with the reported 'Asia/Calcutta', and it depends on nothing but the harness-set zone, so it is faithful. Note that `guess()` may be meant to return the system zone, so a failure could mean the reporter misread the API rather than a real bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Calcutta",
+      "tzOffsetMinutes": -330,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz.guess returns the default timezone set with dayjs.tz.setDefault",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Asia/Calcutta'\n- 'America/Toronto'\n"
+        }
+      ],
+      "zone": "Asia/Calcutta"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Calcutta",
+      "tzOffsetMinutes": -330,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz.guess returns the default timezone set with dayjs.tz.setDefault",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Asia/Calcutta'\n- 'America/Toronto'\n"
+        }
+      ],
+      "zone": "Asia/Calcutta"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/Toronto",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Toronto"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 56,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/56",
+      "headSha": "16553f83f42b61c7a9e99242f9619b6b7accd4f0",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.170294,
+  "updatedAt": "2026-12-20T21:57:44.321Z"
+}

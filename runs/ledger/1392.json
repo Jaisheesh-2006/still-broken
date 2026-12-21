@@ -1,0 +1,107 @@
+{
+  "issue": 1392,
+  "title": ".weekYear() unexpectedly returns year (and not week)",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1392.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.3",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls the API and input the issue reports (`dayjs('2021-01-01').weekYear()`) and asserts what the issue expects: not the year 2021, but the week of the year, which is `d.week()`. It fails on an assertion while weekYear returns the year, and nothing in it depends on the clock or the machine. Note that the issue's expectation may be a misreading of the API, since weekYear is meant to return the week-based year; that is a question for the verdict, not a reason to veto this test."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.3",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "weekYear() returns the week of the year, not the year (issue 1392)",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2021"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "weekYear() returns the week of the year, not the year (issue 1392)",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2021"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 84,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/84",
+      "headSha": "683b6b7a37161131eae43f96c59f8033a994a32d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.172622,
+  "updatedAt": "2026-12-20T23:28:11.688Z"
+}

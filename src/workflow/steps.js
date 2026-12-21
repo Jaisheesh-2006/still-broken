@@ -14,6 +14,7 @@ import { pickCandidates } from '../tools/pick_candidates.js';
 import { runRepro } from '../tools/run_repro.js';
 import { isNightId } from '../tools/log.js';
 import { requestsTag } from '../tools/budget.js';
+import { lintForkTest } from '../tools/fork_lint.js';
 import { toForkTest } from '../tools/fork_test.js';
 import { FORK_REPO } from '../tools/github_api.js';
 import { hooksConfigFor, refusalsFileFor } from '../tools/hook_guard.js';
@@ -52,8 +53,8 @@ export const VERSION_LEVEL_NOTE = 'version level: commit bisect not built, so no
 export const REAL_STEP_TOOLS = Object.freeze({
   fetchIssue, npmVersions, pickCandidates, prepareWorktree, resetWorktree, buildReproducerPrompt, runTirion,
   parseReproducerResult, checkProofSource, checkTest, installVersion, runRepro, findFixVersion, groupDuplicates,
-  listRecords, buildScepticPrompt, parseScepticResult, decideVerdict, writeRecord, toForkTest, openPr, sonarGate,
-  mergeRegressionPr, closePr, sonarCoverage,
+  listRecords, buildScepticPrompt, parseScepticResult, decideVerdict, writeRecord, toForkTest, lintForkTest, openPr,
+  sonarGate, mergeRegressionPr, closePr, sonarCoverage,
 });
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -347,9 +348,9 @@ async function isNonEmptyFile(file) {
  *   2. When it was 'reused' (attempt 2, or a rerun after a crash), tools.resetWorktree({ dir, run? }) first; not
  *      'clean' → 'no_proof', reason 'worktree_dirty:<its reason>'.
  *   3. tools.buildReproducerPrompt({ issue: scout.issue, reportedVersion, latestVersion, retryReason, tz, zones,
- *      notFoundValues, sonarFindings }), where retryReason = judge.reason on attempt 2, else null; zones = scout.zones
- *      (or [tz] when missing); notFoundValues = judge.notFound and sonarFindings = judge.sonarFindings on attempt 2
- *      when each is an array, else [].
+ *      notFoundValues, sonarFindings, lintFindings }), where retryReason = judge.reason on attempt 2, else null; zones =
+ *      scout.zones (or [tz] when missing); notFoundValues = judge.notFound, sonarFindings = judge.sonarFindings and
+ *      lintFindings = judge.lintFindings on attempt 2 when each is an array, else [].
  *   4. tools.runTirion({ role: 'reproducer', issue, nightId, cwd: dir, prompt, model: reproducerModel, providerProfile,
  *      timeoutSec: reproducerTimeoutSec, maxRequests: reproducerMaxRequests, costCapUsd, tirionExe, signal }), plus,
  *      with config.guardHook, hooksConfig = hooksConfigFor({ role: 'reproducer', issue, worktree: dir, logFile:
@@ -413,9 +414,11 @@ export async function reproducerStep(args, deps, ctx) {
   }
   const notFoundValues = Array.isArray(judge?.notFound) ? judge.notFound : [];
   const sonarFindings = Array.isArray(judge?.sonarFindings) ? judge.sonarFindings : [];
+  const lintFindings = Array.isArray(judge?.lintFindings) ? judge.lintFindings : [];
   const prompt = tools.buildReproducerPrompt({
     issue: scout.issue, reportedVersion: scout.reportedVersion, latestVersion: scout.latestVersion, retryReason, tz: scout.tz,
     zones: Array.isArray(scout.zones) && scout.zones.length > 0 ? scout.zones : [scout.tz], notFoundValues, sonarFindings,
+    lintFindings,
   });
   const hooks = config.guardHook ? {
     hooksConfig: hooksConfigFor({
@@ -534,22 +537,38 @@ const GATE_OFF = 'gate_off';
 /**
  * open_pr (code): publishes a strong proof as a regression test PR in the fork, so SonarQube can judge it before it
  * proves anything (PLAN.md Phase 3 "Flow with the gate").
- *   - config.gate false → { ready: true, outcome: 'skipped', reason: 'gate_off' } (nothing published).
- *   - tools.toForkTest({ source: <proof text>, issue }) not ok → ready false, outcome 'not_converted', reason
- *     'fork_test:<module>'.
- *   - Otherwise the converted file is written at <workRoot>/issue-<n>/<its path> and tools.openPr({ issue, kind:
+ *   - config.gate false → { ready: true, outcome: 'skipped', reason: 'gate_off', zone: null } (nothing published).
+ *   - The zone: the Examiner's rule (examinerStep step 1, the same code), run here because the PR opens before the
+ *     Examiner: the reported version runs zone by zone (tools.installVersion, tools.runRepro; reported === latest uses
+ *     check_test's latestRuns) and the first failed_assertion wins, else the base zone scout.tz. So the fork test runs
+ *     in the zone the record will name.
+ *   - tools.toForkTest({ source: <proof text>, issue, tz: zone }) not ok → ready false, outcome 'not_converted', reason
+ *     'fork_test:<module>'. For a zone other than 'UTC' the test sets TZ itself (fork_test.js's zone block).
+ *   - tools.lintForkTest({ text, path, forkDir, nodeExe, run? }) formats it with the fork's own ESLint. Errors left →
+ *     ready false, outcome 'lint_failed', reason 'fork_lint', lintFindings: its errors (first 10) as { rule, line,
+ *     message }, line counted in the proof (ESLint's line - bodyStartLine + 1; null when it is not inside the proof,
+ *     e.g. in the code-written head). The judge counts that as a weak test and the Reproducer sees the findings.
+ *   - Otherwise the formatted file is written at <workRoot>/issue-<n>/<its path> and tools.openPr({ issue, kind:
  *     'test', nightId: config.nightId (branch nightshift/<nightId>/issue-<n>-test), worktree, paths: [its path], title: 'test: reproduce dayjs issue <n> (Still Broken?)', body:
  *     buildPrBody({ issue, kind: 'test', summary: check.summary, chainHead: deps.chainHead() }), tirionExe, token,
  *     fetch, forkRepo, run? }). ready = its outcome is not 'refused'.
  * @param {{ issue: number, scout: object, rep: object, check: object }} args  check: an ok check_test output of rep's
  *   attempt.
  * @param {ReturnType<typeof createStepDeps>} deps
- * @returns {Promise<{ attempt: number, ready: boolean, outcome: 'skipped'|'not_converted'|'opened'|'updated'|'merged_already'|'refused',
+ * @returns {Promise<{ attempt: number, ready: boolean,
+ *   outcome: 'skipped'|'not_converted'|'lint_failed'|'opened'|'updated'|'merged_already'|'refused',
  *   number: number|null, url: string|null, headSha: string|null, branch: string|null, path: string|null,
- *   reason: string|null, summary: string }>}  summary: openPr's, or '<outcome> <reason>'.
+ *   zone: string|null, lintFindings: Array<{ rule: string, line: number|null, message: string }>,
+ *   reason: string|null, summary: string }>}  zone: the zone the fork test runs in (null when skipped). lintFindings:
+ *   [] unless 'lint_failed'. summary: openPr's, or '<outcome> <reason>' ('lint_failed fork_lint:<rules joined by ,>').
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; check missing, of another attempt or
- *   not ok. openPr's errors pass through (the step's retry runs it again).
- * @example await openPrStep({ issue: 929, scout, rep, check }, deps)  // → { attempt: 1, ready: true, outcome: 'opened', number: 14, ... }
+ *   not ok. installVersion (reported version not installed: base zone, no throw), lintForkTest's and openPr's errors
+ *   pass through (the step's retry runs it again).
+ * @example await openPrStep({ issue: 929, scout, rep, check }, deps)  // → { attempt: 1, ready: true, outcome: 'opened', number: 14, zone: 'UTC', ... }
+ * @example // #1272, zones ['America/New_York', 'UTC'], 1.9.7 fails in New York → zone 'America/New_York'; the PR's
+ *   // test sets TZ in beforeAll, so the fork's UTC CI runs it in New York
+ * @example // a proof using `let` for a value never reassigned is fixed; an unused variable is left →
+ *   // { ready: false, outcome: 'lint_failed', reason: 'fork_lint', lintFindings: [{ rule: 'no-unused-vars', line: 4, message: "'x' is ..." }], ... }
  */
 export async function openPrStep(args, deps) {
   const { issue, rep } = args ?? {};
@@ -558,17 +577,31 @@ export async function openPrStep(args, deps) {
   const check = sameAttempt(args.check, attempt);
   if (!check?.ok) throw new TypeError('check must be an ok check_test output of the same attempt');
   const { config, tools, run, chainHead } = deps;
-  const none = { number: null, url: null, headSha: null, branch: null, path: null };
-  if (!config.gate) return { attempt, ready: true, outcome: 'skipped', ...none, reason: GATE_OFF, summary: `skipped ${GATE_OFF}` };
-  const converted = tools.toForkTest({ source: await readFile(rep.proofFile, 'utf8'), issue });
+  const none = { number: null, url: null, headSha: null, branch: null, path: null, lintFindings: [] };
+  if (!config.gate) {
+    return { attempt, ready: true, outcome: 'skipped', ...none, zone: null, reason: GATE_OFF, summary: `skipped ${GATE_OFF}` };
+  }
+  const { tz: zone } = await chooseVerdictZone({ scout: args.scout, rep, check, attempt }, deps);
+  const converted = tools.toForkTest({ source: await readFile(rep.proofFile, 'utf8'), issue, tz: zone });
   if (!converted.ok) {
     const reason = `fork_test:${converted.module}`;
-    return { attempt, ready: false, outcome: 'not_converted', ...none, reason, summary: `not_converted ${reason}` };
+    return { attempt, ready: false, outcome: 'not_converted', ...none, zone, reason, summary: `not_converted ${reason}` };
+  }
+  const linted = await tools.lintForkTest({
+    text: converted.text, path: converted.path, forkDir: config.forkDir, nodeExe: config.nodeExe, ...(run ? { run } : {}),
+  });
+  if (!linted.ok) {
+    const lintFindings = proofLintFindings(linted.errors, converted.bodyStartLine);
+    const rules = [...new Set(lintFindings.map((f) => f.rule))].join(',');
+    return {
+      attempt, ready: false, outcome: 'lint_failed', ...none, path: converted.path, zone, lintFindings, reason: 'fork_lint',
+      summary: `lint_failed fork_lint:${rules}`,
+    };
   }
   const worktree = path.join(config.workRoot, `issue-${issue}`);
   const target = path.join(worktree, ...converted.path.split('/'));
   await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, converted.text, 'utf8');
+  await writeFile(target, linted.text, 'utf8');
   const opened = await tools.openPr({
     issue, kind: 'test', nightId: config.nightId, worktree, paths: [converted.path],
     title: `test: reproduce dayjs issue ${issue} (Still Broken?)`,
@@ -577,8 +610,20 @@ export async function openPrStep(args, deps) {
   });
   return {
     attempt, ready: opened.outcome !== 'refused', outcome: opened.outcome, number: opened.number, url: opened.url,
-    headSha: opened.headSha, branch: opened.branch, path: converted.path, reason: opened.reason, summary: opened.summary,
+    headSha: opened.headSha, branch: opened.branch, path: converted.path, zone, lintFindings: [], reason: opened.reason,
+    summary: opened.summary,
   };
+}
+
+/**
+ * The fork's lint errors as the Reproducer reads them: first 10, { rule, line, message }, line counted in the proof
+ * (ESLint's line - bodyStartLine + 1), null when the line is not inside the proof. Shared with fix_pr.
+ */
+export function proofLintFindings(errors, bodyStartLine) {
+  return (Array.isArray(errors) ? errors : []).slice(0, 10).map((e) => {
+    const line = Number.isInteger(e?.line) && Number.isInteger(bodyStartLine) ? e.line - bodyStartLine + 1 : null;
+    return { rule: String(e?.rule ?? 'unknown'), line: line !== null && line > 0 ? line : null, message: String(e?.message ?? '') };
+  });
 }
 
 /**
@@ -679,7 +724,8 @@ export async function publishStep(args, deps) {
  * Examiner (code): runs the proof on the reported version (today's run comes from check_test), searches for the first
  * fixed version, and checks the ledger for a duplicate. Verdicts stay at version level: bisect_commit is not built,
  * so commit and failingLine are always null for now.
- *   1. The zone (PLAN.md Phase 3 fix 1): the proof runs on the reported version in each zone of scout.zones (or
+ *   1. The zone (PLAN.md Phase 3 fix 1; the same code as open_pr's zone, so the fork test and the record agree): the
+ *      proof runs on the reported version in each zone of scout.zones (or
  *      [scout.tz]) in order, the issue's zones first and the base zone scout.tz last, and the first zone where that
  *      run is failed_assertion is used; when none is, the base zone. When check_test's latestRuns is missing or does
  *      not have one run per zone (an output from before zones), only the base zone [scout.tz] is used.
@@ -717,26 +763,31 @@ export async function publishStep(args, deps) {
  *   //     duplicateOf: null, commit: null, failingLine: null, level: 'version', notes: [], summary: 'reported failed_assertion, latest passed, fix 1.10.5' }
  * @example // both versions fail → fixVersion null, fixSearch null, summary 'reported failed_assertion, latest failed_assertion'
  */
-export async function examinerStep(args, deps) {
-  const { issue, scout, rep } = args ?? {};
-  checkIssueArg(issue);
-  const attempt = checkAttemptOf(rep, 'rep');
-  const check = sameAttempt(args.check, attempt);
-  if (!check?.ok || !isPlainObject(check.latest)) throw new TypeError('check must be an ok check_test output of the same attempt');
-  const { config, tools, now } = deps;
+/** Runs the proof on one version in one zone: { installed, run } (run null when the version did not install). */
+function proofRunner(rep, deps) {
+  const { config, tools } = deps;
+  return async (version, zone) => {
+    const installed = await tools.installVersion({ version, cacheDir: config.cacheDir });
+    if (installed.outcome !== 'installed' && installed.outcome !== 'cached') return { installed, run: null };
+    return { installed, run: await tools.runRepro({ testFile: rep.proofFile, versionDir: installed.dir, expectedVersion: version, tz: zone }) };
+  };
+}
+
+/**
+ * The verdict zone rule (PLAN.md Phase 3 fix 1), shared by open_pr and the Examiner so both pick the same zone: the
+ * proof runs on the reported version zone by zone (the issue's zones first, the base last) and the first
+ * failed_assertion wins, else the base. See examinerStep step 1 for the details.
+ * @returns {Promise<{ zones: string[], base: number, chosen: number, tz: string, tried: object[], latestRuns: object[]|null,
+ *   notes: string[] }>}
+ */
+async function chooseVerdictZone({ scout, rep, check, attempt }, deps) {
   const { reportedVersion, latestVersion } = scout;
   const allZones = zonesOf(scout);
   const latestRuns = Array.isArray(check.latestRuns) && check.latestRuns.length === allZones.length ? check.latestRuns : null;
   const zones = latestRuns ? allZones : [scout.tz];
   const base = baseIndexOf(zones, scout.tz);
   const notes = [];
-
-  const runOn = async (version, zone) => {
-    const installed = await tools.installVersion({ version, cacheDir: config.cacheDir });
-    if (installed.outcome !== 'installed' && installed.outcome !== 'cached') return { installed, run: null };
-    return { installed, run: await tools.runRepro({ testFile: rep.proofFile, versionDir: installed.dir, expectedVersion: version, tz: zone }) };
-  };
-
+  const runOn = proofRunner(rep, deps);
   const tried = [];
   if (reportedVersion === latestVersion) {
     for (let i = 0; i < zones.length; i += 1) {
@@ -756,7 +807,19 @@ export async function examinerStep(args, deps) {
   }
   const hit = tried.findIndex((r) => r.outcome === 'failed_assertion');
   const chosen = hit === -1 ? base : hit;
-  const tz = zones[chosen];
+  return { zones, base, chosen, tz: zones[chosen], tried, latestRuns, notes };
+}
+
+export async function examinerStep(args, deps) {
+  const { issue, scout, rep } = args ?? {};
+  checkIssueArg(issue);
+  const attempt = checkAttemptOf(rep, 'rep');
+  const check = sameAttempt(args.check, attempt);
+  if (!check?.ok || !isPlainObject(check.latest)) throw new TypeError('check must be an ok check_test output of the same attempt');
+  const { config, tools, now } = deps;
+  const { reportedVersion, latestVersion } = scout;
+  const runOn = proofRunner(rep, deps);
+  const { base, chosen, tz, tried, latestRuns, notes } = await chooseVerdictZone({ scout, rep, check, attempt }, deps);
   const reported = tried[chosen] ?? null;
   const zoneRuns = tried.filter((_, i) => i !== chosen);
   const latest = latestRuns ? latestRuns[chosen] : check.latest;
@@ -879,7 +942,9 @@ function notFoundOf(check) {
  * and sceptic outputs in the state, so each is used only when its attempt equals rep.attempt.
  *   - rep not 'written'             → cause 'no_proof:<rep.reason>', decided on no runs (unsettled);
  *   - check_test missing or not ok  → cause 'weak_test:<its reasons joined by ,>', decided on no runs (unsettled);
- *   - this attempt's open_pr missing or not ready → cause 'pr_failed:<its reason, or missing>' (unsettled);
+ *   - this attempt's open_pr is 'lint_failed' → cause 'weak_test:fork_lint' (unsettled): the fork's ESLint left errors,
+ *     so its CI would fail before any test runs;
+ *   - this attempt's open_pr missing or not ready otherwise → cause 'pr_failed:<its reason, or missing>' (unsettled);
  *   - this attempt's sonar_gate missing or not ok → cause 'sonar_rejected:<its reason, or missing>' (unsettled): a
  *     verdict counts only when SonarQube passed the test (or the gate is off: its outcome is then 'skipped', ok true);
  *   - otherwise decideVerdict({ reported, latest, fixVersion, duplicateOf } from the Examiner, vetoed: sceptic.veto }).
@@ -894,6 +959,7 @@ function notFoundOf(check) {
  *     `value`s of its `checked` entries with found false, in order (strings and finite numbers only); else [].
  *     reproducerStep shows them to the Reproducer on the retry.
  *   sonarFindings = for a 'sonar_rejected' cause, the gate's findings (else []); reproducerStep shows them too.
+ *   lintFindings = for the 'weak_test:fork_lint' cause, open_pr's lintFindings (else []); reproducerStep shows them.
  *   tz = the Examiner's zone when the verdict used its runs, else null. pr = { number, url, headSha, outcome } of this
  *   attempt's ready, published PR (null when there is none or the gate is off); gate = { outcome, reason, rules,
  *   issueCount } of this attempt's sonar_gate (null when it did not run). runs also get, after the attempt entry,
@@ -903,8 +969,10 @@ function notFoundOf(check) {
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, verdict: string|null, reason: string,
  *   fixVersion: string|null, duplicateOf: number|null, proofFile: string|null, totalCostUsd: number, runs: object[],
- *   notFound: Array<string|number>, sonarFindings: object[], tz: string|null, pr: object|null, gate: object|null,
- *   summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
+ *   notFound: Array<string|number>, sonarFindings: object[], lintFindings: object[], tz: string|null, pr: object|null,
+ *   gate: object|null, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
+ * @example // open_pr { ready: false, outcome: 'lint_failed', lintFindings: [{ rule: 'no-unused-vars', line: 4, message: '...' }] }
+ *   // → { attempt: 1, retry: true, reason: 'weak_test:fork_lint', lintFindings: [{ rule: 'no-unused-vars', line: 4, ... }], ... }
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; the Examiner output or the Sceptic
  *   output of this attempt ('exam is missing ...' / 'sceptic is missing for a test that passed check_test') is missing,
  *   or is from another attempt, for a test that passed check_test (a wiring bug; a missing review never counts as no
@@ -929,6 +997,7 @@ export async function judgeStep(args, deps) {
   let cause = null;
   if (rep.outcome !== 'written') cause = `no_proof:${rep.reason ?? 'unknown'}`;
   else if (!check?.ok) cause = `weak_test:${(check?.reasons ?? ['not_checked']).join(',')}`;
+  else if (pr?.outcome === 'lint_failed') cause = 'weak_test:fork_lint';
   else if (!pr?.ready) cause = `pr_failed:${pr?.reason ?? 'missing'}`;
   else if (!gate?.ok) cause = `sonar_rejected:${gate?.reason ?? 'missing'}`;
   if (cause === null && !exam) throw new TypeError('exam is missing for a test that passed check_test');
@@ -964,6 +1033,7 @@ export async function judgeStep(args, deps) {
     duplicateOf: useRuns && decided.final ? exam.duplicateOf : null,
     proofFile: rep.outcome === 'written' ? rep.proofFile : null,
     sonarFindings: cause?.startsWith('sonar_rejected:') && Array.isArray(gate?.findings) ? gate.findings : [],
+    lintFindings: cause === 'weak_test:fork_lint' && Array.isArray(pr?.lintFindings) ? pr.lintFindings : [],
     tz: useRuns && typeof exam.tz === 'string' ? exam.tz : null,
     pr: pr?.ready && isPositiveInt(pr.number) ? { number: pr.number, url: pr.url, headSha: pr.headSha, outcome: pr.outcome } : null,
     gate: gate ? { outcome: gate.outcome, reason: gate.reason, rules: Array.isArray(gate.rules) ? gate.rules : [], issueCount: gate.issueCount ?? 0 } : null,

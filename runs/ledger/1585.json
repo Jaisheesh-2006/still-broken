@@ -1,0 +1,107 @@
+{
+  "issue": 1585,
+  "title": "Cannot set hour in zone (dayjs do not handle zone offset).",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1585.test.cjs",
+  "tz": "Europe/Paris",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and call chain (dayjs.tz with '2021-07-01T00:00:00+02:00' in Europe/Paris, then hour(12).format()) and asserts the issue's stated expected output, '2021-07-01T12:00:00+02:00'. The date is fixed, so the result does not depend on the clock or network, and the reported wrong-day output would fail the assertion."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "hour() on a dayjs.tz date keeps the zone offset and the day",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-06-30T12:00:00+02:00'\n- '2021-07-01T12:00:00+02:00'\n         ^\n"
+        }
+      ],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "hour() on a dayjs.tz date keeps the zone offset and the day",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-06-30T12:00:00+02:00'\n- '2021-07-01T12:00:00+02:00'\n         ^\n"
+        }
+      ],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 112,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/112",
+      "headSha": "2353cd245297dcaacfa1366e78e6232f0a387f91",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.162915,
+  "updatedAt": "2026-12-21T01:35:51.772Z"
+}

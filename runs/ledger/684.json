@@ -1,0 +1,107 @@
+{
+  "issue": 684,
+  "title": "date1.diff(date2, 'day') does not produce expected result",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/684.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.16",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's own inputs and asserts the expected value the issue gives: end.diff(start, 'day') should be 1. The hour and minute checks match what the issue says already works, and nothing in the test depends on the clock, the machine or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.16",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 684: diff in day between 2019-09-28T23:00:00 and 2019-09-29T00:00:00",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 684: diff in day between 2019-09-28T23:00:00 and 2019-09-29T00:00:00",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 43,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/43",
+      "headSha": "ad8c7e99d854643114d05973785be7d9b0348770",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.167915,
+  "updatedAt": "2026-12-20T21:17:09.473Z"
+}

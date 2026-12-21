@@ -1,0 +1,170 @@
+{
+  "issue": 1516,
+  "title": "Duration.constructor()/toISOString() does not work properly with negative value ISO String",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1516.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test leaves out a case the issue explicitly lists as broken: dayjs.duration('P-6M3D').toISOString(), which returns -P6M3D but should be -P6M-3D or P-6M3D. No assertion uses a string with a negative first unit after P, so a fix could pass this test while that case stays broken; add it, accepting either form the issue allows.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test leaves out a case the issue explicitly lists as broken: dayjs.duration('P-6M3D').toISOString(), which returns -P6M3D but should be -P6M-3D or P-6M3D. No assertion uses a string with a negative first unit after P, so a fix could pass this test while that case stays broken; add it, accepting either form the issue allows."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Duration toISOString keeps signs of mixed positive and negative units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '-P6M4D'\n- '-P6M-4D'\n       ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Duration toISOString keeps signs of mixed positive and negative units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '-P6M4D'\n- '-P6M-4D'\n       ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test covers every case the issue lists, including 'P-6M3D', and takes all expected values from the issue, accepting either form where the issue allows two. It is deterministic and fails on an assertion while the bug is present, starting with '-P6M3D' losing its sign."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Duration toISOString keeps signs of mixed positive and negative units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'P6M3D' !== '-P6M3D'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Duration toISOString keeps signs of mixed positive and negative units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'P6M3D' !== '-P6M3D'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 106,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/106",
+      "headSha": "50457819bb567e24149fdb5cf06f635b7683021f",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.42189,
+  "updatedAt": "2026-12-21T01:11:14.664Z"
+}

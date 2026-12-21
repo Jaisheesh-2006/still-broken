@@ -1,0 +1,133 @@
+{
+  "issue": 1231,
+  "title": "badMutable not playing well with timezone",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1231.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.0.0",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test runs the issue's own badMutable + utc + timezone repro on the same input. It checks the expected values from the issue (2020-01-01 00:00:00, and 2019-12-31 00:00:00 for the Sao Paulo startOf('day')), so it fails on the reported buggy 2019-12-31 03:00:00 and passes once fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "badMutable keeps timezone after startOf",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2019-12-31 06:00:00'\n- '2019-12-31 00:00:00'\n               ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "America/Sao_Paulo",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Sao_Paulo"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 65,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/65",
+      "headSha": "2655c4c91f2f40f7b503d945a4fae715d0021411",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.18518600000000002,
+  "updatedAt": "2026-12-20T22:26:04.196Z"
+}

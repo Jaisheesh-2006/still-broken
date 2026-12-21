@@ -1,0 +1,94 @@
+{
+  "issue": 1494,
+  "title": "Cant add isSameOrAfter plugin: Cannot read property '$i' of undefined",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:no_expected_from_issue",
+  "proofFile": "runs/proofs/night-2026-12-20/1494.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.extend with an undefined plugin does not throw (issue 1494)",
+          "kind": "assertion",
+          "message": "Got unwanted exception.\nActual message: \"Cannot read properties of undefined (reading '$i')\""
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:no_expected_from_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.extend(window.isSameOrAfter) gives no error (issue 1494)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ TypeError: Cannot read properties of undefined (reading '$i')\n+     at O.extend (C:\\Users\\Balagowni Jaisheesh\\Desktop\\Projects\\NightShift\\.cache\\dayjs\\1.11.23\\node_modules\\dayjs\\dayjs.min.js:1:7048)\n+     at TestContext.<anonymous> (C:\\Users\\BALAGO~1\\AppData\\Local\\Temp\\repro-IUIij3\\repro.test.cjs:9:11)\n+     at Test.runInAsyncScope (node:async_hooks:227:14)\n+     at Test.run (node:internal/test_runner/test:1402:25)\n+     at Test.start "
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.094404,
+  "updatedAt": "2026-12-21T00:57:19.628Z"
+}

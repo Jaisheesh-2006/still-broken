@@ -1,0 +1,107 @@
+{
+  "issue": 1273,
+  "title": "DayJS Timezone Does Not Accept UTC (Zulu) Timestamp as Argument ",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1273.test.cjs",
+  "tz": "America/New_York",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls the same API (`dayjs.tz`) with the same input and zone as the issue. It asserts the moment-timezone output the issue expects ('2020-12-14T14:58:00-05:00'), not the buggy '19:58:00-05:00'. It depends on no clock, date or network, so it fails on an assertion only while dayjs ignores the 'Z' suffix."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honors the Z suffix of a UTC timestamp",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-14T19:58:00-05:00'\n- '2020-12-14T14:58:00-05:00'\n               ^\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honors the Z suffix of a UTC timestamp",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-14T19:58:00-05:00'\n- '2020-12-14T14:58:00-05:00'\n               ^\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 72,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/72",
+      "headSha": "282dfda596685276b6cc1763564eb1fd117adc8d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.161505,
+  "updatedAt": "2026-12-20T22:50:47.235Z"
+}

@@ -163,6 +163,19 @@ test('fixerStep changed: the proof, the worktree, the diff; paths and added line
   assert.deepEqual(JSON.parse(JSON.stringify(out)), out, 'plain JSON');
 });
 
+test('fixerStep: tz is the record\'s zone, or null when the record has none', async (t) => {
+  const cases = [['UTC', 'UTC'], ['America/New_York', 'America/New_York'], [null, null], ['', null], [undefined, null]];
+  for (const [tz, expected] of cases) {
+    const root = await tempRoot(t);
+    await seedIssue(root, 929, { extra: { tz } });
+    const h = makeFixDeps(root);
+    const out = await fixerStep({ issue: 929, judge: null }, h.deps);
+    assert.equal(out.outcome, 'changed', String(tz));
+    assert.equal(out.tz, expected, String(tz));
+    assert.deepEqual(JSON.parse(JSON.stringify(out)), out, 'plain JSON');
+  }
+});
+
 test('fixerStep: git runs fetch, checkout, intent-to-add and diff, in that order, in the right folders', async (t) => {
   const h = await fixerSetup(t);
   await fixerStep({ issue: 929, judge: null }, h.deps);
@@ -253,6 +266,22 @@ for (const [name, setup] of [
     assert.equal(h.git.calls.length, 0);
   });
 }
+
+test('fixerStep: tz is null for not_fixable, whatever zone the record holds', async (t) => {
+  for (const [name, opts] of [
+    ['already_fixed with a zone and a proof', { extra: { verdict: 'already_fixed', reason: 'fixed_by_version', tz: 'America/New_York' } }],
+    ['still_broken with a zone but no proof', { proof: null, extra: { tz: 'America/New_York' } }],
+  ]) {
+    const root = await tempRoot(t);
+    await seedIssue(root, 929, opts);
+    const h = makeFixDeps(root);
+    const out = await fixerStep({ issue: 929, judge: null }, h.deps);
+    assert.equal(out.outcome, 'no_fix', name);
+    assert.equal(out.reason, 'not_fixable', name);
+    assert.equal(out.tz, null, name);
+    assert.equal(h.fake.count('runTirion'), 0, name);
+  }
+});
 
 test('fixerStep: a failing git fetch is a worktree failure; Tirion is not called', async (t) => {
   const h = await fixerSetup(t, { gitFail: { fetch: true } });
@@ -523,6 +552,75 @@ test('fixPrStep: a proof the fork cannot run is not_converted; nothing is opened
   assert.equal(out.number, null);
   assert.equal(h.fake.count('openPr'), 0);
   assert.equal(existsSync(path.join(workDirOf(h.root, 929), ...TEST_PATH.split('/'))), false);
+});
+
+test('fixPrStep: the regression test runs in fix.tz: toForkTest gets it and the zone block is written', async (t) => {
+  const h = await prSetup(t);
+  const out = await fixPrStep({ issue: 929, fix: fixOf(h, { tz: 'America/New_York' }) }, h.deps);
+  assert.equal(out.outcome, 'opened');
+  assert.deepEqual(out.lintFindings, []);
+  assert.equal(h.fake.calls.toForkTest[0].tz, 'America/New_York');
+  const expected = toForkTest({ source: goodProof(929), issue: 929, tz: 'America/New_York' });
+  const file = path.join(workDirOf(h.root, 929), ...TEST_PATH.split('/'));
+  const written = await readFile(file, 'utf8');
+  assert.equal(written, expected.text);
+  assert.ok(written.includes("zoneProcess.env.TZ = 'America/New_York'"));
+});
+
+test('fixPrStep: a UTC or missing zone writes the test without a zone block', async (t) => {
+  for (const tz of ['UTC', null]) {
+    const h = await prSetup(t);
+    await fixPrStep({ issue: 929, fix: fixOf(h, { tz }) }, h.deps);
+    const file = path.join(workDirOf(h.root, 929), ...TEST_PATH.split('/'));
+    const written = await readFile(file, 'utf8');
+    assert.equal(written, toForkTest({ source: goodProof(929), issue: 929 }).text, String(tz));
+    assert.ok(!written.includes('zoneProcess'), String(tz));
+  }
+});
+
+test('fixPrStep: the converted test goes through the fork\'s ESLint and its formatted text is written', async (t) => {
+  const h = await prSetup(t, { lintForkTest: () => ({ ok: true, text: 'formatted by eslint\n', fixed: true, errors: [] }) });
+  const out = await fixPrStep({ issue: 929, fix: fixOf(h) }, h.deps);
+  assert.equal(out.outcome, 'opened');
+  assert.equal(h.fake.count('lintForkTest'), 1);
+  const lint = h.fake.calls.lintForkTest[0];
+  assert.equal(lint.text, toForkTest({ source: goodProof(929), issue: 929 }).text);
+  assert.equal(lint.path, TEST_PATH);
+  assert.equal(lint.forkDir, path.join(h.root, 'fork clone'));
+  const file = path.join(workDirOf(h.root, 929), ...TEST_PATH.split('/'));
+  assert.equal(await readFile(file, 'utf8'), 'formatted by eslint\n');
+  assert.equal(h.fake.count('openPr'), 1);
+});
+
+test('fixPrStep: errors the fork\'s ESLint leaves are lint_failed, findings line-mapped, nothing opened', async (t) => {
+  const converted = toForkTest({ source: goodProof(929), issue: 929 });
+  const errors = [
+    { rule: 'no-unused-vars', line: converted.bodyStartLine + 2, column: 7, message: "'x' is assigned a value but never used." },
+    { rule: 'semi', line: 1, column: 1, message: 'Extra semicolon.' },
+  ];
+  const h = await prSetup(t, { lintForkTest: (input) => ({ ok: false, text: input.text, fixed: false, errors }) });
+  const out = await fixPrStep({ issue: 929, fix: fixOf(h) }, h.deps);
+  assert.equal(out.ready, false);
+  assert.equal(out.outcome, 'lint_failed');
+  assert.equal(out.reason, 'fork_lint:no-unused-vars,semi');
+  assert.equal(out.summary, 'lint_failed fork_lint:no-unused-vars,semi');
+  assert.deepEqual(out.lintFindings, [
+    { rule: 'no-unused-vars', line: 3, message: "'x' is assigned a value but never used." },
+    { rule: 'semi', line: null, message: 'Extra semicolon.' },
+  ]);
+  assert.equal(out.number, null);
+  assert.equal(out.url, null);
+  assert.equal(out.headSha, null);
+  assert.equal(h.fake.count('openPr'), 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(out)), out, 'plain JSON');
+});
+
+test('fixPrStep: lintForkTest errors pass through; a fix.tz that is not an IANA zone is a TypeError', async (t) => {
+  const h = await prSetup(t, { lintForkTest: () => { throw new Error('eslint_output_invalid:boom'); } });
+  await assert.rejects(fixPrStep({ issue: 929, fix: fixOf(h) }, h.deps), /eslint_output_invalid:boom/);
+  const h2 = await prSetup(t);
+  await assert.rejects(fixPrStep({ issue: 929, fix: fixOf(h2, { tz: 'Mars/Olympus_Mons' }) }, h2.deps), TypeError);
+  assert.equal(h.fake.count('openPr') + h2.fake.count('openPr'), 0);
 });
 
 test('fixPrStep: openPr errors pass through', async (t) => {
@@ -825,6 +923,16 @@ test('fixJudgeStep: a fix that passes on a later attempt is opened', async () =>
   assert.equal(out.outcome, 'opened');
   assert.equal(out.reason, null);
   assert.equal(out.attempt, 2);
+});
+
+test('fixJudgeStep: a PR that failed the fork\'s lint is final on attempt 1 (the Fixer may not change the proof)', async () => {
+  const pr = readyPr({ ready: false, outcome: 'lint_failed', number: null, url: null, headSha: null, reason: 'fork_lint:no-unused-vars,semi' });
+  const out = await judge({ fix: changedFix(), pr });
+  assert.equal(out.reason, 'pr_failed:fork_lint:no-unused-vars,semi');
+  assert.equal(out.final, true);
+  assert.equal(out.retry, false);
+  assert.equal(out.outcome, 'no_fix');
+  assert.equal(out.attempt, 1);
 });
 
 test('fixJudgeStep: not_fixable is never retried', async () => {

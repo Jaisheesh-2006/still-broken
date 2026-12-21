@@ -212,6 +212,7 @@ export function makeRun(scenario = {}) {
  *   pr: queue of openPr results (default opened #14)   prThrow: Error to throw from openPr
  *   sonar: queue of sonarGate results (default passed)  ci: queue of ciState results (default passed)
  *   issues: { [n]: issue }
+ *   lintForkTest(input): a lintForkTest result to return (or throw) instead of the default ok, text unchanged
  */
 export function makeFixTools(scenario = {}) {
   const calls = {};
@@ -256,6 +257,12 @@ export function makeFixTools(scenario = {}) {
     if (r.kind === 'timeout') return { outcome: 'timeout', output: null, costUsd: cost, modelRequests: null, exitCode: 143, reason: 'exit_143' };
     if (r.kind === 'failed') return { outcome: 'failed', output: null, costUsd: cost, modelRequests: 2, exitCode: 1, reason: 'boom' };
     return { outcome: 'ok', output: 'The cause was an off-by-one; I changed the offset.', costUsd: cost, modelRequests: r.requests ?? 4, exitCode: 0, reason: null };
+  };
+
+  tools.lintForkTest = async (input) => {
+    note('lintForkTest', input);
+    if (scenario.lintForkTest) return scenario.lintForkTest(input);
+    return { ok: true, text: input.text, fixed: false, errors: [] };
   };
 
   tools.openPr = async (input) => {
