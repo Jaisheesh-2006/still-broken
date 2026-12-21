@@ -156,7 +156,7 @@ test('the rules: one file, the allowed requires, the banned names, frozen dates,
     'proof.test.cjs', 'node:test', 'node:assert', 'node:assert/strict', 'dayjs/plugin/',
     'Use only these requires:', 'Use only names the file check allows:',
     'process', 'globalThis', 'global', 'eval', 'Function', 'module', 'exports', '__dirname', '__filename', 'import',
-    'dayjs()', 'Date.now()', 'new Date()', '1.8.0', '1.11.13', 'America/New_York',
+    'dayjs/locale/', 'dayjs()', 'test.mock.timers.enable(', 'new Date()', '1.8.0', '1.11.13', 'America/New_York',
   ]) {
     assert.ok(rules.includes(needle), needle);
   }
@@ -166,6 +166,33 @@ test('the rules: one file, the allowed requires, the banned names, frozen dates,
 
 /** The text with every run of whitespace made one space: the prompts wrap long rules over several lines. */
 const flat = (text) => text.replace(/\s+/g, ' ');
+
+test('the rules: one way to freeze the clock, as the test\'s first line', () => {
+  const rules = flat(firstParts(buildReproducerPrompt(BASE)).rules);
+  const freeze = "test.mock.timers.enable({ apis: ['Date'], now: new Date('2020-10-15T12:00:00Z') });";
+  assert.equal(rules.split(freeze).length - 1, 1, rules);
+  assert.equal(rules.split('mock.timers').length - 1, 1, 'no second way to freeze it');
+  assert.match(rules, /first line/);
+});
+
+test('the rules: the fork\'s ESLint rules that --fix cannot repair, on the first attempt and on a retry', () => {
+  for (const retryReason of [null, 'weak_test:fork_lint']) {
+    const prompt = buildReproducerPrompt({ ...BASE, retryReason });
+    const rules = flat((retryReason ? retryParts(prompt, retryReason) : firstParts(prompt)).rules);
+    // The contract describes these rules without quoting them, so only their key words are checked.
+    for (const needle of [
+      /top of the file/i, /forEach/, /\bmap\b/, /for\.\.\.of/, /for\.\.\.in/, /global/, /prototype/, /(brackets|parentheses)/i, /mixes/, /100 characters/, /(unused|every) variables?\b.*\bparameter/i,
+    ]) {
+      assert.match(rules, needle);
+    }
+  }
+});
+
+test('the rules: one rule on values the issue does not write', () => {
+  const rules = flat(firstParts(buildReproducerPrompt(BASE)).rules);
+  assert.match(rules, /copied exactly\b[^.]*\bthe issue/);
+  assert.equal(rules.split("the issue's own rule applied to another input").length - 1, 1, rules);
+});
 
 test('the rules: assert values in the form the issue writes them (37, not \'37 months\')', () => {
   for (const retryReason of [null, 'weak_test:expected_not_in_issue']) {
@@ -314,8 +341,46 @@ test('notFoundValues: a value that tries to close its tag stays inside <retry_re
   assertNoEmphasis(parts.instructions);
 });
 
-test('notFoundValues that are not an array of strings and finite numbers throw', async (t) => {
-  const message = 'notFoundValues must be an array of strings and finite numbers';
+const BOOLEAN_LINE = 'An expected true or false counts only when the asserted input is copied exactly from the issue.';
+
+/** The six parts of a not-found retry prompt whose retry_reason holds exactly these lines after the reason. */
+const notFoundLines = (prompt, ...extraLines) => promptParts(prompt, {
+  note: RETRY_NOTE,
+  blocks: [issueBlock(), tagUntrusted('retry_reason', [describeRetryReason(NOT_FOUND_CODE), ...extraLines].join('\n'))],
+});
+const retryWith = (notFoundValues, extra = {}) => buildReproducerPrompt({ ...BASE, retryReason: NOT_FOUND_CODE, notFoundValues, ...extra });
+
+test('notFoundValues: only true or false gives the boolean line once and no list', () => {
+  for (const values of [[true], [false], [true, false, true]]) {
+    const prompt = retryWith(values);
+    notFoundLines(prompt, BOOLEAN_LINE);
+    assert.ok(!prompt.includes(NOT_FOUND_LINE), JSON.stringify(values));
+  }
+});
+
+test('notFoundValues: booleans with other values: the list holds the others, then the boolean line', () => {
+  notFoundLines(retryWith([true, '37 months', false, 37.5]), `${NOT_FOUND_LINE}"37 months", 37.5`, BOOLEAN_LINE);
+  notFoundLines(retryWith(['true', true]), `${NOT_FOUND_LINE}"true"`, BOOLEAN_LINE);
+  const twelve = Array.from({ length: 12 }, (_, i) => i + 1);
+  notFoundLines(retryWith([true, ...twelve, false]), `${NOT_FOUND_LINE}1, 2, 3, 4, 5, 6, 7, 8, 9, 10`, BOOLEAN_LINE);
+});
+
+test('notFoundValues: no boolean, no boolean line; the first attempt never has one', () => {
+  assert.ok(!retryWith(['x', 1]).includes(BOOLEAN_LINE));
+  assert.ok(!retryWith([]).includes(BOOLEAN_LINE));
+  assert.equal(buildReproducerPrompt({ ...BASE, notFoundValues: [true, 'x'] }), buildReproducerPrompt(BASE));
+});
+
+test('notFoundValues: the boolean line comes before the SonarQube and ESLint findings', () => {
+  const prompt = retryWith([3, true], {
+    sonarFindings: [{ rule: 'javascript:S2699', line: 3, message: 'Add an assertion.' }],
+    lintFindings: [{ rule: 'no-var', line: 4, message: 'Unexpected var.' }],
+  });
+  notFoundLines(prompt, `${NOT_FOUND_LINE}3`, BOOLEAN_LINE, 'SonarQube javascript:S2699 (line 3): Add an assertion.', 'ESLint no-var (line 4): Unexpected var.');
+});
+
+test('notFoundValues that are not an array of strings, finite numbers and booleans throw', async (t) => {
+  const message = 'notFoundValues must be an array of strings, finite numbers and booleans';
   const cases = {
     'a string': '37',
     'a number': 37,
@@ -323,7 +388,8 @@ test('notFoundValues that are not an array of strings and finite numbers throw',
     'an object': { 0: 37 },
     'holding null': [37, null],
     'holding an object': [{ value: 37 }],
-    'holding a boolean': [true],
+    'a boolean': true,
+    'holding a boolean and null': [true, null],
     'holding NaN': [NaN],
     'holding Infinity': [Infinity],
     'holding -Infinity': ['x', -Infinity],
@@ -668,6 +734,23 @@ test('lintFindings that are not an array of { rule, line, message } throw TypeEr
       assert.throws(() => buildReproducerPrompt({ ...BASE, retryReason: LINT_CODE, lintFindings }), { name: 'TypeError', message });
     });
   }
+});
+
+// ---------- a missing customParseFormat ----------
+
+test('RETRY_REASON_TEXT: weak_test:missing_plugin:customParseFormat says which plugin to load, in the prompt too', () => {
+  const code = 'weak_test:missing_plugin:customParseFormat';
+  const text = 'Your test passes a format string to dayjs() without the plugin that reads it, and dayjs ignores the format then. '
+    + "Load it: dayjs.extend(require('dayjs/plugin/customParseFormat')).";
+  assert.equal(RETRY_REASON_TEXT[code], text);
+  assert.equal(describeRetryReason(code), text);
+  assert.equal(
+    describeRetryReason(`${code},expected_not_in_issue`),
+    `${text} ${RETRY_REASON_TEXT['weak_test:expected_not_in_issue']}`,
+  );
+  const prompt = buildReproducerPrompt({ ...BASE, retryReason: code });
+  retryParts(prompt, code);
+  assert.ok(prompt.includes(`<retry_reason>\n${text}\n</retry_reason>`));
 });
 
 // ---------- every RETRY_REASON_TEXT entry, in a prompt ----------

@@ -5,6 +5,7 @@ import {
   FORK_BASE,
   checkGithubInput,
   githubRequest,
+  expectOk,
   expectShape,
 } from '../../src/tools/github_api.js';
 
@@ -144,6 +145,18 @@ test('githubRequest throws github_network when fetch rejects', async () => {
   };
   const api = checkGithubInput({ token: TOKEN, fetch });
   await assert.rejects(githubRequest(api, 'GET', '/pulls'), { message: 'github_network:socket hang up' });
+});
+
+test('expectOk returns undefined for any 2xx reply, whatever its body', () => {
+  for (const status of [200, 201, 204]) assert.equal(expectOk({ ok: true, status, body: {} }, 'pull'), undefined);
+  assert.equal(expectOk({ ok: true, status: 200, body: null }, 'pull'), undefined);
+});
+
+test('expectOk throws github_http:<status>:<what> for any other reply', () => {
+  for (const status of [404, 405, 409, 422, 429, 500, 502, 503]) {
+    assert.throws(() => expectOk({ ok: false, status, body: null }, 'pull'), { name: 'Error', message: `github_http:${status}:pull` });
+  }
+  assert.throws(() => expectOk({ ok: false, status: 502, body: { message: 'x' } }, 'check runs'), { message: 'github_http:502:check runs' });
 });
 
 test('expectShape passes silently when the check holds', () => {

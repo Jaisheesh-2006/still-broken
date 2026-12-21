@@ -11,7 +11,7 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 | 0. Start | Fri 18 – Sat 19 | Skeleton, CI and SonarQube for `still-broken` | **Done** |
 | 1. Fork and proof tools | Sat 19 | A green fork, plus the tools that prove a verdict | **Done** (1a and 1b) |
 | 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | **Done** |
-| 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | **Done** (gate trial and 6-hour night still to run) |
+| 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | **Done** (morning report on Pages and holdout score still to run) |
 | 4. Harden | Tue 22 | Fix what the night exposed; backup 6-hour night | |
 | 5. Ship | Wed 23 | Video, posts, submission by 20:00 IST | |
 

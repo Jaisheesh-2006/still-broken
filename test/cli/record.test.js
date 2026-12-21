@@ -627,6 +627,7 @@ test('recordIssue: happy path calls each tool with the contracted arguments', as
   const [checkArgs] = env.callsOf('checkTest');
   assert.equal(checkArgs.issueText, `${ISSUE.title}\n${ISSUE.body}`);
   assert.deepEqual(checkArgs.assertions, makeRun(LATEST, 'failed_assertion').assertions);
+  assert.equal(checkArgs.source, PROOF_SOURCE, 'the test file text');
 
   // decideVerdict
   const [decideArgs] = env.callsOf('decideVerdict');
@@ -989,6 +990,80 @@ test('recordIssue: a failed checkTest with one reason has no trailing separator'
   const result = await recordIssue(env.input);
   assert.equal(result.reason, 'check_test:no_assertions');
   assert.equal(env.logs().find((l) => l.step === 'check_test').result, 'no_assertions');
+});
+
+const MISSING_PLUGIN = { ok: false, reasons: ['missing_plugin:customParseFormat'] };
+
+test('recordIssue: check_test asks checkFormatPlugin (with the test file text) and checkTest, once each', async (t) => {
+  const env = await setup(t, { toolOverrides: { checkFormatPlugin: () => ({ ok: true, reasons: [] }) } });
+  const result = await recordIssue(env.input);
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(env.callsOf('checkFormatPlugin'), [PROOF_SOURCE]);
+  assert.equal(env.callsOf('checkTest').length, 1);
+  assert.equal(env.logs().find((l) => l.step === 'check_test').result, 'ok');
+});
+
+test('recordIssue: a missing customParseFormat gives no verdict, even when checkTest is ok', async (t) => {
+  const env = await setup(t, { toolOverrides: { checkFormatPlugin: () => MISSING_PLUGIN } });
+  const result = await recordIssue(env.input);
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.verdict, null);
+  assert.equal(result.reason, 'check_test:missing_plugin:customParseFormat');
+  assert.equal(env.callsOf('decideVerdict').length, 0);
+  assert.equal(env.logs().find((l) => l.step === 'check_test').result, 'missing_plugin:customParseFormat');
+  assert.equal(env.callsOf('writeRecord')[0].record.reason, 'check_test:missing_plugin:customParseFormat');
+});
+
+test('recordIssue: the plugin reason comes before checkTest\'s reasons', async (t) => {
+  const env = await setup(t, {
+    toolOverrides: {
+      checkFormatPlugin: () => MISSING_PLUGIN,
+      checkTest: () => ({ ok: false, reasons: ['no_expected_from_issue'], checked: [], notFound: [] }),
+    },
+  });
+  const result = await recordIssue(env.input);
+  assert.equal(result.reason, 'check_test:missing_plugin:customParseFormat,no_expected_from_issue');
+  assert.equal(env.logs().find((l) => l.step === 'check_test').result, 'missing_plugin:customParseFormat,no_expected_from_issue');
+});
+
+test('recordIssue: a test that parses with a format and loads no plugin is weak (real checkFormatPlugin)', async (t) => {
+  const source = "const test = require('node:test');\nconst dayjs = require('dayjs');\ntest('x', () => { dayjs('230701', 'YYMMDD'); });\n";
+  const env = await setupWithProofSource(t, source);
+  const result = await recordIssue(env.input);
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.reason, 'check_test:missing_plugin:customParseFormat');
+});
+
+test('recordIssue: an asserted false counts when its input is in the issue (real checkTest gets the source)', async (t) => {
+  for (const [input, exitCode, reason] of [
+    ['2020-02-30', 0, 'fails on both versions'],
+    ['1999-01-01', 1, 'check_test:expected_not_in_issue,no_expected_from_issue'],
+  ]) {
+    const env = await setup(t, {
+      toolOverrides: {
+        runRepro: ({ expectedVersion, tz }) => makeRun(expectedVersion, 'failed_assertion', {
+          tz,
+          assertions: [{ method: 'equal', expected: false, line: 3, column: 8 }],
+        }),
+      },
+    });
+    delete env.input.tools.checkTest;
+    await writeFile(
+      path.join(env.root, TEST_FILE),
+      `const assert = require('node:assert/strict');\nconst dayjs = require('dayjs');\nassert.equal(dayjs('${input}').isValid(), false);\n`,
+    );
+    const result = await recordIssue(env.input);
+    assert.equal(result.reason, reason, input);
+    assert.equal(result.exitCode, exitCode, input);
+  }
+});
+
+test('recordIssue: values not in the issue are counted in the check_test log, and the verdict still comes', async (t) => {
+  const env = await setup(t, { toolOverrides: { checkTest: () => ({ ok: true, reasons: [], checked: [], notFound: [31, 'x'] }) } });
+  const result = await recordIssue(env.input);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.verdict, 'still_broken');
+  assert.equal(env.logs().find((l) => l.step === 'check_test').result, 'ok, 2 not in the issue');
 });
 
 test('recordIssue: the injected print receives output, not console.log', async (t) => {

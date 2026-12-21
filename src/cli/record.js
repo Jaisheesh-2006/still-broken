@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { checkProofSource, checkTest } from '../tools/check_test.js';
+import { checkFormatPlugin, checkProofSource, checkTest } from '../tools/check_test.js';
 import { fetchIssue } from '../tools/fetch_issues.js';
 import { installVersion, npmVersions } from '../tools/install_version.js';
 import { writeRecord } from '../tools/ledger.js';
@@ -13,7 +13,7 @@ import { isVersion } from '../tools/versions.js';
 import { isEntryPoint, parseIssueNumber, projectDirs } from './common.js';
 
 const REAL_TOOLS = {
-  checkProofSource,
+  checkProofSource, checkFormatPlugin,
   fetchIssue, npmVersions, pickCandidates, installVersion, runRepro, checkTest, decideVerdict, writeRecord, appendLog,
 };
 const FLAGS = { '--tz': 'tz', '--version': 'reportedVersion', '--fix': 'fixVersion', '--attempt': 'attempt' };
@@ -79,7 +79,7 @@ function runSummary(run, version) {
  * @param {() => number} [input.now=Date.now]
  * @param {(line: string) => void} [input.print=console.log]
  * @param {string} [input.nightId]  Default 'manual-<YYYY-MM-DD of now() in UTC>'.
- * @param {object} [input.tools]  checkProofSource, fetchIssue, npmVersions, pickCandidates, installVersion, runRepro, checkTest,
+ * @param {object} [input.tools]  checkProofSource, checkFormatPlugin, fetchIssue, npmVersions, pickCandidates, installVersion, runRepro, checkTest,
  *   decideVerdict, writeRecord, appendLog; missing ones are the real modules.
  * @returns {Promise<{ exitCode: 0|1|2, reason: string, verdict: string|null, record: object|null }>}
  *
@@ -94,7 +94,10 @@ function runSummary(run, version) {
  *   4. 'pick_candidates' (only when reportedVersion is null): dropped → 2, 'dropped:<reason>'.
  *   5. 'install' per distinct version (reported, then latest): not installed/cached → 2, 'install_failed:<version>'.
  *   6. 'run_repro' per distinct version.
- *   7. 'check_test' on title + '\n' + body and the latest run's assertions.
+ *   7. 'check_test': checkFormatPlugin(<the test file's text>), then checkTest on title + '\n' + body, the latest
+ *      run's assertions and source: <the test file's text>; reasons are the first's then the second's, ok when there are none. Logged as 'ok', 'ok, <n> not
+ *      in the issue' when checkTest's notFound has n > 0 values (no Sceptic runs here, so check those yourself), or the
+ *      reasons joined by ','.
  *   8. 'verdict': check_test not ok → verdict null, reason 'check_test:<reasons>'; decideVerdict not final →
  *      verdict null, reason 'retry:<reason>'; else its verdict and reason.
  *   9. The test file is copied to <root>/proofs/<issue>.test.cjs.
@@ -118,7 +121,8 @@ export async function recordIssue(input) {
   const log = (step, result) => tools.appendLog({ runsDir, nightId, issue, step, result, now });
 
   if (!existsSync(testPath)) return fail('test_file_missing');
-  const screen = tools.checkProofSource(await readFile(testPath, 'utf8'));
+  const source = await readFile(testPath, 'utf8');
+  const screen = tools.checkProofSource(source);
   if (!screen.ok) return fail(`unsafe_proof:${screen.reasons.join(',')}`);
 
   const fetched = await tools.fetchIssue({ number: issue, token, fetch, cacheDir, now });
@@ -168,8 +172,12 @@ export async function recordIssue(input) {
   const reported = runs[reportedVersion];
   const latest = runs[latestVersion];
 
-  const check = tools.checkTest({ issueText: `${title}\n${body}`, assertions: latest.assertions });
-  await log('check_test', check.ok ? 'ok' : check.reasons.join(','));
+  const plugin = tools.checkFormatPlugin(source);
+  const values = tools.checkTest({ issueText: `${title}\n${body}`, assertions: latest.assertions, source });
+  const reasons = [...plugin.reasons, ...values.reasons];
+  const check = { ok: reasons.length === 0, reasons };
+  const notFound = values.notFound?.length ?? 0;
+  await log('check_test', check.ok ? `ok${notFound > 0 ? `, ${notFound} not in the issue` : ''}` : reasons.join(','));
 
   let verdict = null;
   let reason;

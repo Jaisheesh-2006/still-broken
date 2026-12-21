@@ -1,0 +1,8 @@
+{
+  "version": "omega-audit-anchor/v1",
+  "length": 219,
+  "headHash": "f7bd21f20ac132ec557b25f5a7cc116383b005fef08ab81fd989856951d08bf4",
+  "headEntryId": "audit-000000000218-a714a9afecac",
+  "writtenAt": "2026-12-21T06:10:36.258Z",
+  "signature": "b9e96bc28f3a632fe8e4f651b128a3ca41b370eb0bdd9f9c000284746f8079df"
+}

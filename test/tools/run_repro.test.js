@@ -141,8 +141,8 @@ test('passed: every test passes', async (t) => {
   assert.deepEqual(result.tests, { passed: 2, failed: 0, skipped: 0 });
   assert.deepEqual(result.failures, []);
   assert.deepEqual(result.assertions, [
-    { method: 'equal', expected: '2018-04-01T00:01:00.000Z' },
-    { method: 'strictEqual', expected: 0 },
+    { method: 'equal', expected: '2018-04-01T00:01:00.000Z', line: 6, column: 10 },
+    { method: 'strictEqual', expected: 0, line: 10, column: 10 },
   ]);
 });
 
@@ -168,7 +168,7 @@ test('failed_assertion: an AssertionError fails the test', async (t) => {
   assert.equal(result.failures[0].kind, 'assertion');
   assert.ok(result.failures[0].message.length > 0);
   // A failing assertion is recorded too.
-  assert.deepEqual(result.assertions, [{ method: 'equal', expected: '2018-04-01T00:01:00.000Z' }]);
+  assert.deepEqual(result.assertions, [{ method: 'equal', expected: '2018-04-01T00:01:00.000Z', line: 7, column: 10 }]);
 });
 
 test('counts passed, failed, skipped and todo tests; only failing tests are listed', async (t) => {
@@ -182,8 +182,8 @@ test('counts passed, failed, skipped and todo tests; only failing tests are list
     [['bad', 'assertion']],
   );
   assert.deepEqual(result.assertions, [
-    { method: 'ok', expected: true },
-    { method: 'strictEqual', expected: 2 },
+    { method: 'ok', expected: true, line: 7, column: 10 },
+    { method: 'strictEqual', expected: 2, line: 11, column: 10 },
   ]);
 });
 
@@ -356,7 +356,7 @@ test('require("dayjs") resolves to the given versionDir, whichever version that 
   });
   assert.equal(second.version, '2.0.0');
   assert.equal(second.outcome, 'failed_assertion');
-  assert.deepEqual(second.assertions, [{ method: 'strictEqual', expected: '1.2.3' }]);
+  assert.deepEqual(second.assertions, [{ method: 'strictEqual', expected: '1.2.3', line: 6, column: 10 }]);
 });
 
 test('plugins resolve from the same version folder', async (t) => {
@@ -364,7 +364,7 @@ test('plugins resolve from the same version folder', async (t) => {
   const result = await go(env, 'plugin.test.cjs');
   assert.equal(result.outcome, 'passed');
   assert.equal(result.reason, 'all_passed');
-  assert.deepEqual(result.assertions, [{ method: 'strictEqual', expected: 2018 }]);
+  assert.deepEqual(result.assertions, [{ method: 'strictEqual', expected: 2018, line: 8, column: 10 }]);
 });
 
 // --------------------------------------------------------------- time zone
@@ -376,6 +376,8 @@ for (const [zone, offset, aliases] of [
   ['America/New_York', 300, ['America/New_York']],
   ['Asia/Kolkata', -330, ['Asia/Kolkata', 'Asia/Calcutta']],
   ['Asia/Tokyo', -540, ['Asia/Tokyo']],
+  ['Etc/GMT-3', -180, ['Etc/GMT-3']],
+  ['Etc/GMT+3', 180, ['Etc/GMT+3']],
 ]) {
   test(`tz ${zone} is applied and reported (offset ${offset})`, async (t) => {
     const env = await setup(t);
@@ -403,7 +405,7 @@ test('TZ is already in force while the test file loads', async (t) => {
   assert.equal(inTokyo.outcome, 'failed_assertion');
   assert.equal(inTokyo.reason, 'assertion_failed');
   assert.equal(inTokyo.tzOffsetMinutes, -540);
-  assert.deepEqual(inTokyo.assertions, [{ method: 'strictEqual', expected: 300 }]);
+  assert.deepEqual(inTokyo.assertions, [{ method: 'strictEqual', expected: 300, line: 10, column: 10 }]);
 });
 
 test('process.env.TZ inside the child holds the zone', async (t) => {
@@ -444,26 +446,108 @@ test('records every listed assert method in call order, with a JSON-safe expecte
   const result = await go(env, 'assertions_all.test.cjs');
   assert.equal(result.outcome, 'passed');
   assert.deepEqual(result.assertions, [
-    { method: 'equal', expected: 1 },
-    { method: 'strictEqual', expected: 'a' },
-    { method: 'deepEqual', expected: { a: 1, b: [1, 2] } },
-    { method: 'deepStrictEqual', expected: [1, 2] },
-    { method: 'notEqual', expected: 2 },
-    { method: 'notStrictEqual', expected: 'b' },
-    { method: 'notDeepEqual', expected: { a: 2 } },
-    { method: 'notDeepStrictEqual', expected: [2] },
-    { method: 'match', expected: '/ab+c/i' },
-    { method: 'doesNotMatch', expected: '/ab/' },
-    { method: 'ok', expected: true },
-    { method: 'ok', expected: true },
-    { method: 'deepStrictEqual', expected: '2018-04-01T00:01:00.000Z' },
-    { method: 'equal', expected: null },
-    { method: 'strictEqual', expected: '10' },
+    { method: 'equal', expected: 1, line: 10, column: 10 },
+    { method: 'strictEqual', expected: 'a', line: 11, column: 10 },
+    { method: 'deepEqual', expected: { a: 1, b: [1, 2] }, line: 12, column: 10 },
+    { method: 'deepStrictEqual', expected: [1, 2], line: 13, column: 10 },
+    { method: 'notEqual', expected: 2, line: 14, column: 10 },
+    { method: 'notStrictEqual', expected: 'b', line: 15, column: 10 },
+    { method: 'notDeepEqual', expected: { a: 2 }, line: 16, column: 10 },
+    { method: 'notDeepStrictEqual', expected: [2], line: 17, column: 10 },
+    { method: 'match', expected: '/ab+c/i', line: 18, column: 10 },
+    { method: 'doesNotMatch', expected: '/ab/', line: 19, column: 10 },
+    { method: 'ok', expected: true, line: 20, column: 10 },
+    { method: 'ok', expected: true, line: 21, column: 10 },
+    { method: 'deepStrictEqual', expected: '2018-04-01T00:01:00.000Z', line: 22, column: 10 },
+    { method: 'equal', expected: null, line: 23, column: 10 },
+    { method: 'strictEqual', expected: '10', line: 24, column: 10 },
     // assert.throws and assert.ifError are not on the list, so they are skipped.
     // The next three are destructured from node:assert/strict (one under another name) or called on it.
-    { method: 'equal', expected: 2 },
-    { method: 'deepEqual', expected: { z: 1 } },
-    { method: 'strictEqual', expected: 's' },
+    { method: 'equal', expected: 2, line: 30, column: 3 },
+    { method: 'deepEqual', expected: { z: 1 }, line: 31, column: 3 },
+    { method: 'strictEqual', expected: 's', line: 32, column: 10 },
+  ]);
+});
+
+const POSITIONS_SOURCE = `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { equal, strictEqual: same } = require('node:assert/strict');
+
+require('dayjs');
+
+function check(value) {
+  assert.equal(value, 'in a function');
+}
+
+test('positions', () => {
+  assert.equal(1, 1);
+  equal(2, 2);
+    same(3, 3);
+  assert.deepEqual(
+    [4],
+    [4],
+  );
+  assert
+    .notEqual(
+      4,
+      5,
+    );
+  [6, 7].forEach((n) => assert.equal(n, n));
+  assert.equal(8, 8); assert.equal(9, 9);
+  check('in a function');
+});
+`;
+
+/** Where `word` stands in a source line (both from 1); `nth` picks a later one on that line. */
+function placeOf(source, line, word, nth = 0) {
+  let at = -1;
+  for (let i = 0; i <= nth; i += 1) at = source.split('\n')[line - 1].indexOf(word, at + 1);
+  assert.ok(at >= 0, `${word} on line ${line}`);
+  return { line, column: at + 1 };
+}
+
+test('line and column: a plain, a destructured and a renamed call, one over several lines, one in a callback or a helper', async (t) => {
+  const env = await setup(t);
+  const result = await goSource(env, 'positions.test.cjs', POSITIONS_SOURCE);
+  assert.equal(result.outcome, 'passed', JSON.stringify(result.failures));
+  const place = (line, word, nth) => placeOf(POSITIONS_SOURCE, line, word, nth);
+  assert.deepEqual(result.assertions, [
+    { method: 'equal', expected: 1, line: 12, column: 10 },
+    { method: 'equal', expected: 2, line: 13, column: 3 },
+    { method: 'strictEqual', expected: 3, line: 14, column: 5 },
+    { method: 'deepEqual', expected: [4], line: 15, column: 10 },
+    { method: 'notEqual', expected: 5, line: 20, column: 6 },
+    { method: 'equal', expected: 6, ...place(24, 'equal(') },
+    { method: 'equal', expected: 7, ...place(24, 'equal(') },
+    { method: 'equal', expected: 8, ...place(25, 'equal(') },
+    { method: 'equal', expected: 9, ...place(25, 'equal(', 1) },
+    { method: 'equal', expected: 'in a function', line: 8, column: 10 },
+  ]);
+});
+
+test('line and column: null when the call does not come from the test file', async (t) => {
+  const env = await setup(t);
+  // A plugin in the version folder that asserts by itself.
+  await writeFile(
+    path.join(env.versionDir('1.2.3'), 'node_modules', 'dayjs', 'plugin', 'asserting.js'),
+    "module.exports = () => {\n  require('node:assert/strict').equal(5, 5);\n};\n",
+  );
+  const source = `const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const asserting = require('dayjs/plugin/asserting');
+
+require('dayjs');
+
+test('a call from another file', () => {
+  asserting();
+  assert.equal(6, 6);
+});
+`;
+  const result = await goSource(env, 'other_file.test.cjs', source);
+  assert.equal(result.outcome, 'passed', JSON.stringify(result.failures));
+  assert.deepEqual(result.assertions, [
+    { method: 'equal', expected: 5, line: null, column: null },
+    { method: 'equal', expected: 6, line: 9, column: 10 },
   ]);
 });
 
@@ -1125,7 +1209,7 @@ test('failed_assertion: a test that replaces process.stdout.write cannot hide it
   assert.equal(result.reason, 'assertion_failed');
   assert.equal(result.version, '1.2.3');
   assert.deepEqual(result.tests, { passed: 0, failed: 1, skipped: 0 });
-  assert.deepEqual(result.assertions, [{ method: 'equal', expected: 2 }]);
+  assert.deepEqual(result.assertions, [{ method: 'equal', expected: 2, line: 11, column: 10 }]);
 });
 
 const forgedPassSource = (writer) => `const { test } = require('node:test');

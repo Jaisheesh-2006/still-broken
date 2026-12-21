@@ -16,7 +16,7 @@ import { readRecord } from '../../src/tools/ledger.js';
 import { compareVersions } from '../../src/tools/versions.js';
 import { describeRetryReason } from '../../src/agents/reproducer.js';
 import {
-  LATEST, REPORTED, NIGHT_ID, bugIssue, GATE_CONFIG, HEAD_SHA, baseConfig, featureIssue, makeTools, openRunner, tempRoot,
+  LATEST, REPORTED, NIGHT_ID, WEAK_EXPECTED, bugIssue, GATE_CONFIG, HEAD_SHA, baseConfig, featureIssue, makeTools, openRunner, tempRoot,
 } from '../fixtures/workflow/fakes.js';
 
 const run = promisify(execFile);
@@ -79,16 +79,21 @@ test('STEP_SPECS: the ten steps in flow order', () => {
   ]);
 });
 
+test('STEP_SPECS: publish runs again after a failed GitHub reply', () => {
+  assert.equal(STEP_SPECS.publish.retry.maxAttempts, 2);
+  assert.equal(STEP_SPECS.publish.retry.backoffMs, 10000);
+});
+
 test('stepTimeouts: defaults and formula', () => {
   assert.deepEqual(stepTimeouts(), {
-    scout: 120000, reproducer: 990000, check_test: 600000, open_pr: 600000, sonar_gate: 1260000, examiner: 900000,
-    sceptic: 360000, judge: 30000, publish: 720000, clerk: 60000,
+    scout: 120000, reproducer: 990000, check_test: 600000, open_pr: 600000, sonar_gate: 540000, examiner: 900000,
+    sceptic: 660000, judge: 30000, publish: 720000, clerk: 60000,
   });
   assert.equal(Object.keys(stepTimeouts()).length, 10);
   assert.equal(stepTimeouts({ reproducerTimeoutSec: 900, scepticTimeoutSec: 300 }).reproducer, 990000);
   const t = stepTimeouts({ reproducerTimeoutSec: 60, scepticTimeoutSec: 10 });
   assert.equal(t.reproducer, 150000);
-  assert.equal(t.sceptic, 70000);
+  assert.equal(t.sceptic, 80000, 'two calls of 10 s and the headroom');
   assert.equal(stepTimeouts().judge, 30000);
 });
 
@@ -251,6 +256,56 @@ test('veto then veto → could_not_reproduce', async (t) => {
   assert.equal(record.reason, 'sceptic_veto:Expected value is made up.');
 });
 
+test('a Sceptic that fails twice on pass 1 ends the issue: no second Reproducer call, sceptic_failed', async (t) => {
+  const timeout = { outcome: 'timeout', reason: 'exit_143' };
+  const env = await setup(t, { sceptic: [timeout, timeout] });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.finished.map((f) => f.step), [...STEP_IDS]);
+  assert.equal(env.count('runTirion:reproducer'), 1);
+  assert.equal(env.count('runTirion:sceptic'), 2);
+  assert.equal(c.of('sceptic')[0].outcome, 'timeout');
+  assert.equal(c.of('judge')[0].retry, false);
+  assert.equal(c.of('publish')[0].outcome, 'closed', 'an unreviewed test leaves no open PR');
+  const record = await env.record();
+  assert.equal(record.verdict, 'could_not_reproduce');
+  assert.equal(record.reason, 'sceptic_failed');
+  assert.ok(Math.abs(record.costUsd - 0.3) < 1e-9, String(record.costUsd));
+});
+
+test('a Sceptic that fails once and then answers gives the verdict', async (t) => {
+  const env = await setup(t, { sceptic: [{ outcome: 'failed', reason: 'boom' }, { veto: false, reason: 'Faithful.' }] });
+  const output = await env.runner.run({ root: env.root, tools: env.tools });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(env.count('runTirion:sceptic'), 2);
+  assert.equal((await env.record()).verdict, 'still_broken');
+});
+
+test('a test with one value not in the issue goes on, and the Sceptic\'s prompt lists that value', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'mixed' }] });
+  const c = collector();
+  await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.deepEqual(c.of('check_test')[0].notFound, [WEAK_EXPECTED]);
+  assert.deepEqual(env.calls.buildScepticPrompt[0].notInIssue, [WEAK_EXPECTED]);
+  assert.ok(env.calls['runTirion:sceptic'][0].prompt.includes(`<values_not_in_issue>\n"${WEAK_EXPECTED}"\n`));
+  assert.equal((await env.record()).verdict, 'still_broken');
+});
+
+test('a test without customParseFormat is sent back with the plugin to load', async (t) => {
+  let checks = 0;
+  const env = await setup(t, {
+    checkFormatPlugin: () => (++checks === 1 ? { ok: false, reasons: ['missing_plugin:customParseFormat'] } : null),
+  });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(c.of('judge')[0].reason, 'weak_test:missing_plugin:customParseFormat');
+  assert.equal(c.of('judge')[0].retry, true);
+  assert.ok(env.calls['runTirion:reproducer'][1].prompt.includes("dayjs.extend(require('dayjs/plugin/customParseFormat'))"));
+  assert.equal((await env.record()).verdict, 'still_broken');
+});
+
 test('at most 2 passes: Tirion timing out every time ends unsettled after attempt 2', async (t) => {
   const env = await setup(t, { reproducer: [{ kind: 'timeout' }, { kind: 'timeout' }, { kind: 'timeout' }] });
   const c = collector();
@@ -290,6 +345,29 @@ test('a bug that shows only in an issue-named zone: the Examiner, every fix prob
   assert.equal(record.verdict, 'already_fixed');
   assert.equal(record.versions.fix, '1.10.5');
   assert.equal(record.nightId, NIGHT_ID);
+});
+
+test('an issue that writes UTC +3 has its proof run in Etc/GMT-3, and a bug that shows only there is still_broken', async (t) => {
+  const zoned = { ...bugIssue(929), body: `${bugIssue(929).body}\nTime zone: UTC +3` };
+  const env = await setup(t, {
+    issues: { 929: zoned },
+    outcomeFor: (version, tz) => (tz === 'Etc/GMT-3' ? 'failed_assertion' : 'passed'),
+  });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.of('scout')[0].zones, ['Etc/GMT-3', 'UTC']);
+  assert.deepEqual(c.of('check_test')[0].latestRuns.map((r) => [r.zone, r.outcome]), [['Etc/GMT-3', 'failed_assertion'], ['UTC', 'passed']]);
+  for (const version of [REPORTED, LATEST]) {
+    assert.ok(env.calls.runRepro.some((call) => call.expectedVersion === version && call.tz === 'Etc/GMT-3'), version);
+  }
+  assert.equal(c.of('examiner')[0].tz, 'Etc/GMT-3');
+  const [scepticInput] = env.calls.buildScepticPrompt;
+  assert.deepEqual(scepticInput.zones, ['Etc/GMT-3', 'UTC']);
+  assert.equal(scepticInput.verdictZone, 'Etc/GMT-3');
+  const record = await env.record();
+  assert.equal(record.verdict, 'still_broken');
+  assert.equal(record.tz, 'Etc/GMT-3');
 });
 
 test('both record kinds carry the night id (dropped and recorded)', async (t) => {
@@ -479,6 +557,56 @@ test('gate on: the fork\'s ESLint rejects the first test → no gate, its findin
   assert.deepEqual(json(env.calls.buildReproducerPrompt[1].lintFindings), json(judge1.lintFindings));
   assert.equal(env.calls.buildReproducerPrompt[1].retryReason, 'weak_test:fork_lint');
   assert.equal(judge2.verdict, 'still_broken');
+});
+
+test('gate on: pass 1 opens a PR, pass 2 is lint_failed → publish closes the stale PR', async (t) => {
+  let lints = 0;
+  const env = await setup(t, {
+    sceptic: [{ veto: true, reason: 'Made up.' }],
+    lintForkTest: (input) => (++lints === 1
+      ? { ok: true, text: input.text, fixed: false, errors: [] }
+      : { ok: false, text: input.text, fixed: false, errors: [{ rule: 'no-unused-vars', line: 4, column: 7, message: 'x' }] }),
+    closeStalePr: () => ({ outcome: 'closed', number: 14, branch: 'b', summary: 'closed #14' }),
+  });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.of('open_pr').map((pr) => pr.outcome), ['opened', 'lint_failed']);
+  assert.equal(c.of('judge')[1].final, true);
+  const [publish] = c.of('publish');
+  assert.equal(publish.outcome, 'closed');
+  assert.equal(publish.reason, 'stale_pr');
+  assert.equal(publish.summary, 'closed #14 stale_pr');
+  assert.equal(env.count('closeStalePr'), 1);
+  const call = env.calls.closeStalePr[0];
+  assert.deepEqual([call.issue, call.kind, call.nightId], [929, 'test', NIGHT_ID]);
+  assert.equal(env.count('closePr'), 0);
+  assert.equal(env.count('mergeRegressionPr'), 0);
+  const record = await env.record();
+  assert.equal(record.verdict, 'could_not_reproduce');
+  assert.equal(record.reason, 'weak_test:fork_lint');
+  assert.equal(record.gate.publish, 'closed');
+});
+
+test('gate on: publish fails once with github_http:502:pull, then succeeds: the issue succeeds', async (t) => {
+  let tries = 0;
+  const env = await setup(t, {
+    fixedIn: '1.10.5',
+    merge: (input) => {
+      tries += 1;
+      if (tries === 1) throw new Error('github_http:502:pull');
+      return { outcome: 'merged', reason: null, number: input.number, headSha: input.headSha, ci: [], summary: `merged #${input.number}` };
+    },
+  });
+  const events = [];
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: (e) => { events.push(e); }, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(tries, 2);
+  assert.ok(events.some((e) => e.kind === 'workflow.step.retrying' && e.nodeId === 'publish'));
+  assert.equal(env.count('openPr'), 1, 'only publish runs again');
+  const record = await env.record();
+  assert.equal(record.verdict, 'already_fixed');
+  assert.equal(record.gate.publish, 'merged');
 });
 
 test('gate on: SonarQube rejects both tests → could_not_reproduce and the PR is closed', async (t) => {

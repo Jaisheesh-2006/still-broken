@@ -3,17 +3,39 @@ export const FORK_TEST_DIR = 'test/nightshift';
 
 const REQUIRE_CALL = /require\(\s*(['"])([^'"\n]+)\1\s*\)/g;
 const PLUGIN = /^dayjs\/plugin\/([A-Za-z0-9_]+)$/;
+const LOCALE = /^dayjs\/locale\/([a-z0-9-]+)$/;
+const USES_MOCK_TIMERS = /\bmock\s*\.\s*timers\b/;
 
 /** First line of every generated file; the rest of the file comes from the proof. */
 export const FORK_TEST_HEADER = '// Written by Still Broken? from a reproducing test';
 
-const SHIM = [
-  "const nodeTest = Object.assign((name, ...rest) => global.it(name, rest[rest.length - 1]), {",
-  '  test: (name, ...rest) => global.it(name, rest[rest.length - 1]),',
-  '  it: (name, ...rest) => global.it(name, rest[rest.length - 1]),',
-  '  describe: (name, ...rest) => global.describe(name, rest[rest.length - 1])',
-  '})',
-].join('\n');
+/** node:test on Jest's globals; with mock timers, node:test's frozen clock on mockdate (the fork's own dev dependency). */
+function shim(mocksTimers) {
+  return [
+    ...(mocksTimers ? ["const MockDate = require('mockdate')", ''] : []),
+    'const nodeTest = Object.assign((name, ...rest) => global.it(name, rest[rest.length - 1]), {',
+    '  test: (name, ...rest) => global.it(name, rest[rest.length - 1]),',
+    '  it: (name, ...rest) => global.it(name, rest[rest.length - 1]),',
+    `  describe: (name, ...rest) => global.describe(name, rest[rest.length - 1])${mocksTimers ? ',' : ''}`,
+    ...(mocksTimers ? [
+      '  mock: {',
+      '    timers: {',
+      '      enable: ({ now = 0 } = {}) => MockDate.set(now),',
+      '      reset: () => MockDate.reset()',
+      '    }',
+      '  }',
+    ] : []),
+    '})',
+  ].join('\n');
+}
+
+/** True when the require call at source[start, end) is a statement of its own, so its value is not used. */
+function isBareStatement(source, start, end) {
+  const lines = source.slice(0, start).split('\n');
+  if (lines.pop().trim() !== '' || !/^[ \t]*(?:;|\r?\n|\/\/|$)/.test(source.slice(end))) return false;
+  const previous = lines.map((line) => line.trim()).reverse().find((line) => line !== '' && !/^(?:\/\/|\/\*|\*)/.test(line));
+  return previous === undefined || !/(?:[=([,:?&|+]|=>)$/.test(previous);
+}
 
 /** An IANA zone name as it may be written into a single-quoted string: letters, digits, '_', '+', '-' and '/'. */
 const ZONE_NAME = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/;
@@ -71,11 +93,18 @@ export function forkTestPath(issue) {
  * character of the proof stays as written:
  *   'dayjs'                          → require('../../src').default
  *   'dayjs/plugin/<name>'            → require('../../src/plugin/<name>').default
+ *   'dayjs/locale/<name>'            → require('../../src/locale/<name>').default, or without .default when the call is
+ *                                      a statement of its own (`require('dayjs/locale/de');`: the fork's ESLint
+ *                                      rejects an unused `.default`). <name>: lower-case letters, digits and '-'.
  *   'node:assert' or 'assert'        → require('assert')
  *   'node:assert/strict', 'assert/strict' → require('assert').strict
  *   'node:test' or 'test'            → nodeTest, a shim defined at the top: called as a function, or as .test, .it
  *                                      or .describe, it hands the name and the LAST argument (the test body; an
  *                                      options object in between is dropped) to Jest's global it / describe.
+ *                                      When the proof writes `mock.timers`, the shim also has .mock.timers.enable({ now })
+ *                                      and .reset(), on the fork's own mockdate (required first), so a clock frozen
+ *                                      with `test.mock.timers.enable({ apis: ['Date'], now: new Date('...') })` is
+ *                                      frozen in Jest too (now: a Date or milliseconds, default 0, as in node:test).
  * The result is: FORK_TEST_HEADER + ' #<issue>', the shim (only when node:test is required), the zone block (only for
  * a tz other than 'UTC'; after a blank line), a blank line, then the rewritten proof, ending with exactly one '\n'.
  * Quotes may be ' or "; a rewritten require keeps the quote it had. The text is not yet in the fork's style (the proof
@@ -104,6 +133,8 @@ export function forkTestPath(issue) {
  * @example toForkTest({ issue: 929, source: "const test = require('node:test');\nconst dayjs = require('dayjs');\ntest('x', () => {});\n" })
  *   // → { ok: true, path: 'test/nightshift/issue-929.test.js',
  *   //     text: "// Written by Still Broken? from a reproducing test #929\nconst nodeTest = ...\n\nconst test = nodeTest;\nconst dayjs = require('../../src').default;\ntest('x', () => {});\n" }
+ * @example toForkTest({ issue: 961, source: "const dayjs = require('dayjs');\nrequire('dayjs/locale/de');\nconst fr = require('dayjs/locale/fr');\n" })
+ *   // → text ends "const dayjs = require('../../src').default;\nrequire('../../src/locale/de');\nconst fr = require('../../src/locale/fr').default;\n"
  * @example toForkTest({ issue: 1, source: "require('fs')" })  // → { ok: false, reason: 'require_not_allowed', module: 'fs' }
  */
 export function toForkTest(input) {
@@ -114,10 +145,15 @@ export function toForkTest(input) {
   if (zoned) checkZone(tz);
   let bad = null;
   let usesTest = false;
-  const body = source.replace(REQUIRE_CALL, (call, quote, name) => {
+  const body = source.replace(REQUIRE_CALL, (call, quote, name, offset) => {
     if (name === 'dayjs') return `require(${quote}../../src${quote}).default`;
     const plugin = PLUGIN.exec(name);
     if (plugin) return `require(${quote}../../src/plugin/${plugin[1]}${quote}).default`;
+    const locale = LOCALE.exec(name);
+    if (locale) {
+      const value = isBareStatement(source, offset, offset + call.length) ? '' : '.default';
+      return `require(${quote}../../src/locale/${locale[1]}${quote})${value}`;
+    }
     if (name === 'node:assert' || name === 'assert') return `require(${quote}assert${quote})`;
     if (name === 'node:assert/strict' || name === 'assert/strict') return `require(${quote}assert${quote}).strict`;
     if (name === 'node:test' || name === 'test') {
@@ -128,7 +164,7 @@ export function toForkTest(input) {
     return call;
   });
   if (bad !== null) return { ok: false, reason: 'require_not_allowed', module: bad };
-  const head = [`${FORK_TEST_HEADER} #${issue}`, ...(usesTest ? [SHIM] : []), ...(zoned ? ['', zoneBlock(tz)] : [])].join('\n');
+  const head = [`${FORK_TEST_HEADER} #${issue}`, ...(usesTest ? [shim(USES_MOCK_TIMERS.test(source))] : []), ...(zoned ? ['', zoneBlock(tz)] : [])].join('\n');
   const bodyStartLine = head.split('\n').length + 2;
   return { ok: true, path, bodyStartLine, text: `${head}\n\n${body.trimEnd()}\n` };
 }

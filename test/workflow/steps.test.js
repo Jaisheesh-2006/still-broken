@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  MAX_ATTEMPTS, DEFAULT_FORK_DIR, STEP_IDS, VERSION_LEVEL_NOTE, REAL_STEP_TOOLS,
+  MAX_ATTEMPTS, SCEPTIC_TRIES, DEFAULT_FORK_DIR, STEP_IDS, VERSION_LEVEL_NOTE, REAL_STEP_TOOLS,
   savedProofPath, nightProofPath, checkStepConfig, createStepDeps, scoutStep, reproducerStep, checkTestStep, probeFilePath,
   examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep, proofLintFindings,
 } from '../../src/workflow/steps.js';
@@ -23,7 +23,7 @@ import { describeRetryReason } from '../../src/agents/reproducer.js';
 import { sessionIdFor } from '../../src/tools/run_tirion.js';
 import { readRecord, writeRecord } from '../../src/tools/ledger.js';
 import {
-  REPORTED, LATEST, NOW, NIGHT_ID, HEAD_SHA, GATE_CONFIG, GOOD_EXPECTED, bugIssue, featureIssue, proofSource, makeRun, makeTools,
+  REPORTED, LATEST, NOW, NIGHT_ID, HEAD_SHA, GATE_CONFIG, GOOD_EXPECTED, WEAK_EXPECTED, bugIssue, featureIssue, proofSource, makeRun, makeTools,
   tempRoot, baseConfig,
 } from '../fixtures/workflow/fakes.js';
 
@@ -64,6 +64,8 @@ async function through(env, stop = 'examiner', issue = 929) {
 
 test('constants', () => {
   assert.equal(MAX_ATTEMPTS, 2);
+  assert.equal(SCEPTIC_TRIES, 2);
+  for (const name of ['checkFormatPlugin', 'closeStalePr']) assert.equal(typeof REAL_STEP_TOOLS[name], 'function', name);
   assert.deepEqual([...STEP_IDS], [
     'scout', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk',
   ]);
@@ -114,7 +116,7 @@ test('checkStepConfig fills every default and the derived folders', () => {
   assert.equal(out.sonarToken, undefined);
   assert.equal(out.forkRepo, FORK_REPO);
   assert.equal(out.sonarProjectKey, FORK_PROJECT_KEY);
-  assert.equal(out.gateTimeoutMs, 1200000);
+  assert.equal(out.gateTimeoutMs, 480000);
   assert.equal(out.gateIntervalMs, 30000);
   assert.equal(out.mergeTimeoutMs, 600000);
   assert.equal(out.guardHook, false);
@@ -339,6 +341,17 @@ test('scout: at most 3 named zones precede tz', async (t) => {
   assert.ok(out.zones.length <= 4, out.zones.join(','));
   assert.ok(out.zones.length >= 2, out.zones.join(','));
   assert.equal(new Set(out.zones).size, out.zones.length);
+});
+
+test('scout: an offset written after UTC or GMT is a zone too, after the named ones', async (t) => {
+  const offset = { ...bugIssue(929), body: `${bugIssue(929).body}\nTime zone: UTC +3` };
+  const out = await scoutStep({ issue: 929 }, (await setup(t, { issues: { 929: offset } })).deps);
+  assert.deepEqual(out.zones, ['Etc/GMT-3', 'UTC']);
+  assert.equal(out.summary, `ready ${REPORTED} (issue_text), latest ${LATEST}, zones Etc/GMT-3,UTC`);
+  const both = { ...offset, body: `${offset.body}\ndayjs.tz('2020-03-08', 'Europe/Dublin')` };
+  const named = await scoutStep({ issue: 929 }, (await setup(t, { issues: { 929: both } })).deps);
+  assert.deepEqual(named.zones, ['Europe/Dublin', 'Etc/GMT-3', 'UTC']);
+  plain(named);
 });
 
 test('scout: an issue that names no zone has just [tz]', async (t) => {
@@ -674,6 +687,16 @@ test('reproducer: attempt 2 passes the judge\'s notFound as notFoundValues, show
   assert.ok(env.calls.runTirion[1].prompt.includes('Values your test asserts that the issue does not write: "37 months", 37.5'));
 });
 
+test('reproducer: attempt 2 passes a boolean in the judge\'s notFound on to the prompt', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'weak' }, { kind: 'good' }] });
+  const scout = await scoutStep({ issue: 929 }, env.deps);
+  await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+  const judge = { attempt: 1, retry: true, final: false, reason: 'weak_test:expected_not_in_issue', notFound: [true, 31] };
+  await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].notFoundValues, [true, 31]);
+  assert.ok(env.calls.runTirion[1].prompt.includes('An expected true or false counts only when the asserted input is copied exactly from the issue.'));
+});
+
 for (const [name, notFound] of [['missing', undefined], ['null', null], ['a string', '37 months'], ['an object', { 0: 37 }]]) {
   test(`reproducer: attempt 2 with judge.notFound ${name} passes notFoundValues []`, async (t) => {
     const env = await setup(t, { reproducer: [{ kind: 'weak' }, { kind: 'good' }] });
@@ -768,6 +791,52 @@ test('check_test: a crash on the latest version is weak, crashed_latest first', 
   assert.equal(check.latest.outcome, 'crashed');
 });
 
+test('check_test: one value from the issue and one not is ok; notFound lists it and the summary counts it', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'mixed' }] });
+  const { check } = await through(env, 'check_test');
+  assert.equal(check.ok, true);
+  assert.deepEqual(check.reasons, []);
+  assert.deepEqual(check.notFound, [WEAK_EXPECTED]);
+  assert.deepEqual(check.checked.map((c) => c.found), [true, false]);
+  assert.equal(check.summary, 'ok latest failed_assertion, 1 not in the issue');
+  assert.ok(!check.summary.includes(WEAK_EXPECTED), 'only the count: the summary goes into the PR');
+  plain(check);
+});
+
+test('check_test: notFound is [] when every value is in the issue, and lists the values of a weak test', async (t) => {
+  assert.deepEqual((await through(await setup(t), 'check_test')).check.notFound, []);
+  const weak = (await through(await setup(t, { reproducer: [{ kind: 'weak' }] }), 'check_test')).check;
+  assert.deepEqual(weak.notFound, [WEAK_EXPECTED]);
+  assert.equal(weak.summary, 'weak expected_not_in_issue,no_expected_from_issue');
+});
+
+test('check_test: a format string without customParseFormat is weak (the tool gets the proof text)', async (t) => {
+  const env = await setup(t, { checkFormatPlugin: () => ({ ok: false, reasons: ['missing_plugin:customParseFormat'] }) });
+  const { check } = await through(env, 'check_test');
+  assert.deepEqual(env.calls.checkFormatPlugin, [proofSource('good')]);
+  assert.equal(check.ok, false);
+  assert.deepEqual(check.reasons, ['missing_plugin:customParseFormat']);
+  assert.equal(check.summary, 'weak missing_plugin:customParseFormat');
+  assert.equal(check.latest.outcome, 'failed_assertion', 'the proof still ran');
+  assert.deepEqual(check.notFound, []);
+  plain(check);
+});
+
+test('check_test: reasons in order: the crash, the missing plugin, then checkTest\'s', async (t) => {
+  const missing = () => ({ ok: false, reasons: ['missing_plugin:customParseFormat'] });
+  const weak = await setup(t, { reproducer: [{ kind: 'weak' }], checkFormatPlugin: missing });
+  assert.deepEqual((await through(weak, 'check_test')).check.reasons,
+    ['missing_plugin:customParseFormat', 'expected_not_in_issue', 'no_expected_from_issue']);
+  const crash = await setup(t, { reproducer: [{ kind: 'crash' }], checkFormatPlugin: missing });
+  assert.deepEqual((await through(crash, 'check_test')).check.reasons.slice(0, 2),
+    ['crashed_latest:load_error', 'missing_plugin:customParseFormat']);
+});
+
+test('check_test: an unsafe proof has notFound []', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'unsafe' }] });
+  assert.deepEqual((await through(env, 'check_test')).check.notFound, []);
+});
+
 /** The scout of a run with several zones, and a deps whose runRepro answers per zone (the real fake otherwise). */
 async function zonedCheckEnv(t, zones, answer = () => null, scenario = {}) {
   const env = await setup(t, scenario);
@@ -799,6 +868,41 @@ test('check_test: today\'s version runs once per zone, in order; the first zone 
   assert.deepEqual(env.calls.checkTest[0].assertions, makeRun(LATEST, 'failed_assertion').assertions, 'the first zone\'s assertions');
   assert.equal(check.summary, 'ok latest failed_assertion (Asia/Tokyo failed_assertion, Europe/London failed_assertion)');
   plain(check);
+});
+
+test('check_test: with several zones the summary names the zones, then the count not in the issue', async (t) => {
+  const { deps, scout, rep } = await zonedCheckEnv(t, ['Asia/Tokyo', 'UTC'], () => null, { reproducer: [{ kind: 'mixed' }] });
+  const check = await checkTestStep({ issue: 929, scout, rep }, deps);
+  assert.equal(check.summary, 'ok latest failed_assertion (Asia/Tokyo failed_assertion), 1 not in the issue');
+});
+
+test('check_test: checkTest gets the proof\'s text as source', async (t) => {
+  for (const kind of ['good', 'mixed']) {
+    const env = await setup(t, { reproducer: [{ kind }] });
+    await through(env, 'check_test');
+    assert.equal(env.count('checkTest'), 1);
+    assert.equal(env.calls.checkTest[0].source, proofSource(kind));
+  }
+});
+
+test('check_test: an asserted true counts when its input is in the issue, and is weak when its call is unknown', async (t) => {
+  const source = proofSource('good').split('\n');
+  const line = source.findIndex((text) => text.includes('assert.equal(')) + 1;
+  const column = source[line - 1].indexOf('assert.equal(') + 'assert.'.length + 1;
+  const withAssertion = async (place) => {
+    const assertions = [{ method: 'equal', expected: true, ...place }];
+    const { deps, scout, rep } = await zonedCheckEnv(t, ['UTC'], (input, run) => ({ ...run, assertions }));
+    return checkTestStep({ issue: 929, scout, rep }, deps);
+  };
+  const found = await withAssertion({ line, column });
+  assert.equal(found.ok, true);
+  assert.deepEqual(found.checked, [{ method: 'equal', value: true, found: true }]);
+  assert.deepEqual(found.notFound, []);
+  const weak = await withAssertion({ line: null, column: null });
+  assert.equal(weak.ok, false);
+  assert.deepEqual(weak.reasons, ['expected_not_in_issue', 'no_expected_from_issue']);
+  assert.deepEqual(weak.notFound, [true]);
+  plain(weak);
 });
 
 test('check_test: a crash in a later zone is kept but does not make the test weak', async (t) => {
@@ -1314,17 +1418,108 @@ for (const [name, answer, outcome, reason] of [
   ['failed', { outcome: 'failed', reason: 'boom' }, 'failed', 'sceptic_failed:boom'],
   ['schema_invalid', { outcome: 'ok', output: { veto: 'no', reason: 'x' } }, 'schema_invalid', 'sceptic_schema_invalid:veto_not_boolean'],
 ]) {
-  test(`sceptic: fails closed on ${name}: counts as a veto`, async (t) => {
-    const env = await setup(t, { sceptic: [answer] });
+  test(`sceptic: ${name} twice is no answer: never a veto, the outcome says so`, async (t) => {
+    const env = await setup(t, { sceptic: [answer, answer] });
     const { scout, rep, exam } = await through(env);
     const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
     assert.equal(out.skipped, false);
     assert.equal(out.outcome, outcome);
-    assert.equal(out.veto, true);
+    assert.equal(out.veto, false);
     assert.equal(out.reason, reason);
-    assert.equal(out.summary, `veto: ${reason} [requests 1]`);
+    assert.equal(out.modelRequests, 2);
+    assert.ok(Math.abs(out.costUsd - 0.1) < 1e-9, String(out.costUsd));
+    assert.equal(out.summary, `no answer: ${reason} [requests 2]`);
+    assert.equal(env.count('runTirion:sceptic'), SCEPTIC_TRIES, 'no third call');
+    plain(out);
+  });
+
+  test(`sceptic: ${name} once, then an answer: the second answer counts, cost and requests summed`, async (t) => {
+    const env = await setup(t, { sceptic: [{ ...answer, cost: 0.1, requests: 3 }, { veto: true, reason: 'Made up.', cost: 0.02, requests: 2 }] });
+    const { scout, rep, exam } = await through(env);
+    const signal = new AbortController().signal;
+    const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, { signal });
+    assert.equal(out.outcome, 'ok');
+    assert.equal(out.veto, true);
+    assert.equal(out.reason, 'Made up.');
+    assert.ok(Math.abs(out.costUsd - 0.12) < 1e-9, String(out.costUsd));
+    assert.equal(out.modelRequests, 5);
+    assert.equal(out.summary, 'veto: Made up. [requests 5]');
+    const [first, second, ...rest] = env.calls['runTirion:sceptic'];
+    assert.equal(rest.length, 0);
+    assert.deepEqual(second, first, 'the same call, in the same session');
+    assert.equal(second.signal, signal);
   });
 }
+
+test('sceptic: two different failures: the outcome and reason are the last call\'s', async (t) => {
+  const env = await setup(t, { sceptic: [{ outcome: 'failed', reason: 'boom' }, { outcome: 'timeout', reason: 'exit_143' }] });
+  const { scout, rep, exam } = await through(env);
+  const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+  assert.equal(out.outcome, 'timeout');
+  assert.equal(out.reason, 'sceptic_timeout:exit_143');
+});
+
+test('sceptic: a valid first answer makes no second call', async (t) => {
+  for (const veto of [true, false]) {
+    const env = await setup(t, { sceptic: [{ veto, reason: 'Said once.' }] });
+    const { scout, rep, exam } = await through(env);
+    await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+    assert.equal(env.count('runTirion:sceptic'), 1, String(veto));
+  }
+});
+
+test('sceptic: a signal aborted during the first call makes no second call', async (t) => {
+  const controller = new AbortController();
+  const env = await setup(t, { sceptic: [{ outcome: 'timeout', reason: 'exit_143', before: () => controller.abort() }] });
+  const { scout, rep, exam } = await through(env);
+  const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, { signal: controller.signal });
+  assert.equal(env.count('runTirion:sceptic'), 1);
+  assert.equal(out.outcome, 'timeout');
+  assert.equal(out.veto, false);
+  assert.equal(out.reason, 'sceptic_timeout:exit_143');
+  assert.ok(Math.abs(out.costUsd - 0.05) < 1e-9);
+  assert.equal(out.modelRequests, 1);
+});
+
+test('sceptic: modelRequests sums the calls that reported any, null when none did', async (t) => {
+  const run = async (sceptic) => {
+    const env = await setup(t, { sceptic });
+    const { scout, rep, exam } = await through(env);
+    return scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+  };
+  const failed = { outcome: 'timeout', reason: 'exit_143', requests: null };
+  assert.equal((await run([failed, failed])).modelRequests, null);
+  assert.equal((await run([failed, { veto: false, reason: 'Fine.', requests: 4 }])).modelRequests, 4);
+});
+
+test('sceptic: notInIssue is check_test\'s notFound, listed in the prompt', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'mixed' }] });
+  const { scout, rep, check, exam } = await through(env);
+  await scepticStep({ issue: 929, scout, rep, exam, check }, env.deps, {});
+  assert.deepEqual(env.calls.buildScepticPrompt[0].notInIssue, [WEAK_EXPECTED]);
+  const { prompt } = env.calls['runTirion:sceptic'][0];
+  assert.ok(prompt.includes(`<values_not_in_issue>\n"${WEAK_EXPECTED}"\n</values_not_in_issue>`));
+});
+
+test('sceptic: a boolean in check_test\'s notFound is listed in the prompt', async (t) => {
+  const env = await setup(t);
+  const { scout, rep, check, exam } = await through(env);
+  await scepticStep({ issue: 929, scout, rep, exam, check: { ...check, notFound: [false, 31] } }, env.deps, {});
+  assert.deepEqual(env.calls.buildScepticPrompt[0].notInIssue, [false, 31]);
+  assert.ok(env.calls['runTirion:sceptic'][0].prompt.includes('<values_not_in_issue>\nfalse, 31\n</values_not_in_issue>'));
+});
+
+test('sceptic: notInIssue is [] without a check, without its notFound, or with another attempt\'s check', async (t) => {
+  const env = await setup(t);
+  const { scout, rep, exam, check } = await through(env);
+  const { notFound, ...withoutNotFound } = check;
+  assert.deepEqual(notFound, []);
+  for (const given of [undefined, null, withoutNotFound, check, { ...check, attempt: 2, notFound: ['stale'] }]) {
+    await scepticStep({ issue: 929, scout, rep, exam, check: given }, env.deps, {});
+    assert.deepEqual(env.calls.buildScepticPrompt.at(-1).notInIssue, []);
+    assert.ok(!env.calls['runTirion:sceptic'].at(-1).prompt.includes('values_not_in_issue'));
+  }
+});
 
 test('sceptic: skipped when its answer cannot change the outcome (unsettled)', async (t) => {
   const env = await setup(t);
@@ -1464,6 +1659,44 @@ test('judge: a veto on attempt 1 sends it back', async (t) => {
   assert.equal(out.verdict, null);
   assert.equal(out.reason, 'sceptic_veto:Made up.');
   assert.equal(out.summary, 'retry sceptic_veto:Made up.');
+});
+
+for (const outcome of ['timeout', 'failed', 'schema_invalid']) {
+  test(`judge: a Sceptic without an answer (${outcome}) ends the issue as sceptic_failed on any attempt`, async (t) => {
+    const deps = await judgeEnv(t);
+    for (const attempt of [1, 2]) {
+      for (const veto of [false, true]) {
+        const sceptic = { ...scepticOf(attempt, veto, `sceptic_${outcome}:x`), outcome };
+        const exam = examOf(attempt, { latest: repro(attempt, LATEST, 'passed'), fixVersion: '1.10.5', tz: 'America/New_York' });
+        const out = await judgeWith({ issue: 929, rep: repOf(attempt), check: checkOf(attempt, true, exam.latest), exam, sceptic, prev: null }, deps);
+        const label = `attempt ${attempt} veto ${veto}`;
+        assert.equal(out.attempt, attempt, label);
+        assert.equal(out.retry, false, label);
+        assert.equal(out.final, true, label);
+        assert.equal(out.verdict, 'could_not_reproduce', label);
+        assert.equal(out.reason, 'sceptic_failed', label);
+        assert.equal(out.summary, 'could_not_reproduce sceptic_failed', label);
+        assert.equal(out.fixVersion, '1.10.5', label);
+        assert.equal(out.tz, 'America/New_York', label);
+        assert.equal(out.runs[0].reason, 'sceptic_failed', label);
+        assert.equal(out.runs[0].retry, false, label);
+        assert.equal(out.runs[0].sceptic.reason, `sceptic_${outcome}:x`, label);
+        assert.ok(out.runs.some((r) => r.kind === 'repro' && r.version === REPORTED), label);
+        assert.ok(out.runs.some((r) => r.kind === 'repro' && r.version === LATEST), label);
+        assert.ok(Math.abs(out.totalCostUsd - 0.25) < 1e-9, label);
+        plain(out);
+      }
+    }
+  });
+}
+
+test('judge: values not in the issue of an ok check_test are not retry feedback', async (t) => {
+  const deps = await judgeEnv(t);
+  const check = { ...checkOf(1), checked: [{ method: 'equal', value: 30, found: true }, { method: 'equal', value: 31, found: false }], notFound: [31] };
+  const out = await judgeWith({ issue: 929, rep: repOf(1), check, exam: examOf(1), sceptic: scepticOf(1, true, 'Made up.'), prev: null }, deps);
+  assert.equal(out.reason, 'sceptic_veto:Made up.');
+  assert.equal(out.retry, true);
+  assert.deepEqual(out.notFound, []);
 });
 
 test('judge: a veto on attempt 2 is final could_not_reproduce; runs and cost accumulate', async (t) => {
@@ -1752,6 +1985,23 @@ test('judge: notFound is distinct, in order, strings and finite numbers only', a
   };
   const out = await judgeWith({ issue: 929, rep: repOf(1), check, exam: null, sceptic: null, prev: null }, deps);
   assert.deepEqual(out.notFound, ['b', 3, 'a', 0]);
+});
+
+test('judge: notFound keeps true and false, each once, in order', async (t) => {
+  const deps = await judgeEnv(t);
+  const check = {
+    ...checkOf(1, false),
+    checked: [
+      { method: 'equal', value: false, found: false },
+      { method: 'equal', value: 31, found: false },
+      { method: 'equal', value: true, found: false },
+      { method: 'strictEqual', value: false, found: false },
+      { method: 'equal', value: 'true', found: false },
+    ],
+  };
+  const out = await judgeWith({ issue: 929, rep: repOf(1), check, exam: null, sceptic: null, prev: null }, deps);
+  assert.deepEqual(out.notFound, [false, 31, true, 'true']);
+  plain(out);
 });
 
 test('judge: notFound is [] when expected_not_in_issue is not among the weak reasons', async (t) => {
@@ -2417,7 +2667,7 @@ test('sonar_gate: the default waits are the config defaults', async (t) => {
   const env = await gateEnv(t);
   await sonarGateStep({ issue: 929, pr: readyPr() }, env.deps);
   const call = env.calls.sonarGate[0];
-  assert.equal(call.timeoutMs, 1200000);
+  assert.equal(call.timeoutMs, 480000);
   assert.equal(call.intervalMs, 30000);
   assert.equal(call.sleep, undefined);
 });
@@ -2494,6 +2744,48 @@ test('publish: gate off, judge not final, or no ready PR of the judge\'s attempt
     assert.deepEqual(out, { outcome: 'none', reason: 'no_pr', merge: null, coverage: null, summary: 'none no_pr' });
   }
   for (const name of ['mergeRegressionPr', 'closePr', 'sonarCoverage']) assert.equal(on.count(name), 0, name);
+});
+
+const STALE = () => ({ outcome: 'closed', number: 12, branch: 'nightshift/night-2026-12-20/issue-929-test', summary: 'closed #12' });
+
+test('publish: a final attempt without a ready PR closes the stale PR an earlier pass opened (contract example)', async (t) => {
+  const lintFailed = readyPr({ attempt: 2, ready: false, outcome: 'lint_failed', number: null, url: null, headSha: null });
+  for (const pr of [null, lintFailed, openedPrOf(1)]) {
+    const env = await gateEnv(t, { closeStalePr: STALE });
+    const judge = publishJudge('could_not_reproduce', { attempt: 2 });
+    const out = await publishStep({ issue: 929, judge, pr, gate: null }, env.deps);
+    assert.deepEqual(out, { outcome: 'closed', reason: 'stale_pr', merge: null, coverage: null, summary: 'closed #12 stale_pr' });
+    plain(out);
+    assert.equal(env.count('closeStalePr'), 1);
+    const call = env.calls.closeStalePr[0];
+    assert.equal(call.issue, 929);
+    assert.equal(call.kind, 'test');
+    assert.equal(call.nightId, NIGHT_ID);
+    assert.equal(call.token, 'gh-token');
+    assert.equal(call.fetch, env.config.fetch);
+    assert.equal(call.forkRepo, env.config.forkRepo);
+    for (const name of ['mergeRegressionPr', 'closePr', 'sonarCoverage']) assert.equal(env.count(name), 0, name);
+  }
+});
+
+test('publish: no stale PR is looked for with the gate off, before the verdict is final, or with a ready PR', async (t) => {
+  const off = await setup(t);
+  await publishStep({ issue: 929, judge: publishJudge('still_broken'), pr: null, gate: null }, off.deps);
+  assert.equal(off.count('closeStalePr'), 0);
+  const on = await gateEnv(t);
+  await publishStep({ issue: 929, judge: publishJudge(null, { retry: true, final: false }), pr: null, gate: null }, on.deps);
+  for (const verdict of ['already_fixed', 'still_broken', 'could_not_reproduce']) {
+    await publishStep({ issue: 929, judge: publishJudge(verdict), pr: readyPr(), gate: PASSED() }, on.deps);
+  }
+  assert.equal(on.count('closeStalePr'), 0);
+});
+
+test('publish: a closeStalePr error passes through', async (t) => {
+  const env = await gateEnv(t, { closeStalePr: () => { throw new Error('github_http:502:pulls list'); } });
+  await assert.rejects(
+    publishStep({ issue: 929, judge: publishJudge('could_not_reproduce'), pr: null, gate: null }, env.deps),
+    { message: 'github_http:502:pulls list' },
+  );
 });
 
 test('publish: already_fixed with the gate passed merges the PR, then reads the coverage change', async (t) => {

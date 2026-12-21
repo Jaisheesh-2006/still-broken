@@ -1289,6 +1289,30 @@ test('runFixes: a SonarQube rejection sends its findings to the next attempt', a
   assert.equal(h.fake.count('ciState'), 1, 'CI is only asked once SonarQube passes');
 });
 
+for (const [name, key, message] of [
+  ['the SonarQube gate', 'sonarThrow', 'sonar_http:502'],
+  ['the CI read', 'ciThrow', 'github_http:502:check runs'],
+]) {
+  test(`runFixes: fix_gate runs again when ${name} throws once, without another Fixer call`, async (t) => {
+    let failures = 1;
+    const h = await fixNight(t, { records: [929], scenario: { [key]: () => (failures-- > 0 ? new Error(message) : null) } });
+    assert.equal(h.result.exitCode, 0);
+    assert.deepEqual(h.result.results.map((r) => r.status), ['succeeded']);
+    assert.equal(h.fake.count('runTirion'), 1);
+    assert.equal(h.fake.count('openPr'), 1);
+    assert.equal(h.fake.count('sonarGate'), 2);
+    assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
+  });
+}
+
+test('runFixes: fix_gate gets two attempts, not more: a gate that keeps throwing fails the thread', async (t) => {
+  const h = await fixNight(t, { records: [929], scenario: { sonarThrow: new Error('sonar_http:502') } });
+  assert.equal(h.result.exitCode, 1);
+  assert.deepEqual(h.result.results.map((r) => r.status), ['failed']);
+  assert.equal(h.fake.count('sonarGate'), 2);
+  assert.equal(h.fake.count('runTirion'), 1);
+});
+
 test('runFixes: a guard refusal is retried and then recorded as refused; nothing is opened', async (t) => {
   const h = await fixNight(t, { records: [929], scenario: { diffs: [diffOf([{ path: 'package.json', added: ['"x": 1'] }])] } });
   assert.equal(h.fake.count('runTirion'), 3);

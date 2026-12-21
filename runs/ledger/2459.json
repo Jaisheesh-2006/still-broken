@@ -3,8 +3,8 @@
   "title": "dayjs.utc('....') parases milliseconds incorrectly",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/2459.test.cjs",
-  "tz": "UTC",
+  "proofFile": "runs/proofs/trial-2026-12-21i/2459.test.cjs",
+  "tz": "Etc/GMT-2",
   "versions": {
     "reported": "1.11.10",
     "latest": "1.11.23",
@@ -20,14 +20,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test covers every input in the issue with `dayjs.utc`. It asserts the expected values the issue gives ('020' for '.02' and '200' for '.2', plus the matching ISO strings), and the two cases the issue calls correct are kept only as controls. Because the input is parsed as UTC, the result doesn't depend on the clock, the machine or the time zone, so the test fails while the bug is present and passes once it is fixed."
+        "reason": "The test calls dayjs.utc on the exact four inputs from the issue and asserts the expected values it gives (020 and 200 ms, with matching ISO strings), so it fails on an assertion while .02 and .2 are parsed as 2 ms. It covers both broken cases, and its fixed UTC inputs do not depend on the clock, network or machine."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -36,8 +36,8 @@
       "version": "1.11.10",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
       "tests": {
         "passed": 0,
         "failed": 1,
@@ -50,7 +50,7 @@
           "message": "Expected values to be strictly equal:\n\n'002' !== '020'\n"
         }
       ],
-      "zone": "UTC"
+      "zone": "Etc/GMT-2"
     },
     {
       "kind": "repro",
@@ -58,8 +58,8 @@
       "version": "1.11.23",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
       "tests": {
         "passed": 0,
         "failed": 1,
@@ -72,7 +72,7 @@
           "message": "Expected values to be strictly equal:\n\n'002' !== '020'\n"
         }
       ],
-      "zone": "UTC"
+      "zone": "Etc/GMT-2"
     },
     {
       "kind": "level",
@@ -84,24 +84,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": {
-      "number": 26,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/26",
-      "headSha": "ba938a022face2c45e17e618a4ab44ae2be779eb",
-      "outcome": "opened"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
-    "merge": null,
-    "coverage": null,
-    "publish": "left_open"
+    "mode": "skipped"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.164225,
-  "updatedAt": "2026-12-20T20:23:20.438Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.162084,
+  "updatedAt": "2026-12-21T08:00:45.566Z"
 }

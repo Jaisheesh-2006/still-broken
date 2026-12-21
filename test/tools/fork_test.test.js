@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { compileFunction } from 'node:vm';
 import {
   FORK_TEST_DIR,
   FORK_TEST_HEADER,
@@ -44,6 +45,34 @@ test('toForkTest maps dayjs plugins', () => {
   const out = toForkTest({ issue: 5, source: "const p = require('dayjs/plugin/utc');\n" });
   assert.equal(out.ok, true);
   assert.ok(out.text.includes("const p = require('../../src/plugin/utc').default;"));
+});
+
+test('toForkTest maps locales: bare without .default, assigned with it (contract example)', () => {
+  const out = toForkTest({ issue: 961, source: "const dayjs = require('dayjs');\nrequire('dayjs/locale/de');\nconst fr = require('dayjs/locale/fr');\n" });
+  assert.equal(out.ok, true);
+  assert.equal(
+    out.text,
+    '// Written by Still Broken? from a reproducing test #961\n\n'
+      + "const dayjs = require('../../src').default;\nrequire('../../src/locale/de');\nconst fr = require('../../src/locale/fr').default;\n",
+  );
+});
+
+test('toForkTest keeps .default for a locale passed as an argument', () => {
+  const out = toForkTest({ issue: 961, source: "const dayjs = require('dayjs');\ndayjs.locale(require('dayjs/locale/zh-cn'));\n" });
+  assert.equal(out.ok, true);
+  assert.ok(out.text.endsWith("dayjs.locale(require('../../src/locale/zh-cn').default);\n"), out.text);
+});
+
+test('toForkTest keeps the quote of a locale require', () => {
+  const out = toForkTest({ issue: 961, source: 'require("dayjs/locale/la");\nconst la = require("dayjs/locale/la");\n' });
+  assert.equal(out.ok, true);
+  assert.ok(out.text.endsWith('\n\nrequire("../../src/locale/la");\nconst la = require("../../src/locale/la").default;\n'), out.text);
+});
+
+test('toForkTest rejects a locale name that is not lower-case letters, digits and -', () => {
+  for (const module of ['dayjs/locale/DE', 'dayjs/locale/de.js', 'dayjs/locale/a/b', 'dayjs/locale/../index', 'dayjs/plugin/../locale/de']) {
+    assert.deepEqual(toForkTest({ issue: 1, source: `require('${module}');` }), { ok: false, reason: 'require_not_allowed', module });
+  }
 });
 
 test('toForkTest maps assert in every spelling', () => {
@@ -221,6 +250,75 @@ test('toForkTest still rejects another module when a tz is given', () => {
     reason: 'require_not_allowed',
     module: 'fs',
   });
+});
+
+// ---------- mock.timers ----------
+
+const FREEZE = "test.mock.timers.enable({ apis: ['Date'], now: new Date('2020-10-15T12:00:00Z') });";
+const frozenProof = (...body) => ["const test = require('node:test');", "test('x', () => {", ...body.map((l) => `  ${l}`), '});', ''].join('\n');
+
+/** Runs a converted test with a fake require and Jest's globals: the modules required, and the calls made on mockdate. */
+function runConverted(text) {
+  const seen = { required: [], set: [], resets: 0, tests: [] };
+  const mockdate = {
+    set: (now) => { seen.set.push(Number(now)); },
+    reset: () => { seen.resets += 1; },
+  };
+  mockdate.default = mockdate;
+  const fakeRequire = (name) => {
+    seen.required.push(name);
+    if (name !== 'mockdate') throw new Error(`unexpected require ${name}`);
+    return mockdate;
+  };
+  const it = (name, fn) => {
+    seen.tests.push(name);
+    fn();
+  };
+  const describe = (name, fn) => fn();
+  // Jest's it and describe are globals: reachable bare and as properties of global.
+  compileFunction(text, ['require', 'global', 'it', 'describe'])(fakeRequire, { it, describe }, it, describe);
+  return seen;
+}
+
+test('toForkTest adds the mock.timers shim only when the proof writes mock.timers', () => {
+  const plain = toForkTest({ issue: 929, source: SHIM_PROOF });
+  assert.ok(!plain.text.includes('mockdate'));
+  assert.ok(!plain.text.includes('timers'));
+  const out = toForkTest({ issue: 929, source: frozenProof(FREEZE) });
+  assert.equal(out.ok, true);
+  assert.match(out.text, /require\(['"]mockdate['"]\)/);
+  assert.ok(out.text.indexOf('mockdate') < out.text.indexOf('const test = nodeTest;'), 'the shim is above the proof');
+  assert.ok(out.text.endsWith(`const test = nodeTest;\ntest('x', () => {\n  ${FREEZE}\n});\n`), 'the proof stays as written');
+});
+
+test('toForkTest: bodyStartLine counts the mock.timers shim, with and without a zone block', () => {
+  const plain = toForkTest({ issue: 929, source: SHIM_PROOF });
+  for (const tz of [undefined, 'America/New_York']) {
+    const out = toForkTest({ issue: 929, source: frozenProof(FREEZE), tz });
+    assert.equal(out.bodyStartLine, lineOf(out.text, 'const test = nodeTest;'), String(tz));
+    assert.equal(out.text.split('\n')[out.bodyStartLine - 2], '', 'a blank line before the proof');
+    assert.ok(out.bodyStartLine > plain.bodyStartLine, 'the shim is longer than the plain one');
+  }
+});
+
+test('mock.timers shim: enable freezes mockdate at now (a Date or milliseconds, default 0) and reset resets it', () => {
+  const text = toForkTest({
+    issue: 929,
+    source: frozenProof(FREEZE, 'test.mock.timers.reset();', "test.mock.timers.enable({ apis: ['Date'], now: 1234 });", "test.mock.timers.enable({ apis: ['Date'] });"),
+  }).text;
+  const seen = runConverted(text);
+  assert.deepEqual(seen.tests, ['x']);
+  assert.deepEqual(seen.required, ['mockdate']);
+  assert.deepEqual(seen.set, [Date.UTC(2020, 9, 15, 12), 1234, 0]);
+  assert.equal(seen.resets, 1);
+});
+
+test('mock.timers shim: mock can be destructured from node:test', () => {
+  const source = "const { test, mock } = require('node:test');\ntest('y', () => {\n  mock.timers.enable({ now: 5 });\n  mock.timers.reset();\n});\n";
+  const seen = runConverted(toForkTest({ issue: 929, source }).text);
+  assert.deepEqual(seen.tests, ['y']);
+  assert.deepEqual(seen.set, [5]);
+  assert.equal(seen.resets, 1);
 });
 
 // ---------- the zone block runs (a Jest-like harness in a child process; nothing from the fork) ----------

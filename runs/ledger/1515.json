@@ -3,8 +3,8 @@
   "title": "dayjs('2020-10-01').add(dayjs.duration(1, 'months')) not returns dayjs('2020-11-01')",
   "verdict": "already_fixed",
   "reason": "fixed_by_version",
-  "proofFile": "runs/proofs/night-2026-12-20/1515.test.cjs",
-  "tz": "UTC",
+  "proofFile": "runs/proofs/trial-2026-12-21i/1515.test.cjs",
+  "tz": "Etc/GMT-9",
   "versions": {
     "reported": "1.10.5",
     "latest": "1.11.23",
@@ -20,14 +20,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test runs the exact call from the issue, dayjs('2020-10-01').add(dayjs.duration(1, 'months')), and checks for the expected 2020-11-01 that the issue states. It would fail on an assertion while the bug gives 2020-10-31, and it doesn't depend on the clock, the machine or the network."
+        "reason": "The test uses the exact API, input and expected value from the issue (2020-10-01 plus dayjs.duration(1, 'months') should be 2020-11-01). It fails on an assertion with 2020-10-31 while the bug is present, and its fixed dates do not depend on the clock or network."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -36,8 +36,8 @@
       "version": "1.10.5",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
       "tests": {
         "passed": 0,
         "failed": 1,
@@ -45,12 +45,12 @@
       },
       "failures": [
         {
-          "name": "dayjs(\"2020-10-01\").add(dayjs.duration(1, \"months\")) returns 2020-11-01",
+          "name": "adding a 1 month duration to 2020-10-01 gives 2020-11-01",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-10-31'\n- '2020-11-01'\n         ^\n"
         }
       ],
-      "zone": "UTC"
+      "zone": "Etc/GMT-9"
     },
     {
       "kind": "repro",
@@ -58,15 +58,15 @@
       "version": "1.11.23",
       "outcome": "passed",
       "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
       "tests": {
         "passed": 1,
         "failed": 0,
         "skipped": 0
       },
       "failures": [],
-      "zone": "UTC"
+      "zone": "Etc/GMT-9"
     },
     {
       "kind": "fix_search",
@@ -112,31 +112,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": {
-      "number": 20,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/20",
-      "headSha": "99f6848d2dbba78278aa4ca3ba344bd3de78e98a",
-      "outcome": "opened"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
-    "merge": {
-      "outcome": "merged",
-      "reason": null
-    },
-    "coverage": {
-      "before": 99.8,
-      "after": 99.8,
-      "change": 0
-    },
-    "publish": "merged"
+    "mode": "skipped"
   },
-  "nightId": "night-2026-12-20",
-  "costUsd": 0.158551,
-  "updatedAt": "2026-12-20T20:06:30.718Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.152176,
+  "updatedAt": "2026-12-21T07:55:07.776Z"
 }

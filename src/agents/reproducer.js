@@ -17,6 +17,8 @@ export const RETRY_REASON_TEXT = Object.freeze({
   'weak_test:unsafe_proof:import_not_allowed': 'Your test uses import; use require.',
   'weak_test:unsafe_proof:marker_in_source': "Your test contains the harness's result marker.",
   'weak_test:crashed_latest:': "Your test crashed on today's version instead of running its assertions.",
+  'weak_test:missing_plugin:customParseFormat': 'Your test passes a format string to dayjs() without the plugin that '
+    + "reads it, and dayjs ignores the format then. Load it: dayjs.extend(require('dayjs/plugin/customParseFormat')).",
   'weak_test:not_checked': 'Your test could not be checked.',
   'weak_test:fork_lint': "Your test breaks the dayjs repository's ESLint rules, which its CI checks before any test runs.",
   'no_proof:proof_missing': `You did not write ${PROOF_FILE}.`,
@@ -69,7 +71,7 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const MAX_NOT_FOUND_SHOWN = 10;
 
 function isExpectedValue(value) {
-  return typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
+  return typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value);
 }
 
 const MAX_FINDINGS_SHOWN = 10;
@@ -89,8 +91,11 @@ function findingLine(tool, f) {
 
 function retryText(retryReason, notFoundValues, sonarFindings, lintFindings) {
   const lines = [describeRetryReason(retryReason)];
-  const shown = [...new Set(notFoundValues)].slice(0, MAX_NOT_FOUND_SHOWN);
+  const shown = [...new Set(notFoundValues)].filter((value) => typeof value !== 'boolean').slice(0, MAX_NOT_FOUND_SHOWN);
   if (shown.length > 0) lines.push(`Values your test asserts that the issue does not write: ${shown.map((value) => JSON.stringify(value)).join(', ')}`);
+  if (notFoundValues.some((value) => typeof value === 'boolean')) {
+    lines.push('An expected true or false counts only when the asserted input is copied exactly from the issue.');
+  }
   for (const f of sonarFindings.slice(0, MAX_FINDINGS_SHOWN)) lines.push(findingLine('SonarQube', f));
   for (const f of lintFindings.slice(0, MAX_FINDINGS_SHOWN)) lines.push(findingLine('ESLint', f));
   return lines.join('\n');
@@ -113,19 +118,27 @@ function harnessLines(reportedVersion, latestVersion, zones) {
  *      instructions.' ('the <issue> and <retry_reason> tags' on a retry).
  *   3. The data tags, made by tagUntrusted: `<issue number="<number>">` holding 'Title: <title>', a blank line and the
  *      body; on a retry, then `<retry_reason>` holding describeRetryReason(retryReason) and, when notFoundValues is not
- *      empty, a new line 'Values your test asserts that the issue does not write: ' followed by each distinct value
- *      (first 10, in order) as JSON.stringify writes it (strings quoted, numbers bare), joined by ', '. The values come
+ *      empty, a new line 'Values your test asserts that the issue does not write: ' followed by each distinct string or
+ *      number (first 10, in order) as JSON.stringify writes it (strings quoted, numbers bare), joined by ', ' (no such
+ *      line when there is none), and, when true or false is among the values, a new line 'An expected true or false counts
+ *      only when the asserted input is copied exactly from the issue.' The values come
  *      from the model-written test, so they stay inside the untrusted <retry_reason> tag. Then, one line each for the
  *      first 10 of sonarFindings: 'SonarQube <rule> (line <n>): <message>' (' (line <n>)' only when line is an integer;
  *      the message's whitespace collapsed to single spaces). Then the first 10 of lintFindings the same way, starting
  *      'ESLint <rule>' (the fork's lint errors; line counted in the proof).
  *   4. `<rules>`: one file `proof.test.cjs` in the working directory and no other change; CommonJS with node:test and
- *      node:assert/strict; 'Use only these requires:' 'node:test', 'node:assert', 'node:assert/strict', 'dayjs' and
- *      'dayjs/plugin/<name>', each a plain quoted string; 'Use only names the file check allows:' it rejects process,
- *      globalThis, global, eval, Function, module, exports, __dirname, __filename and import; expected values copied
- *      exactly from the issue; 'Assert values in the form the issue writes them. If the issue writes 37, assert the
- *      number 37, not a string like '37 months'.'; dates frozen (dayjs(), Date.now() and new Date() only with fixed
- *      arguments); the harness runs it on <reportedVersion> and <latestVersion> in <tz> (with more than one zone: 'in
+ *      node:assert/strict; 'Use only these requires:' 'node:test', 'node:assert', 'node:assert/strict', 'dayjs',
+ *      'dayjs/plugin/<name>' and 'dayjs/locale/<name>', each a plain quoted string; 'Use only names the file check allows:' it rejects process,
+ *      globalThis, global, eval, Function, module, exports, __dirname, __filename and import; the rules of the fork's
+ *      ESLint that --fix can't repair (night-2026-12-20: 12 tests rejected): every require at the top of the file,
+ *      forEach or map instead of for...of and for...in, no assignment to a global such as Date and no change to a
+ *      built-in prototype, brackets around each part of an expression that mixes operators, lines of at most 100
+ *      characters, no unused variable or parameter; the bug shown with a value copied exactly from the issue, and a
+ *      value the issue does not write only when it is the issue's own rule applied to another input; 'Assert values in the form the issue writes them. If the issue writes 37, assert the
+ *      number 37, not a string like '37 months'.'; dates frozen (dayjs() and new Date() only with fixed arguments from
+ *      the issue; when dayjs itself reads the clock, the one way to freeze it, as the test's first line:
+ *      test.mock.timers.enable({ apis: ['Date'], now: new Date('2020-10-15T12:00:00Z') }); fork_test.js maps it to
+ *      the fork's mockdate); the harness runs it on <reportedVersion> and <latestVersion> in <tz> (with more than one zone: 'in
  *      the time zones <a>, <b>, one after another') and sets both, so the test sets
  *      no zone, installs nothing and uses no network or other file; 'dayjs is not installed here and you cannot run the
  *      test. Do not search for files or run commands; write the file and stop. The harness runs it and reports back.';
@@ -150,14 +163,14 @@ function harnessLines(reportedVersion, latestVersion, zones) {
  *   SonarQube rejected the test: its findings (shown only on a retry).
  * @param {Array<{ rule: string, line?: number|null, message?: string }>} [input.lintFindings=[]]  On a
  *   'weak_test:fork_lint' retry: the errors the fork's ESLint left in the converted test (shown only on a retry).
- * @param {Array<string|number>} [input.notFoundValues=[]]  On an 'expected_not_in_issue' retry: the expected values
- *   check_test marked `found: false`. Strings or finite numbers. Shown only on a retry (ignored when retryReason is
+ * @param {Array<string|number|boolean>} [input.notFoundValues=[]]  On an 'expected_not_in_issue' retry: the expected values
+ *   check_test marked `found: false`. Strings, finite numbers or booleans. Shown only on a retry (ignored when retryReason is
  *   empty).
  * @returns {string} The prompt text.
  * @throws {TypeError} when the issue is malformed (not an object, number not a positive integer, title not a string,
  *   body not a string/null/undefined), a version is not 'x.y.z', retryReason is not a string/null/undefined, tz is
- *   not a non-empty string, or notFoundValues is not an array of strings and finite numbers
- *   ('notFoundValues must be an array of strings and finite numbers'), zones is not a non-empty array of non-empty
+ *   not a non-empty string, or notFoundValues is not an array of strings, finite numbers and booleans
+ *   ('notFoundValues must be an array of strings, finite numbers and booleans'), zones is not a non-empty array of non-empty
  *   strings ('zones must be a non-empty array of zone names'), or sonarFindings is not an array of { rule: string,
  *   line?: integer|null, message?: string } ('sonarFindings must be an array of { rule, line, message }'), or
  *   lintFindings is not such an array ('lintFindings must be an array of { rule, line, message }').
@@ -193,7 +206,7 @@ export function buildReproducerPrompt(input) {
   }
   if (typeof tz !== 'string' || tz === '') throw new TypeError('tz must be a non-empty string');
   if (!Array.isArray(notFoundValues) || !notFoundValues.every(isExpectedValue)) {
-    throw new TypeError('notFoundValues must be an array of strings and finite numbers');
+    throw new TypeError('notFoundValues must be an array of strings, finite numbers and booleans');
   }
   const zoneList = zones ?? [tz];
   describeZones(zoneList);
@@ -219,14 +232,23 @@ export function buildReproducerPrompt(input) {
       '<rules>',
       `- Write one file, ${PROOF_FILE}, in the working directory, and change no other file.`,
       "- Use CommonJS with node:test and node:assert: const test = require('node:test'); const assert = require('node:assert/strict');",
-      "- Use only these requires: 'node:test', 'node:assert', 'node:assert/strict', 'dayjs' and 'dayjs/plugin/<name>',",
-      "  each as one plain quoted string, for example dayjs.extend(require('dayjs/plugin/utc')).",
+      "- Use only these requires: 'node:test', 'node:assert', 'node:assert/strict', 'dayjs', 'dayjs/plugin/<name>' and",
+      "  'dayjs/locale/<name>', each as one plain quoted string, for example dayjs.extend(require('dayjs/plugin/utc')).",
       '- Use only names the file check allows: it rejects process, globalThis, global, eval, Function, module, exports,',
       '  __dirname, __filename and import.',
-      '- Assert the behaviour the issue expects, with every expected value copied exactly as the issue writes it.',
+      '- Put every require at the top of the file, outside the test.',
+      '- Loop with forEach or map, not with for...of or for...in.',
+      '- Leave globals such as Date and built-in prototypes as they are: assign nothing to them.',
+      '- Put brackets around each part of an expression that mixes operators, for example (a * b) + c.',
+      '- Keep every line to at most 100 characters, and use every variable and parameter you declare.',
+      '- Assert the behaviour the issue expects, and show the bug with a value copied exactly as the issue writes it.',
+      "  Assert a value the issue does not write only when it is the issue's own rule applied to another input.",
       "- Assert values in the form the issue writes them. If the issue writes 37, assert the number 37, not a string like",
       "  '37 months'.",
-      '- Freeze dates: call dayjs(), Date.now() and new Date() only with fixed arguments from the issue.',
+      '- Freeze dates: call dayjs() and new Date() only with fixed arguments from the issue. When dayjs itself reads the',
+      '  clock (fromNow(), humanize(), a time zone offset of today), freeze it with this as the first line of the test:',
+      "  test.mock.timers.enable({ apis: ['Date'], now: new Date('2020-10-15T12:00:00Z') });",
+      '  with a date that fits the issue.',
       ...harnessLines(reportedVersion, latestVersion, zoneList),
       '  network and no other file.',
       '- dayjs is not installed here and you cannot run the test. Do not search for files or run commands; write the',

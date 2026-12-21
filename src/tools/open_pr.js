@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { FORK_BASE, checkGithubInput, expectShape, githubRequest } from './github_api.js';
+import { FORK_BASE, checkGithubInput, expectOk, expectShape, githubRequest } from './github_api.js';
 import { isNightId } from './log.js';
 import { defaultRun } from './worktree.js';
 
@@ -88,7 +88,8 @@ async function scanSecrets({ run, tirionExe, worktree, paths }) {
 
 async function existingPrs(api, owner, branch) {
   const res = await githubRequest(api, 'GET', `/pulls?state=all&per_page=100&head=${encodeURIComponent(`${owner}:${branch}`)}`);
-  expectShape(res.ok && Array.isArray(res.body), 'pulls list');
+  expectOk(res, 'pulls list');
+  expectShape(Array.isArray(res.body), 'pulls list');
   return res.body.map((pr) => {
     expectShape(Number.isInteger(pr?.number) && typeof pr.html_url === 'string' && typeof pr.state === 'string'
       && isSha(pr.head?.sha), 'pull');
@@ -99,13 +100,15 @@ async function existingPrs(api, owner, branch) {
 async function refSha(api, branch) {
   const res = await githubRequest(api, 'GET', `/git/ref/heads/${branch}`);
   if (res.status === 404) return null;
-  expectShape(res.ok && isSha(res.body?.object?.sha), `ref ${branch}`);
+  expectOk(res, `ref ${branch}`);
+  expectShape(isSha(res.body?.object?.sha), `ref ${branch}`);
   return res.body.object.sha;
 }
 
 async function commitOf(api, sha) {
   const res = await githubRequest(api, 'GET', `/git/commits/${sha}`);
-  expectShape(res.ok && isSha(res.body?.tree?.sha) && Array.isArray(res.body.parents), `commit ${sha}`);
+  expectOk(res, `commit ${sha}`);
+  expectShape(isSha(res.body?.tree?.sha) && Array.isArray(res.body.parents), `commit ${sha}`);
   return { tree: res.body.tree.sha, parents: res.body.parents.map((p) => p?.sha) };
 }
 
@@ -115,18 +118,20 @@ async function pushFiles({ api, branch, baseSha, files, message }) {
   const tree = await githubRequest(api, 'POST', '/git/trees', {
     base_tree: baseTree, tree: files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', content: f.content })),
   });
-  expectShape(tree.ok && isSha(tree.body?.sha), 'tree');
+  expectOk(tree, 'tree');
+  expectShape(isSha(tree.body?.sha), 'tree');
   const current = await refSha(api, branch);
   if (current) {
     const head = await commitOf(api, current);
     if (head.tree === tree.body.sha && head.parents.length === 1 && head.parents[0] === baseSha) return current;
   }
   const commit = await githubRequest(api, 'POST', '/git/commits', { message, tree: tree.body.sha, parents: [baseSha] });
-  expectShape(commit.ok && isSha(commit.body?.sha), 'new commit');
+  expectOk(commit, 'new commit');
+  expectShape(isSha(commit.body?.sha), 'new commit');
   const ref = current
     ? await githubRequest(api, 'PATCH', `/git/refs/heads/${branch}`, { sha: commit.body.sha, force: true })
     : await githubRequest(api, 'POST', '/git/refs', { ref: `refs/heads/${branch}`, sha: commit.body.sha });
-  expectShape(ref.ok, `ref update ${branch}`);
+  expectOk(ref, `ref update ${branch}`);
   return commit.body.sha;
 }
 
@@ -171,8 +176,11 @@ async function pushFiles({ api, branch, baseSha, files, message }) {
  *   PR's head. summary: '<outcome> #<number> <headSha first 12>' or 'refused <reason>'.
  * @throws {TypeError} bad input (issue, kind, nightId ('invalid nightId: <value>'), worktree not absolute, paths, title, body, tirionExe, run, readText; and
  *   as checkGithubInput). @throws {Error} 'upstream_refused'; GitHub errors as githubRequest ('github_network:...',
- *   'github_unauthorized:...') and 'github_malformed:<what>' for a response of the wrong shape or a failed write; a
- *   file that can't be read (ENOENT ...). The step's retry runs it again.
+ *   'github_unauthorized:...'); 'github_http:<status>:<what>' for a non-OK reply (a 404 on a branch's ref only means
+ *   the branch is not there yet); 'github_malformed:<what>' for a 2xx reply of the wrong shape, or a missing base
+ *   branch ('github_malformed:base <base>'); a file that can't be read (ENOENT ...). The step's retry runs it again.
+ *   <what>: 'pulls list', 'pull' (a listed PR), 'ref <branch>', 'commit <sha>', 'tree', 'new commit', 'ref update
+ *   <branch>' (creating or moving the branch), 'pull create' or 'pull update'.
  * @example await openPr({ issue: 929, kind: 'test', nightId: 'night-2026-12-21', worktree: 'C:\\work\\issue-929', paths: ['test/nightshift/issue-929.test.js'], title: 'test: regression test for dayjs #929', body, tirionExe, token, fetch })
  *   // → { outcome: 'opened', branch: 'nightshift/night-2026-12-21/issue-929-test', number: 14, url: 'https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/14', headSha: '<40 hex>', baseSha: '<40 hex>', reason: null, summary: 'opened #14 1a2b3c4d5e6f' }
  * @example // the same call again → { outcome: 'updated', number: 14, headSha: <the same sha>, ... }
@@ -218,7 +226,9 @@ export async function openPr(input) {
   const res = open
     ? await githubRequest(api, 'PATCH', `/pulls/${open.number}`, { title, body })
     : await githubRequest(api, 'POST', '/pulls', { title, head: branch, base, body, maintainer_can_modify: false });
-  expectShape(res.ok && Number.isInteger(res.body?.number) && typeof res.body.html_url === 'string', open ? 'pull update' : 'pull create');
+  const write = open ? 'pull update' : 'pull create';
+  expectOk(res, write);
+  expectShape(Number.isInteger(res.body?.number) && typeof res.body.html_url === 'string', write);
   const outcome = open ? 'updated' : 'opened';
   return {
     outcome, branch, number: res.body.number, url: res.body.html_url, headSha, baseSha, reason: null,

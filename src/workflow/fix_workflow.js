@@ -340,7 +340,8 @@ const FIX_SPECS = Object.freeze({
  *   input → fixer → fix_pr → fix_gate → fix_judge → fix_clerk → final; fixer → fix_judge when no change was made;
  *   fix_pr → fix_judge when the PR is not ready; fix_judge → fixer the one loop edge (until retry is false,
  *   maxPasses MAX_FIX_ATTEMPTS). Step timeouts: fixer fixerTimeoutSec*1000 + 120000, fix_pr 180000, fix_gate
- *   gateTimeoutMs + mergeTimeoutMs + 60000, fix_judge 30000, fix_clerk 60000; one attempt each (fix_pr two).
+ *   gateTimeoutMs + mergeTimeoutMs + 60000, fix_judge 30000, fix_clerk 60000; one attempt each (fix_pr and
+ *   fix_gate two: both talk to GitHub, whose failed replies throw, and both are safe to rerun).
  * @param {object} deps  As createFixDeps. Pass `deps.diagramOnly: true` to build it without running anything (no
  *   config needed).
  * @returns {{ workflow: object }} defineWorkflow's result; workflow.id FIX_WORKFLOW_ID.
@@ -348,7 +349,7 @@ const FIX_SPECS = Object.freeze({
  */
 export function buildFixWorkflow(deps) {
   const fixDeps = deps?.diagramOnly ? null : createFixDeps(deps);
-  const c = fixDeps?.config ?? { fixerTimeoutSec: 900, gateTimeoutMs: 1_200_000, mergeTimeoutMs: 600_000 };
+  const c = fixDeps?.config ?? { fixerTimeoutSec: 900, gateTimeoutMs: 480_000, mergeTimeoutMs: 600_000 };
   const timeouts = {
     fixer: c.fixerTimeoutSec * 1000 + 120_000, fix_pr: 180_000, fix_gate: c.gateTimeoutMs + c.mergeTimeoutMs + 60_000,
     fix_judge: 30_000, fix_clerk: 60_000,
@@ -358,7 +359,7 @@ export function buildFixWorkflow(deps) {
     annotations: { ...FIX_SPECS[id].annotations },
     execute: fixDeps ? (args, ctx) => FIX_SPECS[id].run(args, fixDeps, ctx) : async () => { throw new Error('diagram-only fix workflow'); },
   }, {
-    label: id, description: id, arguments: FIX_SPECS[id].args, retry: { maxAttempts: id === 'fix_pr' ? 2 : 1, backoffMs: 10_000 },
+    label: id, description: id, arguments: FIX_SPECS[id].args, retry: { maxAttempts: ['fix_pr', 'fix_gate'].includes(id) ? 2 : 1, backoffMs: 10_000 },
     config: { timeout: timeouts[id] },
   }));
   const is = (p, equals) => ({ condition: { path: p, equals } });
