@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fetchIssue, fetchIssues, fetchTimeline } from '../../src/tools/fetch_issues.js';
+import { fetchIssue, fetchIssues, fetchLinks, fetchTimeline, mentionsIn } from '../../src/tools/fetch_issues.js';
 
 const API = 'https://api.github.com/repos/iamkun/dayjs';
 const HOUR = 60 * 60 * 1000;
@@ -116,7 +116,17 @@ function expectedPr(number, overrides = {}) {
   };
 }
 
-// The three functions share the same cache, rate-limit and error rules, so those tests run for each.
+const comment = (body) => ({ event: 'commented', body });
+
+/** A cross-reference from an issue (not a pull request) of the repository `repo`. */
+function issueEvent(number, repo = 'iamkun/dayjs') {
+  return {
+    event: 'cross-referenced',
+    source: { type: 'issue', issue: { number, state: 'open', title: 't', body: null, html_url: `https://github.com/${repo}/issues/${number}` } },
+  };
+}
+
+// The four functions share the same cache, rate-limit and error rules, so those tests run for each.
 const subjects = [
   {
     name: 'fetchIssues',
@@ -152,6 +162,18 @@ const subjects = [
     data: [expectedPr(930)],
     otherBody: [prEvent({ number: 931 })],
     otherData: [expectedPr(931)],
+    malformedBody: { not: 'an array' },
+  },
+  {
+    name: 'fetchLinks',
+    call: (input) => fetchLinks({ number: 929, ...input }),
+    url: `${API}/issues/929/timeline?per_page=100`,
+    key: 'links',
+    empty: [],
+    body: [comment('Same as issue #1237')],
+    data: [1237],
+    otherBody: [comment('Same as issue #596')],
+    otherData: [596],
     malformedBody: { not: 'an array' },
   },
 ];
@@ -785,6 +807,88 @@ for (const [label, number] of [
     });
   });
 }
+
+// ---------- mentionsIn ----------
+
+for (const [text, expected] of [
+  ['Same as issue #1237; see other/repo#5', [1237]],
+  ['iamkun/dayjs#596', [596]],
+  ['see https://github.com/iamkun/dayjs/issues/596.', [596]],
+  ['https://github.com/other/repo/issues/596', []],
+  ['#9, #100, #9 and iamkun/dayjs#20', [9, 20, 100]],
+  ['(#7) #8.', [7, 8]],
+  ['no number, 596 alone, # 5', []],
+  ['', []],
+]) {
+  test(`mentionsIn: ${JSON.stringify(text)} → ${JSON.stringify(expected)}`, () => {
+    assert.deepEqual(mentionsIn(text), expected);
+  });
+}
+
+test('mentionsIn: throws TypeError when text is not a string', () => {
+  for (const text of [undefined, null, 5, {}, ['#5']]) assert.throws(() => mentionsIn(text), TypeError, String(text));
+});
+
+// ---------- fetchLinks ----------
+
+async function linksOf(events, number = 596) {
+  let result;
+  await withCacheDir(async (cacheDir) => {
+    result = await fetchLinks({ number, fetch: always(reply({ body: events })), cacheDir, now: clock(T0) });
+  });
+  return result;
+}
+
+test('fetchLinks: the issues comments mention and the issues that mention it, distinct and ascending', async () => {
+  const result = await linksOf([issueEvent(1300), comment('Same as issue #1237'), comment('#20 and #1237'), issueEvent(1237)]);
+  assert.equal(result.outcome, 'network');
+  assert.deepEqual(result.links, [20, 1237, 1300]);
+});
+
+test('fetchLinks: never the issue itself', async () => {
+  assert.deepEqual((await linksOf([comment('#596 is still open, like #1237'), issueEvent(596)])).links, [1237]);
+});
+
+test('fetchLinks: a cross-reference from a pull request or another repository is not a link', async () => {
+  assert.deepEqual((await linksOf([prEvent({ number: 930 }), issueEvent(7, 'other/repo'), issueEvent(8, 'iamkun/dayjs-extra')])).links, []);
+});
+
+test('fetchLinks: other events, and a comment without a text, give no link', async () => {
+  assert.deepEqual((await linksOf([{ event: 'labeled', body: '#5' }, { event: 'closed' }, comment(null), comment('no number')])).links, []);
+  assert.deepEqual((await linksOf([])).links, []);
+});
+
+test('fetchLinks: status 404 is not_found without links', async () => {
+  await withCacheDir(async (cacheDir) => {
+    const result = await fetchLinks({ number: 404, fetch: always(reply({ status: 404 })), cacheDir, now: clock(T0) });
+    assert.equal(result.outcome, 'not_found');
+    assert.deepEqual(result.links, []);
+  });
+});
+
+test('fetchLinks: its cache is per issue and apart from the fetchTimeline cache', async () => {
+  await withCacheDir(async (cacheDir) => {
+    await fetchTimeline({ number: 1, fetch: always(reply({ body: [prEvent({ number: 10 })] })), cacheDir, now: clock(T0) });
+    const first = await fetchLinks({ number: 1, fetch: always(reply({ body: [comment('#11')] })), cacheDir, now: clock(T0) });
+    assert.equal(first.outcome, 'network');
+    const second = await fetchLinks({ number: 2, fetch: always(reply({ body: [comment('#12')] })), cacheDir, now: clock(T0) });
+    assert.deepEqual([second.outcome, second.links], ['network', [12]]);
+    const again = await fetchLinks({ number: 1, fetch: failing(), cacheDir, now: clock(T0 + HOUR) });
+    assert.deepEqual([again.outcome, again.links], ['cache', [11]]);
+    const timeline = await fetchTimeline({ number: 1, fetch: failing(), cacheDir, now: clock(T0 + HOUR) });
+    assert.deepEqual(timeline.linkedPrs, [expectedPr(10)]);
+  });
+});
+
+test('fetchLinks: rejects with a TypeError and does not fetch when number is not a positive integer', async () => {
+  await withCacheDir(async (cacheDir) => {
+    for (const number of [0, -1, 1.5, '596', null, undefined, Number.NaN]) {
+      const fetch = always(reply({ body: [] }));
+      await assert.rejects(fetchLinks({ number, fetch, cacheDir, now: clock(T0) }), TypeError, String(number));
+      assert.equal(fetch.calls.length, 0);
+    }
+  });
+});
 
 // ---------- fetchTimeline ----------
 

@@ -1,0 +1,42 @@
+Started: 2026-12-21T12:38Z
+# Phase 4: harden
+
+Scope: [PLAN.md Phase 4](../PLAN.md#phase-4--harden-tue-22). Fix what night 1 exposed, then night 2, which scores the holdout once.
+
+## Decisions
+
+- 2026-12-21. **Build order 0, 1, 3, 4, 2, 5, 6, 8, and no live runs while building** (the user's choice; step numbers are the accepted plan's: 1 ledger, 2 duplicates, 3 rechecks, 4 small fixes, 5 Fixer, 6 bisect, 8 docs). Why: night 2 needs only 1, 3 and 4. The user runs every live command after the build.
+- 2026-12-21. **A shared fixing commit never changes a verdict** (the user's choice). Both issues stay `already_fixed`; the newer one adds "same fix as #<older>". Only the duplicate check may set `duplicate`. Rejected: PLAN.md's first rule, where `group_duplicates` turned them into duplicates.
+
+- 2026-12-21. **One ledger folder per night:** `runs/ledger/<nightId>/<issue>.json`, hand-made records in `manual/`. The step config's `ledgerDir` is the night's own folder, so the Clerk and the Fixer needed no change. Why: a later run overwrote night 1's 15 dev records. `prove` takes the newest record of any night, or `--night-id`. Files: `src/tools/ledger.js`, `src/cli/{prove,record,report}.js`, `src/workflow/{steps,fix_workflow}.js`.
+- 2026-12-21. **`decidedAt`, not `updatedAt`, says which record is newest.** Why: the Fixer or a morning pass rewrites an old night's record, which would make it look newer than a later night's. Older records without it use the `updatedAt` they had.
+- 2026-12-21. **Lessons go in Omega's `SqliteMemoryStore`, not PLAN.md's `FileMemoryStore`** (`runs/memory/lessons.sqlite`). Why: `FileMemoryStore` (Omega 1.5.0) takes its write lock with a symlink, so every write fails with `EPERM` on Windows without admin rights or Developer Mode. The facts sit in the lesson's metadata, because Omega redacts content that looks personal. Files: `src/tools/lessons.js`.
+- 2026-12-21. **Dev issues get no lesson either, not only the holdout.** Why: the dev and holdout scores must be measured the same way. The CLI prints no count of excluded issues, so no holdout result shows. Files: `src/cli/night.js`, `src/tools/lessons.js`.
+- 2026-12-21. **`--after` may not name the night that is starting,** also when `--night-id` is left out. Why: a night would recheck itself (the step 3 test writer noticed).
+- 2026-12-21. **The Reporter writes `{{placeholders}}` and code fills them in.** Typed digits, numbers in words, links and placeholders that don't fit the verdict are refused. Why: a true number in the wrong place passed the old check. Files: `src/agents/reporter.js`.
+- 2026-12-21. **A gate timeout is `sonar_timeout`, not `sonar_rejected`** (#1437). Old records with `sonar_rejected:timeout` are read as timeouts too, so night 1's report is right without editing `runs/`.
+- 2026-12-21. **The Fixer's limits are `FIX_BUDGET_USD` and `FIX_ISSUE_CAP_USD`, both required.** Why: no silent default for spending. The issue cap is checked before each retry, so one attempt can pass it by at most the per-call cap.
+- 2026-12-21. **One `runMorningPass` runs the duplicate check, the Fixer and the bisect** (lock, audit chain, budget, restart, one log per pass: `runs/<nightId>-<dup|fix|bisect>.log`). Why: three copies of the Fixer's loop. The Fixer's 196 tests passed on it unchanged. Files: `src/workflow/morning_pass.js`.
+- 2026-12-21. **Duplicate pairs: a GitHub link in either direction, or the same plugins plus a shared input value.** Why: #1237 never mentions #596 (a comment on #596 names it), and plugins alone gave 136 pairs on 46 proofs; with a shared value, 1. Rejected: PLAN.md's "same API and plugins". Files: `src/tools/duplicate_pairs.js`.
+- 2026-12-21. **An issue already marked a duplicate can still be the match for a third one;** the mark then points to the first original. Why: a pair was dropped as `no_record` once its older issue had been marked (the step 2 test writer noticed).
+- 2026-12-21. **The bisect compiles each commit with the fork's own Babel, not dayjs's Rollup build.** Why: seconds instead of a build of every locale. Both ends must reproduce the verdict first, else the record stays version-level. Development check on #1272: `71bed155` ("fix: timezone plugin DST error"), 7 commits in 41 s, rerun 4 s. Files: `src/tools/{build_dayjs,bisect_commit}.js`.
+- 2026-12-21. **Rivals (web search).** Closest in this hackathon: [Proofwatch](https://github.com/vickman787/proofwatch) (failing test, fix, SonarQube gate, on arrow issues); its README has no accuracy score, duplicates, bisect or tamper-evident log. Outside it, [Next.js](https://nextjs.org/blog/how-we-closed-1500-github-issues) closed 1,462 issues with research agents, and [git-replay](https://github.com/BankkRoll/git-replay) finds the commit that introduced a bug. So don't call the idea new. Lead with the published dev and holdout scores, the fixing commit, `npm run prove` and the verifiable log.
+- 2026-12-21. **Build finished, phase not wrapped: the live runs come first.** `npm run verify`: lint clean, 3854 of 3855 tests (1 skipped in the sandbox, passed outside it), `src/` 99.32% lines, 93.94% branches, 98.90% functions. Still open: every live run (night 1's report, duplicates and Fixer; the recheck trial; the dev rerun; night 2 and its morning passes with the one holdout score) and SonarQube on the phase PR.
+- 2026-12-21. **The Fixer skips an issue whose fix PR from another night still waits** (the user's choice): `fix_skip` names the night and PR. The report reads that PR from the other night's folder (`waitingFixPr`) and shows "(from <night>)". Rejected: copying the PR into this night's record, which would claim work this night didn't do. Limit: only the ledger is read, so a PR a human closed still counts as waiting. Files: `src/tools/ledger.js`, `src/workflow/fix_workflow.js`, `src/report/{report_data,render}.js`, `src/cli/report.js`.
+- 2026-12-21. **A recheck keeps the earlier test's approach after a lint failure, a gate timeout or no Sceptic answer** (the user's choice); any other last failure still asks for a different approach. Why: those failures say nothing against the approach. One function gives the rule and the task line their wording, so they can't disagree. Files: `src/agents/reproducer.js`. `npm run verify` after both fixes: lint clean, 3893 of 3894 tests (the same 1 skipped in the sandbox), `src/` 99.32% lines, 93.97% branches, 98.90% functions.
+- 2026-12-21. **Phase 4 wrapped before its live runs** (the user asked for the wrap; this replaces "not wrapped" above). `npm run verify`: lint clean, 3893 of 3894 tests (1 skipped in the sandbox), `src/` 99.32% lines, 93.97% branches, 98.90% functions. PLAN.md's Phase 4 "Done when" list is still open: night 2 with the one holdout score, the Fixer on nights 1 and 2, the bisect on night 2, and the SonarQube gate on the phase PR and `main`. Set `FIX_BUDGET_USD` and `FIX_ISSUE_CAP_USD` in `.env` before the Fixer. Session `sess_3582312c608ced7b`.
+
+## Test disputes
+
+- 2026-12-21. Step 1 writer: `splitLedger` counted only the folders that run had touched. Fixed in the code before it ran on `runs/`.
+- 2026-12-21. Step 2 writer: `runMorningPass` accepted a missing workflow, start line, audit key or a bad `skip`. Fixed in the code; the four tests are unchanged.
+- 2026-12-21. Step 6 writer: `bisectCommit` reset a leftover bisect before testing the two ends, not just before the new bisect as its contract says. Fixed in the code.
+
+## Surprises and dead ends
+
+- 2026-12-21. `split_ledger` ran once: 145 flat records copied, 15 restored from `4e7143b`. Every copy matched its source by SHA-256 or git blob hash, and no flat file is left.
+- 2026-12-21. `git bisect run` and `git clone` start Git's `sh.exe`, which can't start inside Tirion's sandbox (`NtCreateDirectoryObject 0xC0000022`). Run `npm run bisect` outside it, like the night.
+  One test runs the real `git bisect run`; it skips itself inside the sandbox and passed outside it.
+- 2026-12-21. `npx` is blocked in Tirion's PowerShell (`AuthorizationManager check failed`); run `node node_modules/eslint/bin/eslint.js` instead.
+- 2026-12-21. Running other jobs beside `npm run verify` can fail the two `verify_log` CLI tests: their child process is killed at 60 s (exit code null). They pass alone.
+- 2026-12-21. **Never trial `--backlog` before night 2:** it runs the holdout. Trial rechecks with `--issues`, using issues from after position 30 of night 1's queue (the first 30 are dev and holdout).

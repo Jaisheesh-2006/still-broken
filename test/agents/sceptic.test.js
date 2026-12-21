@@ -35,7 +35,9 @@ test('SCEPTIC_SCHEMA is a frozen copy of schemas/sceptic.schema.json', async () 
   const fromDisk = JSON.parse(await readFile(schemaJson, 'utf8'));
   assert.deepEqual(SCEPTIC_SCHEMA, fromDisk);
   assert.ok(Object.isFrozen(SCEPTIC_SCHEMA));
-  assert.deepEqual(SCEPTIC_SCHEMA.required.slice().sort(), ['reason', 'veto']);
+  assert.deepEqual(SCEPTIC_SCHEMA.required, ['reason', 'veto'], 'the reason comes first');
+  assert.deepEqual(Object.keys(SCEPTIC_SCHEMA.properties), ['reason', 'veto'], 'the reason comes first');
+  assert.deepEqual(Object.keys(fromDisk.properties), ['reason', 'veto'], 'the file has the same order');
   assert.equal(SCEPTIC_SCHEMA.additionalProperties, false);
   assert.equal(SCEPTIC_SCHEMA.properties.veto.type, 'boolean');
   assert.equal(SCEPTIC_SCHEMA.properties.reason.type, 'string');
@@ -261,9 +263,10 @@ test('the task asks whether <proof_test> reproduces <issue> and ends with what d
   assert.match(end, /veto true/, end);
 });
 
-test('the output asks for only the { veto, reason } JSON object', () => {
+test('the output asks for the reason first, then only the { reason, veto } JSON object', () => {
   const { output } = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
-  assert.ok(output.includes('{"veto": <true or false>, "reason": "<one or two sentences>"}'), output);
+  assert.ok(output.includes('{"reason": "<one or two sentences>", "veto": <true or false>}'), output);
+  assert.ok(flat(output).includes('Write the reason first: compare the test with the issue, then decide.'), output);
 });
 
 test('no word is written in capitals for emphasis, and there is no Never list', () => {

@@ -1,3 +1,5 @@
+import { shortCommit } from './report_data.js';
+
 const VERDICT_TEXT = Object.freeze({
   already_fixed: 'already fixed', still_broken: 'still broken', duplicate: 'duplicate',
   could_not_reproduce: 'could not reproduce', no_verdict: 'no verdict',
@@ -28,6 +30,9 @@ function sections(data, words) {
     ['Accuracy on dev issues', pct(data.accuracy?.dev?.accuracy)],
     ['Accuracy on holdout issues (scored once, after the night)', pct(data.accuracy?.holdout?.accuracy)],
     ['SonarQube rejected agent tests', String(data.sonar?.rejectedTests ?? 0)],
+    ['SonarQube gate timed out (test not judged)', String(data.sonar?.timeouts ?? 0)],
+    ...(data.rechecks?.checked ? [[`Rechecked from ${data.rechecks.from.join(', ')}`, `${data.rechecks.checked}, of which ${data.rechecks.resolved} resolved`]] : []),
+    ...(data.duplicateCheck?.pairs ? [['Duplicate check', `${data.duplicateCheck.pairs} pairs compared, ${data.duplicateCheck.same} the same bug`]] : []),
     ['Edits blocked by the guard hook', String(data.editsBlocked ?? 0)],
     ['Fixes waiting for approval', String(data.fixes?.waiting ?? 0)],
     ['SonarQube already knew (of bugs checked)', `${data.alreadyKnew?.knew ?? 0} of ${data.alreadyKnew?.checked ?? 0}`
@@ -40,7 +45,11 @@ function sections(data, words) {
   const honesty = [
     ...(data.honesty?.vetoes ?? []).map((v) => `Sceptic veto on #${v.issue} (attempt ${v.attempt}): ${v.reason}`),
     ...(data.perIssue ?? []).filter((v) => v.fixOutcome === 'gate_failed' || v.fixOutcome === 'refused')
-      .map((v) => `Fix for #${v.issue} rejected: ${v.fixOutcome}`),
+      .map((v) => (['sonar_timeout', 'ci_timeout'].includes(v.fixReason)
+        ? `Fix for #${v.issue} not confirmed: ${v.fixReason === 'ci_timeout' ? 'the CI' : 'the SonarQube gate'} timed out`
+        : `Fix for #${v.issue} rejected: ${v.fixOutcome}`)),
+    ...(data.honesty?.gateTimeouts ?? []).map((g) => `SonarQube gate timed out on #${g.issue} (attempt ${g.attempt}): the test was not judged`),
+    ...(data.duplicateCheck?.notChecked ?? []).map((p) => `Duplicate check of #${p.issue} and #${p.with} not done: ${p.reason}`),
     ...(data.honesty?.notRun ?? []).map((n) => `Not run for #${n.issue}: ${n.note}`),
     ...(data.honesty?.failedWorkflows ?? []).map((f) => `Workflow for #${f.issue} ended without a verdict (${f.status}${f.error ? `: ${f.error}` : ''})`),
     ...(data.sonar?.ungated ? [`${data.sonar.ungated} verdicts were reached without the SonarQube gate`] : []),
@@ -50,16 +59,31 @@ function sections(data, words) {
   return { reply, numbers, honesty, intro: words?.intro ?? defaultIntro(data) };
 }
 
+const UPSTREAM_COMMIT = 'https://github.com/iamkun/dayjs/commit/';
+
+/** 'same fix as #<n>' for the already-fixed line, or ''. */
+const sameFix = (v) => (v.sameFixAs ? `, same fix as #${v.sameFixAs}` : '');
+
+/** ' (from <night>)' after a fix PR another night opened, or ''. */
+const fixFrom = (v) => (v.fixFrom ? ` (from ${v.fixFrom})` : '');
+
 function prLink(pr) {
   return pr?.url ? `[#${pr.number}](${pr.url})` : 'none';
 }
 
 /**
  * The morning report as Markdown (reports/morning-<date>.md). Pure. Order: title 'Morning report: <nightId>', the
- * intro, '## Close these N issues now' (each already-fixed issue with its versions, zone, test PR and reply),
- * '## Confirmed bugs' (each still-broken issue with its test PR, fix PR and reply), '## The numbers' (a two-column
- * table), '## Per issue' (a table: issue, verdict, reported, latest, fix, zone, test PR, gate), '## Honesty'
- * (vetoes, rejected fixes, checks not run, workflows without a verdict; 'Nothing to report.' when empty). Issue
+ * intro, '## Close these N issues now' (each already-fixed issue with its versions, the fixing commit (shortCommit, linked to
+ * https://github.com/iamkun/dayjs/commit/<commit>) or '(version level)', ', same fix as #<n>' when sameFixAs is set, zone, test
+ * PR and reply), '## Confirmed bugs' (each still-broken issue with its test PR, fix PR, followed by ' (from <fixFrom>)' when another
+ * night opened it, and reply), '## Duplicates' (each
+ * duplicate with its reply; only when there is one), '## The numbers' (a two-column table; 'Duplicate check': '<pairs> pairs
+ * compared, <same> the same bug' when a pair was compared; 'SonarQube rejected agent tests' and 'SonarQube gate timed out (test not judged)' are separate rows, and a night
+ * with rechecks has 'Rechecked from <nights>': '<checked>, of which <resolved> resolved'), '## Per issue' (a table: issue, verdict, reported, latest, fix, zone, test PR, gate), '## Honesty'
+ * (vetoes, rejected fixes ('Fix for #<n> rejected: <outcome>'; 'Fix for #<n> not confirmed: the SonarQube gate timed out'
+ * or '... the CI timed out' when fixReason is 'sonar_timeout' or 'ci_timeout'), gate timeouts ('SonarQube gate timed out on
+ * #<n> (attempt <a>): the test was not judged'), pairs the duplicate check could not judge ('Duplicate check of #<n> and #<with> not done: <reason>'),
+ * checks not run, workflows without a verdict; 'Nothing to report.' when empty). Issue
  * titles are written as text: '|', '<', '>' and newlines are escaped or replaced.
  * @param {{ data: object, words?: { intro?: string|null, replies?: Record<string, string> }|null }} input
  * @returns {string}  Ends with '\n'.
@@ -74,15 +98,17 @@ export function renderMarkdown(input) {
   out.push(`## Close these ${data.closeNow.length} issues now`, '');
   for (const v of data.closeNow) {
     out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '',
-      `Fails on ${v.versions.reported}, fixed in **${v.versions.fix ?? 'unknown'}**${v.commit ? ` by commit \`${v.commit}\`` : ' (version level)'}`
-      + `, zone ${v.tz ?? 'UTC'}. Test PR: ${prLink(v.testPr)}.`, '', `> ${text(s.reply(v))}`, '');
+      `Fails on ${v.versions.reported}, fixed in **${v.versions.fix ?? 'unknown'}**${v.commit ? ` by commit [\`${shortCommit(v.commit)}\`](${UPSTREAM_COMMIT}${v.commit})` : ' (version level)'}`
+      + `${sameFix(v)}, zone ${v.tz ?? 'UTC'}. Test PR: ${prLink(v.testPr)}.`, '', `> ${text(s.reply(v))}`, '');
   }
   out.push('## Confirmed bugs', '');
   if (data.confirmed.length === 0) out.push('None tonight.', '');
   for (const v of data.confirmed) {
-    out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '', `Test PR: ${prLink(v.testPr)}. Fix PR: ${prLink(v.fixPr)}.`, '',
+    out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '', `Test PR: ${prLink(v.testPr)}. Fix PR: ${prLink(v.fixPr)}${fixFrom(v)}.`, '',
       `> ${text(s.reply(v))}`, '');
   }
+  if (data.duplicates?.length) out.push('## Duplicates', '');
+  for (const v of data.duplicates ?? []) out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '', `> ${text(s.reply(v))}`, '');
   out.push('## The numbers', '', '| | |', '|---|---|', ...s.numbers.map(([k, n]) => `| ${k} | ${n} |`), '');
   out.push('## Per issue', '', '| Issue | Verdict | Reported | Latest | Fix | Zone | Test PR | Gate |', '|---|---|---|---|---|---|---|---|');
   for (const v of data.perIssue) {
@@ -125,9 +151,10 @@ export function renderHtml(input) {
     `<h1>Morning report: ${escapeHtml(data.nightId)}</h1>`, `<p>${escapeHtml(s.intro)}</p>`,
     `<h2>Close these ${data.closeNow.length} issues now</h2>`,
     ...data.closeNow.map((v) => issueCard(v, `Fails on ${escapeHtml(v.versions.reported)}, fixed in <strong>${escapeHtml(v.versions.fix ?? 'unknown')}</strong>`
-      + `${v.commit ? ` by commit <code>${escapeHtml(v.commit)}</code>` : ' (version level)'}, zone ${escapeHtml(v.tz ?? 'UTC')}. Test PR: ${pr(v.testPr)}.`)),
+      + `${v.commit ? ` by commit <code>${link(`${UPSTREAM_COMMIT}${v.commit}`, shortCommit(v.commit))}</code>` : ' (version level)'}${sameFix(v)}, zone ${escapeHtml(v.tz ?? 'UTC')}. Test PR: ${pr(v.testPr)}.`)),
     '<h2>Confirmed bugs</h2>',
-    ...(data.confirmed.length ? data.confirmed.map((v) => issueCard(v, `Test PR: ${pr(v.testPr)}. Fix PR: ${pr(v.fixPr)}.`)) : ['<p>None tonight.</p>']),
+    ...(data.confirmed.length ? data.confirmed.map((v) => issueCard(v, `Test PR: ${pr(v.testPr)}. Fix PR: ${pr(v.fixPr)}${escapeHtml(fixFrom(v))}.`)) : ['<p>None tonight.</p>']),
+    ...(data.duplicates?.length ? ['<h2>Duplicates</h2>', ...data.duplicates.map((v) => issueCard(v, `Duplicate of ${escapeHtml(`#${v.duplicateOf}`)}.`))] : []),
     '<h2>The numbers</h2>', '<table>', ...s.numbers.map(([k, n]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(n)}</td></tr>`), '</table>',
     '<h2>Per issue</h2>', '<table>', '<tr><th>Issue</th><th>Verdict</th><th>Reported</th><th>Latest</th><th>Fix</th><th>Zone</th><th>Test PR</th><th>Gate</th></tr>',
     ...rows, '</table>',

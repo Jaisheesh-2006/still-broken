@@ -254,6 +254,29 @@ test('render with a commit, a gate with a testPr but no fix PR, and a fix PR wit
   assert.ok(md.includes(TEST_PR));
 });
 
+test('render: a fix PR another night opened is followed by its night, this night\'s own is not', () => {
+  const recs = [
+    record({ issue: 1, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'opened', pr: { number: 10, url: FIX_PR } } } }),
+    record({ issue: 2, verdict: 'still_broken', gate: { mode: 'sonar' } }),
+    record({ issue: 3, verdict: 'still_broken', gate: { mode: 'sonar' } }),
+  ];
+  const url = 'https://github.com/fork/dayjs/pull/130';
+  const d = buildBare(recs, { log: withLog([1, 2, 3]), waitingFixes: { 2: { nightId: 'night-2026-12-20', number: 130, url } } });
+  const { md, html } = bothRenders(d);
+  assert.ok(html.includes(`<a href="${url}"`), 'the PR is an anchor');
+  for (const out of [md, html.replace(/<[^>]+>/g, '')]) {
+    assert.match(out, /130\)? \(from night-2026-12-20\)/);
+    assert.equal(out.split('(from ').length, 2, 'only one fix PR names a night');
+    const confirmed = section(out, 'Confirmed bugs', 'The numbers');
+    assert.ok(confirmed.includes('(from night-2026-12-20)'), 'in the confirmed bugs');
+  }
+  for (const out of [md, html]) {
+    const confirmed = section(out, 'Confirmed bugs', 'The numbers');
+    const at = [FIX_PR, url, '(from night-2026-12-20)'].map((text) => confirmed.indexOf(text));
+    assert.ok(ascending(at), `the night follows the other night's PR: ${at}`);
+  }
+});
+
 test('render with no already-fixed and no confirmed issues still has the sections', () => {
   const d = buildBare([record({ issue: 1, verdict: 'duplicate', duplicateOf: 2 })], { log: withLog([1]) });
   const { md, html } = bothRenders(d);
@@ -269,15 +292,17 @@ test('render with no already-fixed and no confirmed issues still has the section
 function honestyData() {
   const veto = { kind: 'attempt', attempt: 1, proof: 'p', reason: 'r', retry: false, sceptic: { skipped: false, veto: true, reason: 'VETO-TEXT' } };
   const recs = [
-    record({ issue: 1, verdict: 'could_not_reproduce', runs: [veto, { kind: 'level', note: 'NOTRUN-NOTE' }, { kind: 'attempt', outcome: 'install_failed', attempt: 2 }] }),
+    record({ issue: 1, verdict: 'could_not_reproduce', runs: [veto, { kind: 'attempt', outcome: 'install_failed', attempt: 2 }] }),
     record({ issue: 2, verdict: 'still_broken', gate: { mode: 'skipped', fix: { outcome: 'gate_failed' } } }),
     record({ issue: 3, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'refused', pr: null } } }),
+    record({ issue: 4, verdict: 'already_fixed', runs: [{ kind: 'level', level: 'version', note: 'NOTRUN-NOTE' }] }),
   ];
   const log = [
     line('2026-12-21T01:00:00Z', null, 'night_start', 'begin'),
     line('2026-12-21T01:10:00Z', 1, 'judge', 'ok'),
     line('2026-12-21T01:11:00Z', 2, 'judge', 'ok'),
     line('2026-12-21T01:12:00Z', 3, 'judge', 'ok'),
+    line('2026-12-21T01:12:30Z', 4, 'judge', 'ok'),
     line('2026-12-21T01:13:00Z', 7, 'judge', 'ok'),
     line('2026-12-21T01:14:00Z', 8, 'judge', 'ok'),
     'this line is garbage',
@@ -297,6 +322,129 @@ test('the honesty list shows each kind, in both renderings, for an unfinished ni
   }
   const htmlHonesty = html.slice(html.indexOf('Honesty'));
   for (const text of ['VETO-TEXT', 'NOTRUN-NOTE', 'KABOOM']) assert.ok(htmlHonesty.includes(text), text);
+});
+
+// ---------- the fixing commit, the same fix, duplicates and the duplicate check ----------
+
+const SHA = '1a2b3c4d5e'.repeat(4);
+const COMMIT_URL = `https://github.com/iamkun/dayjs/commit/${SHA}`;
+const fixedRecord = (issue, over = {}) =>
+  record({ issue, verdict: 'already_fixed', versions: { reported: '1.8.0', latest: '1.11.13', fix: '1.10.5' }, ...over });
+/** The part of a rendering between two section headings. */
+const section = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to));
+
+test('two issues with one fixing commit: both to close, the commit linked, only the newer names the older', () => {
+  const d = buildBare([fixedRecord(1272, { commit: SHA }), fixedRecord(1300, { commit: SHA, sameFixAs: 1272 })], { log: withLog([1272, 1300]) });
+  const { md, html } = bothRenders(d);
+  assert.equal(md.replaceAll('`', '').split(`[1a2b3c4d5e](${COMMIT_URL})`).length, 3, 'the short commit links to dayjs, twice');
+  assert.ok(html.includes(`<a href="${COMMIT_URL}"`), 'the commit is an anchor');
+  for (const out of [md, html]) {
+    assert.ok(out.includes('Close these 2 issues now'));
+    const close = section(out, 'Close these', 'Confirmed bugs');
+    assert.equal(close.split(', same fix as').length, 2, 'only one issue names another');
+    assert.ok(close.indexOf(', same fix as') > close.indexOf('1300'), 'it is the newer one');
+    assert.ok(!close.includes('version level'));
+    assert.ok(!out.includes('looks like a duplicate'));
+  }
+  assert.ok(md.includes(', same fix as #1272'));
+  assert.ok(!/^## Duplicates/m.test(md));
+  assert.ok(md.slice(md.indexOf('## Honesty')).includes('Nothing to report.'));
+});
+
+test('the same fix as an issue of another night is named too', () => {
+  const { md, html } = bothRenders(buildBare([fixedRecord(1300, { commit: SHA, sameFixAs: 1272 })], { log: withLog([1300]) }));
+  for (const out of [md, html]) {
+    assert.ok(out.includes('Close these 1 issue'));
+    assert.ok(out.includes('same fix as'));
+    assert.ok(out.includes('#1272'));
+  }
+});
+
+test('an already-fixed issue without a commit says (version level) and its reason is in the honesty list', () => {
+  const recs = [fixedRecord(1, { runs: [{ kind: 'level', level: 'version', note: 'version level: time_cap' }] }), record({ issue: 2, verdict: 'still_broken', runs: [{ kind: 'level', level: 'version', note: 'OLD-NOTE' }] })];
+  const { md, html } = bothRenders(buildBare(recs, { log: withLog([1, 2]) }));
+  for (const out of [md, html]) {
+    assert.ok(section(out, 'Close these', 'Confirmed bugs').includes('(version level)'));
+    assert.ok(out.slice(out.indexOf('Honesty')).includes('version level: time_cap'));
+    assert.ok(!out.includes('OLD-NOTE'), 'a still-broken issue gives no level note');
+  }
+});
+
+test('the Duplicates section sits between the confirmed bugs and the numbers, with each reply', () => {
+  const pair = (other, same, reason = 'r') => ({ kind: 'duplicate_check', with: other, same, reason });
+  const recs = [
+    record({ issue: 2, verdict: 'still_broken' }),
+    record({ issue: 5, title: 'Twin bug', verdict: 'duplicate', duplicateOf: 2, runs: [pair(2, true)] }),
+    record({ issue: 6, verdict: 'still_broken', runs: [pair(2, false), pair(5, null, 'timeout:exit_143')] }),
+  ];
+  const { md, html } = bothRenders(buildBare(recs, { log: withLog([2, 5, 6]) }));
+  assert.match(md, /^## Duplicates/m);
+  assert.ok(ascending(indexOfAll(md, [/^## Confirmed bugs/m, /^## Duplicates/m, /^## The numbers/m])));
+  assert.ok(ascending(indexOfAll(html, [/>Confirmed bugs/, />Duplicates/, />The numbers/])));
+  const reply = 'This looks like a duplicate of #2: both fail the same way.';
+  assert.ok(section(md, '## Duplicates', '## The numbers').includes(reply));
+  assert.ok(section(html, '>Duplicates', '>The numbers').includes(reply));
+  assert.equal(rowValue(md, 'Duplicate check'), '3 pairs compared, 1 the same bug');
+  assert.ok(html.includes('3 pairs compared, 1 the same bug'));
+  for (const out of [md, html]) assert.ok(out.slice(out.indexOf('Honesty')).includes('Duplicate check of #6 and #5 not done: timeout:exit_143'));
+});
+
+test('without a compared pair there is no Duplicate check row, and without a duplicate no Duplicates section', () => {
+  const { md, html } = bothRenders(build());
+  assert.ok(!md.includes('Duplicate check') && !html.includes('Duplicate check'));
+  assert.ok(!/^## Duplicates/m.test(md) && !/>Duplicates</.test(html));
+});
+
+const rowValue = (md, label) => {
+  const row = md.split('\n').find((l) => l.startsWith('|') && l.includes(label));
+  return row?.split('|')[2].trim();
+};
+
+function timeoutData() {
+  const gateRun = (attempt, outcome) => ({ kind: 'gate', attempt, outcome, reason: outcome, rules: [] });
+  const fix = (outcome, reason) => ({ mode: 'sonar', fix: { outcome, reason, pr: { number: 10, url: FIX_PR } } });
+  const recs = [
+    record({ issue: 1, verdict: 'could_not_reproduce', reason: 'sonar_timeout', gate: { mode: 'sonar' }, runs: [gateRun(1, 'failed'), gateRun(2, 'timeout'), gateRun(3, 'timeout')] }),
+    record({ issue: 2, verdict: 'still_broken', gate: fix('gate_failed', 'sonar_timeout') }),
+    record({ issue: 3, verdict: 'still_broken', gate: fix('gate_failed', 'ci_timeout') }),
+    record({ issue: 4, verdict: 'still_broken', gate: fix('gate_failed', 'ci_failed') }),
+    record({ issue: 5, verdict: 'still_broken', gate: fix('refused', 'guard:config_file') }),
+  ];
+  return buildBare(recs, { log: withLog([1, 2, 3, 4, 5]) });
+}
+
+test('the numbers have separate rows for rejected tests and gate timeouts', () => {
+  const { md, html } = bothRenders(timeoutData());
+  assert.match(rowValue(md, 'SonarQube rejected agent tests'), /^1\b/);
+  assert.match(rowValue(md, 'SonarQube gate timed out (test not judged)'), /^2\b/);
+  for (const label of ['SonarQube rejected agent tests', 'SonarQube gate timed out (test not judged)']) assert.ok(html.includes(label), label);
+});
+
+test('the honesty list tells rejected fixes, unconfirmed fixes and gate timeouts apart', () => {
+  const { md, html } = bothRenders(timeoutData());
+  for (const out of [md.slice(md.indexOf('## Honesty')), html.slice(html.indexOf('Honesty'))]) {
+    for (const text of [
+      'Fix for #2 not confirmed: the SonarQube gate timed out',
+      'Fix for #3 not confirmed: the CI timed out',
+      'Fix for #4 rejected: gate_failed',
+      'Fix for #5 rejected: refused',
+      'SonarQube gate timed out on #1 (attempt 2): the test was not judged',
+      'SonarQube gate timed out on #1 (attempt 3): the test was not judged',
+    ]) assert.ok(out.includes(text), text);
+    for (const text of ['Fix for #2 rejected', 'Fix for #3 rejected', 'on #1 (attempt 1)', 'Nothing to report.']) assert.ok(!out.includes(text), text);
+  }
+});
+
+test('a night with rechecks has a row for them, and a night without has none', () => {
+  const recs = [
+    record({ issue: 1, verdict: 'still_broken', recheckOf: 'night-2026-12-20' }),
+    record({ issue: 2, verdict: 'could_not_reproduce', recheckOf: 'night-2026-12-20' }),
+  ];
+  const { md, html } = bothRenders(buildBare(recs, { log: withLog([1, 2]) }));
+  assert.equal(rowValue(md, 'Rechecked from night-2026-12-20'), '2, of which 1 resolved');
+  assert.ok(html.includes('Rechecked from night-2026-12-20') && html.includes('2, of which 1 resolved'));
+  const none = bothRenders(build());
+  assert.ok(!none.md.includes('Rechecked from') && !none.html.includes('Rechecked from'));
 });
 
 test('the honesty list for a finished, quiet night says Nothing to report. in both renderings', () => {

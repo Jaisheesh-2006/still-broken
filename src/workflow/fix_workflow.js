@@ -1,29 +1,23 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  SqliteWorkflowRunStore, createOmega, createWorkflowCheckpointer, defineWorkflow, inputStep, outputStep, toolStep,
-  workflowEdge, workflowLoopCeiling, workflowLoopEdge,
+  defineWorkflow, inputStep, outputStep, toolStep, workflowEdge, workflowLoopCeiling, workflowLoopEdge,
 } from '@future-agi/omega-core';
 import { MAX_FIX_ADDED_LINES, buildFixerPrompt } from '../agents/fixer.js';
 import { projectDirs } from '../cli/common.js';
-import { auditDir } from '../cli/verify_log.js';
 import { parseNightLog } from '../report/report_data.js';
-import { openAuditChain, takeLock } from '../tools/audit_chain.js';
-import { budgetStop } from '../tools/budget.js';
 import { fetchIssue } from '../tools/fetch_issues.js';
 import { lintForkTest } from '../tools/fork_lint.js';
 import { forkTestPath, toForkTest } from '../tools/fork_test.js';
 import { guardDiff, parseUnifiedDiff } from '../tools/guard_diff.js';
 import { hooksConfigFor, refusalsFileFor } from '../tools/hook_guard.js';
-import { listRecords, readRecord, writeRecord } from '../tools/ledger.js';
-import { appendLog } from '../tools/log.js';
+import { listRecords, newestRecord, nightLedgerDir, readRecord, waitingFixPr, writeRecord } from '../tools/ledger.js';
 import { ciState } from '../tools/merge_pr.js';
 import { buildPrBody, openPr } from '../tools/open_pr.js';
 import { runTirion } from '../tools/run_tirion.js';
 import { sonarGate } from '../tools/sonar_gate.js';
 import { defaultRun, prepareWorktree, resetWorktree } from '../tools/worktree.js';
-import { createNightLog, createStepEventHandler } from './events.js';
-import { NIGHT_LOCK, costFromLog } from './night.js';
+import { runMorningPass } from './morning_pass.js';
 import { checkStepConfig, proofLintFindings } from './steps.js';
 
 /** Fix attempts per issue: the first try and up to two retries (AGENTS.md: the Fixer gets up to two). */
@@ -58,7 +52,8 @@ function sameAttempt(content, attempt) {
  * The dependencies of the fix steps. Pure apart from defaults.
  * @param {object} deps
  * @param {object} deps.config  checkStepConfig's input, gate true (the Fixer needs the fork PR and the gate), plus
- *   optional fixerModel (default reproducerModel), fixerTimeoutSec (900) and fixerMaxRequests (40), positive integers.
+ *   optional fixerModel (default reproducerModel), fixerTimeoutSec (900) and fixerMaxRequests (40), positive integers, and
+ *   fixIssueCapUsd (default null: no cap), a positive finite number: what one issue's fix attempts may cost together.
  * @param {Partial<typeof REAL_FIX_TOOLS>} [deps.tools]  @param {() => number} [deps.now=Date.now]
  * @param {Function} [deps.run=defaultRun]  Process runner for git.  @param {(ms: number) => Promise<void>} [deps.sleep]
  * @param {() => ({ index: number, hash: string }|null)} [deps.chainHead]
@@ -71,10 +66,11 @@ export function createFixDeps(deps) {
   if (!isPlainObject(tools)) throw new TypeError('tools must be an object');
   const checked = checkStepConfig(config);
   if (checked.gate !== true) throw new TypeError('the Fixer needs the gate');
-  const fix = { fixerModel: checked.reproducerModel, fixerTimeoutSec: 900, fixerMaxRequests: 40 };
+  const fix = { fixerModel: checked.reproducerModel, fixerTimeoutSec: 900, fixerMaxRequests: 40, fixIssueCapUsd: null };
   for (const key of Object.keys(fix)) if (config[key] !== undefined) fix[key] = config[key];
   if (typeof fix.fixerModel !== 'string' || fix.fixerModel.trim() === '') throw new TypeError('fixerModel must be a non-empty string');
   if (!isPositiveInt(fix.fixerTimeoutSec) || !isPositiveInt(fix.fixerMaxRequests)) throw new TypeError('fixerTimeoutSec and fixerMaxRequests must be positive integers');
+  if (fix.fixIssueCapUsd !== null && !(Number.isFinite(fix.fixIssueCapUsd) && fix.fixIssueCapUsd > 0)) throw new TypeError('fixIssueCapUsd must be a positive finite number');
   const merged = { ...REAL_FIX_TOOLS, ...tools };
   for (const [name, fn] of Object.entries(merged)) if (typeof fn !== 'function') throw new TypeError(`tools.${name} must be a function`);
   for (const [name, fn] of [['now', now], ['run', run], ['sleep', sleep], ['chainHead', chainHead]]) {
@@ -263,13 +259,17 @@ export async function fixGateStep(args, deps) {
  *   < MAX_FIX_ATTEMPTS and the cause is not 'not_fixable' or 'pr_failed:fork_lint...' (the regression test is the
  *   proof, which the Fixer may not change, so another try can't help); else final with outcome 'gate_failed' when a PR exists,
  *   'refused' for a guard or secrets refusal ('guard:...' / 'pr_failed:secrets_scan...'), else 'no_fix'.
+ *   The issue's spending cap is checked before each retry: when the attempts so far cost totalCostUsd >=
+ *   deps.config.fixIssueCapUsd, a retry that would follow is not made; the same final outcome and reason apply, capped is
+ *   true, and the summary ends ' (issue cap $<cap, 2 decimals> reached)'.
  * @param {{ issue: number, fix: object, pr: object|null, gate: object|null, prev: object|null }} args
+ * @param {{ config?: { fixIssueCapUsd?: number|null } }} [deps]  createFixDeps' result; without a cap nothing is capped.
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, outcome: string|null, reason: string|null,
  *   findings: object[], failedChecks: string[], pr: { number: number, url: string }|null, totalCostUsd: number,
- *   summary: string }>}
+ *   capped: boolean, summary: string }>}
  * @throws {TypeError} issue not a positive integer; fix without a valid attempt.
  */
-export async function fixJudgeStep(args) {
+export async function fixJudgeStep(args, deps) {
   const { issue, fix, prev = null } = args ?? {};
   checkIssueArg(issue);
   if (!isPlainObject(fix) || !isPositiveInt(fix.attempt)) throw new TypeError('fix must be a fixer output');
@@ -283,7 +283,11 @@ export async function fixJudgeStep(args) {
   const earlier = sameAttempt(prev, attempt - 1);
   const totalCostUsd = (typeof earlier?.totalCostUsd === 'number' ? earlier.totalCostUsd : 0) + costOf(fix);
   const prView = pr?.ready && isPositiveInt(pr.number) ? { number: pr.number, url: pr.url } : (earlier?.pr ?? null);
-  const retry = cause !== null && attempt < MAX_FIX_ATTEMPTS && cause !== 'not_fixable' && !cause.startsWith('pr_failed:fork_lint');
+  const wouldRetry = cause !== null && attempt < MAX_FIX_ATTEMPTS && cause !== 'not_fixable' && !cause.startsWith('pr_failed:fork_lint');
+  const cap = deps?.config?.fixIssueCapUsd ?? null;
+  const capped = wouldRetry && cap !== null && totalCostUsd >= cap;
+  const retry = wouldRetry && !capped;
+  const capNote = capped ? ` (issue cap $${cap.toFixed(2)} reached)` : '';
   let outcome = null;
   if (!retry) {
     if (cause === null) outcome = 'opened';
@@ -292,8 +296,8 @@ export async function fixJudgeStep(args) {
   }
   return {
     attempt, retry, final: !retry, outcome, reason: cause, findings: Array.isArray(gate?.findings) ? gate.findings : [],
-    failedChecks: Array.isArray(gate?.failedChecks) ? gate.failedChecks : [], pr: prView, totalCostUsd,
-    summary: retry ? `retry ${cause}` : `${outcome}${cause ? ` ${cause}` : ''}`,
+    failedChecks: Array.isArray(gate?.failedChecks) ? gate.failedChecks : [], pr: prView, totalCostUsd, capped,
+    summary: retry ? `retry ${cause}` : `${outcome}${cause ? ` ${cause}` : ''}${capNote}`,
   };
 }
 
@@ -407,11 +411,20 @@ export function fixCandidates(input) {
 
 /**
  * The fix pass after a night (`npm run fix -- --night-id <id>`): for each fixCandidates issue, runs the fix workflow
+ * (listRecords of the night's own ledger folder, `<root>/runs/ledger/<nightId>`)
  * on thread `fix-<n>`, restart-safe like the night (a finished thread is skipped; a running one resumes), under the
- * machine-wide night lock. Its log is `runs/<nightId>-fix.log`, chained in its own audit chain (auditDir(root,
+ * machine-wide night lock (morning_pass.js's runMorningPass, pass 'fix'). Its log is `runs/<nightId>-fix.log`, chained in its own audit chain (auditDir(root,
  * '<nightId>-fix')), one line per step attempt; its state `runs/state/<nightId>-fix.sqlite`. Stops cleanly at the
  * budget (budgetStop with budgetUsd), logging 'budget_stop'. Like the night, a restart keeps counting what the fix
  * pass already spent: spent starts at costFromLog(runs/<nightId>-fix.log), so costUsd and the budget are cumulative.
+ * Two rules leave an issue out, asked in this order just before it would run; each is logged as 'fix_skip', status 'skipped',
+ * and this night's record is not changed.
+ * 1. Another night's fix PR already waits for a human (waitingFixPr({ ledgerRoot: <root>/runs/ledger, issue, exceptNight:
+ * nightId })): result 'fix PR #<number> from <that night> is already waiting', so one bug never gets two fix PRs.
+ * 2. An issue whose newest record from any night (newestRecord({ ledgerRoot: <root>/runs/ledger, issue })) has a verdict other
+ * than 'still_broken' is not fixed: a later run found the proof wrong or the bug gone. Result
+ * 'newest record (<its nightId, or manual>) says <verdict>'. A newest record without a verdict doesn't
+ * count against it.
  * @param {object} input
  * @param {string} input.nightId  The night whose confirmed bugs are tried (at most 60 characters, so '<id>-fix' is a
  *   valid id).
@@ -419,20 +432,17 @@ export function fixCandidates(input) {
  * @param {number} input.budgetUsd  > 0.  @param {string} input.auditKey
  * @param {() => number} [input.now=Date.now]  @param {(line: string) => void} [input.print=console.log]
  * @param {object} [input.deps]  Replacements: tools, run, sleep, readText, takeLock, openAuditChain, appendLog,
- *   openStore, createOmega, createWorkflowCheckpointer, listRecords.
+ *   openStore, createOmega, createWorkflowCheckpointer, listRecords, newestRecord, waitingFixPr.
  * @returns {Promise<{ exitCode: 0|1|2, reason: 'done'|'budget'|'night_already_running', issues: number[],
- *   results: Array<{ issue: number, status: string }>, costUsd: number }>}  exitCode 1 when a fix thread failed.
+ *   results: Array<{ issue: number, status: string }>, costUsd: number }>}  exitCode 1 when a fix thread failed (a
+ *   skipped issue is no failure).
  * @throws {TypeError} for bad input (as createFixDeps; nightId; budgetUsd).
  */
 export async function runFixes(input) {
   const { nightId, config, budgetUsd, auditKey, now = Date.now, print = console.log } = input ?? {};
   if (typeof nightId !== 'string' || nightId.length > 60) throw new TypeError(`invalid nightId: ${nightId}`);
   if (typeof budgetUsd !== 'number' || !Number.isFinite(budgetUsd) || budgetUsd <= 0) throw new TypeError('budgetUsd must be a positive finite number');
-  const deps = {
-    readText: (file) => readFile(file, 'utf8'), takeLock, openAuditChain, appendLog, createOmega, createWorkflowCheckpointer,
-    openStore: (file) => SqliteWorkflowRunStore.open(file), listRecords, ...input.deps,
-  };
-  const fixNight = `${nightId}-fix`;
+  const deps = { readText: (file) => readFile(file, 'utf8'), listRecords, newestRecord, waitingFixPr, ...input.deps };
   let lastAudit = null;
   const workflow = buildFixWorkflow({
     config: { ...config, nightId }, tools: deps.tools, now, ...(deps.run ? { run: deps.run } : {}),
@@ -447,79 +457,27 @@ export async function runFixes(input) {
     if (error.code !== 'ENOENT') throw error;
     logText = '';
   }
-  const issues = fixCandidates({ logText, records: await deps.listRecords({ dir: ledgerDir }) });
-  await mkdir(path.join(root, 'runs', 'state'), { recursive: true });
-  let nightLock;
-  try {
-    nightLock = await deps.takeLock({ lock: path.join(root, NIGHT_LOCK), now });
-  } catch (error) {
-    if (error?.code !== 'EAUDITLOCKED') throw error;
-    print(`error: night_already_running (${error.message})`);
-    return { exitCode: 2, reason: 'night_already_running', issues, results: [], costUsd: 0 };
+  const issues = fixCandidates({ logText, records: await deps.listRecords({ dir: nightLedgerDir(ledgerDir, nightId) }) });
+  const skip = async ({ issue }) => {
+    const waiting = await deps.waitingFixPr({ ledgerRoot: ledgerDir, issue, exceptNight: nightId });
+    if (waiting) return `fix PR #${waiting.number} from ${waiting.nightId} is already waiting`;
+    const newest = await deps.newestRecord({ ledgerRoot: ledgerDir, issue });
+    if (!newest?.verdict || newest.verdict === 'still_broken') return null;
+    return `newest record (${newest.nightId ?? 'manual'}) says ${newest.verdict}`;
+  };
+  const passed = await runMorningPass({
+    nightId, pass: 'fix', root, auditKey, workflow, budgetUsd, skip, now, print,
+    items: issues.map((issue) => ({ threadId: `fix-${issue}`, issue, input: { issue } })),
+    startLine: `issues ${issues.join(',') || 'none'}; budget $${budgetUsd.toFixed(4)}`,
+    onAudit: (head) => { lastAudit = head; },
+    deps: {
+      readText: deps.readText, takeLock: deps.takeLock, openAuditChain: deps.openAuditChain, appendLog: deps.appendLog,
+      openStore: deps.openStore, createOmega: deps.createOmega, createWorkflowCheckpointer: deps.createWorkflowCheckpointer,
+    },
+  });
+  const results = passed.results.map(({ issue, status }) => ({ issue, status }));
+  if (passed.reason !== 'night_already_running') {
+    print(`fix ${nightId} stopped (${passed.reason}): ${results.filter((r) => r.status === 'succeeded').length} done of ${issues.length}`);
   }
-  let chain;
-  let store;
-  let spent = 0;
-  let reason = 'done';
-  const results = [];
-  try {
-    chain = await deps.openAuditChain({ dir: auditDir(root, fixNight), key: auditKey, now });
-    try {
-      spent = costFromLog(await deps.readText(path.join(runsDir, `${fixNight}.log`)));
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    const chained = createNightLog({ runsDir, nightId: fixNight, chain, now, appendLog: deps.appendLog });
-    const log = {
-      ...chained,
-      write: async (entry) => {
-        const written = await chained.write(entry);
-        if (Number.isInteger(written?.audit?.index)) lastAudit = { index: written.audit.index, hash: written.audit.hash };
-        return written;
-      },
-    };
-    store = await deps.openStore(path.join(root, 'runs', 'state', `${fixNight}.sqlite`));
-    const checkpointer = deps.createWorkflowCheckpointer({ store, durability: 'sync' });
-    const app = deps.createOmega({ journal: false });
-    await log.write({ issue: null, step: 'fix_start', result: `issues ${issues.join(',') || 'none'}; budget $${budgetUsd.toFixed(4)}` });
-    for (const issue of issues) {
-      const stop = budgetStop({ spentUsd: spent, limitUsd: budgetUsd });
-      if (stop.stop) {
-        reason = 'budget';
-        await log.write({ issue: null, step: 'budget_stop', result: stop.summary });
-        break;
-      }
-      const threadId = `fix-${issue}`;
-      const state = await app.getWorkflowState(threadId, { checkpointer });
-      if (state && ['succeeded', 'failed', 'refused'].includes(state.status)) {
-        results.push({ issue, status: state.status });
-        continue;
-      }
-      const onEvent = createStepEventHandler({ issue, log, onStepCost: (cost) => { spent += cost; } });
-      let status;
-      try {
-        status = (await app.runWorkflow(workflow, { issue }, { threadId, checkpointer, onEvent })).status;
-      } catch (error) {
-        status = 'error';
-        await log.write({ issue, step: 'issue_error', result: error.message });
-      }
-      results.push({ issue, status });
-      await log.write({ issue, step: 'fix_end', result: status });
-    }
-    await log.write({ issue: null, step: 'fix_stop', result: `${reason}: ${results.length} of ${issues.length} issues` });
-  } finally {
-    try {
-      await store?.close?.();
-    } catch {
-      // A failing store close must not keep the locks.
-    } finally {
-      try {
-        await chain?.close();
-      } finally {
-        await nightLock.release();
-      }
-    }
-  }
-  print(`fix ${nightId} stopped (${reason}): ${results.filter((r) => r.status === 'succeeded').length} done of ${issues.length}`);
-  return { exitCode: results.some((r) => r.status !== 'succeeded') ? 1 : 0, reason, issues, results, costUsd: spent };
+  return { exitCode: passed.exitCode, reason: passed.reason, issues, results, costUsd: passed.costUsd };
 }

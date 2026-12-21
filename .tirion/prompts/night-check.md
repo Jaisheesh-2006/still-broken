@@ -10,7 +10,7 @@ You are Tirion, checking night {nightId}. Read only: never edit runs/, reports/ 
 <data>
 - `npm run verify-log -- {nightId}`
 - runs/{nightId}.log
-- runs/ledger/*.json for the night's issues
+- runs/ledger/{nightId}/*.json, the night's own records
 - eval/dev.json only. Never read eval/holdout.json, eval/key.json or eval/answer-key.md.
 </data>
 

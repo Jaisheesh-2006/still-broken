@@ -19,7 +19,9 @@
     "prove": "node src/cli/prove.js",
     "night": "node --env-file-if-exists=.env src/cli/night.js",
     "report": "node --env-file-if-exists=.env src/cli/report.js",
-    "fix": "node --env-file-if-exists=.env src/cli/fix.js"
+    "duplicates": "node --env-file-if-exists=.env src/cli/duplicates.js",
+    "fix": "node --env-file-if-exists=.env src/cli/fix.js",
+    "bisect": "node --env-file-if-exists=.env src/cli/bisect.js"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0"

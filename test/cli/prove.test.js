@@ -70,6 +70,10 @@ async function setup(t, { record = makeRecord(), runOutcomes = {}, toolOverrides
   const track = (name, args) => calls.push({ name, args });
 
   const tools = {
+    newestRecord: async (args) => {
+      track('newestRecord', args);
+      return record;
+    },
     readRecord: async (args) => {
       track('readRecord', args);
       return record;
@@ -138,8 +142,34 @@ function assertExit2(result, reason, env, recorded = null) {
 // ---------------------------------------------------------------------------
 
 test('parseProveArgs: a positive integer in digits is accepted', () => {
-  assert.deepEqual(parseProveArgs(['929']), { ok: true, options: { issue: 929 } });
-  assert.deepEqual(parseProveArgs(['1']), { ok: true, options: { issue: 1 } });
+  assert.deepEqual(parseProveArgs(['929']), { ok: true, options: { issue: 929, nightId: null } });
+  assert.deepEqual(parseProveArgs(['1']), { ok: true, options: { issue: 1, nightId: null } });
+});
+
+test('parseProveArgs: --night-id may come before or after the issue, and manual is a night id', () => {
+  const expected = { ok: true, options: { issue: 929, nightId: 'night-2026-12-20' } };
+  assert.deepEqual(parseProveArgs(['929', '--night-id', 'night-2026-12-20']), expected);
+  assert.deepEqual(parseProveArgs(['--night-id', 'night-2026-12-20', '929']), expected);
+  assert.deepEqual(parseProveArgs(['929', '--night-id', 'manual']), { ok: true, options: { issue: 929, nightId: 'manual' } });
+});
+
+test('parseProveArgs: a --night-id without a value or with an invalid one, or without exactly one issue, is an error', () => {
+  for (const argv of [
+    ['929', '--night-id'],
+    ['--night-id'],
+    ['929', '--night-id', ''],
+    ['929', '--night-id', 'a/b'],
+    ['929', '--night-id', '..'],
+    ['929', '--night-id', 'x'.repeat(65)],
+    ['--night-id', 'night-2026-12-20'],
+    ['929', '930', '--night-id', 'night-2026-12-20'],
+    ['929', '--verbose', '--night-id', 'night-2026-12-20'],
+    ['0', '--night-id', 'night-2026-12-20'],
+  ]) {
+    const result = parseProveArgs(argv);
+    assert.equal(result.ok, false, JSON.stringify(argv));
+    assert.ok(typeof result.error === 'string' && result.error.length > 0, JSON.stringify(argv));
+  }
 });
 
 test('parseProveArgs: anything other than exactly one argument is an error', () => {
@@ -165,7 +195,7 @@ test('parseProveArgs: a non-integer, zero or negative issue is an error', () => 
 
 test('proveIssue: no ledger record exits 2 as no_record', async (t) => {
   const env = await setup(t, {
-    toolOverrides: { readRecord: async () => null },
+    toolOverrides: { newestRecord: async () => null },
   });
   const result = await proveIssue(env.input);
   assertExit2(result, 'no_record', env, null);
@@ -173,16 +203,65 @@ test('proveIssue: no ledger record exits 2 as no_record', async (t) => {
   assert.equal(env.callsOf('runRepro').length, 0);
 });
 
-test('proveIssue: no_record also works with the real readRecord on an empty ledger', async (t) => {
+test('proveIssue: a night without a record of the issue exits 2 as no_record, whatever other nights hold', async (t) => {
+  const env = await setup(t, { inputOverrides: { nightId: 'trial-1' }, toolOverrides: { readRecord: async () => null } });
+  const result = await proveIssue(env.input);
+  assertExit2(result, 'no_record', env, null);
+  assert.equal(env.callsOf('newestRecord').length, 0);
+  assert.equal(env.callsOf('npmVersions').length, 0);
+});
+
+test('proveIssue: no_record also works with the real newestRecord on an empty ledger', async (t) => {
   const env = await setup(t, { inputOverrides: { tools: undefined } });
   const result = await proveIssue(env.input);
   assertExit2(result, 'no_record', env, null);
 });
 
-test('proveIssue: readRecord is asked for the issue in <root>/runs/ledger', async (t) => {
+test('proveIssue: with the real ledger, the newest record is proved, or the given night\'s', async (t) => {
+  const nights = {
+    'night-2026-12-20': { verdict: 'still_broken', decidedAt: '2026-12-20T01:00:00.000Z' },
+    'trial-2026-12-21': { verdict: 'could_not_reproduce', decidedAt: '2026-12-21T01:00:00.000Z' },
+    manual: { verdict: 'duplicate', decidedAt: '2026-12-19T01:00:00.000Z' },
+  };
+  for (const [nightId, recorded] of [
+    [undefined, 'could_not_reproduce'],
+    [null, 'could_not_reproduce'],
+    ['night-2026-12-20', 'still_broken'],
+    ['trial-2026-12-21', 'could_not_reproduce'],
+    ['manual', 'duplicate'],
+    ['night-none', null],
+  ]) {
+    const env = await setup(t, { inputOverrides: { nightId } });
+    delete env.tools.readRecord;
+    delete env.tools.newestRecord;
+    for (const [night, extra] of Object.entries(nights)) {
+      const dir = path.join(env.root, 'runs', 'ledger', night);
+      await mkdir(dir, { recursive: true });
+      await writeFile(path.join(dir, '929.json'), JSON.stringify(makeRecord(extra)));
+    }
+    const result = await proveIssue(env.input);
+    assert.equal(result.recorded, recorded, String(nightId));
+    assert.equal(result.reason === 'no_record', recorded === null, String(nightId));
+    assert.equal(result.match, recorded === 'still_broken', String(nightId));
+  }
+});
+
+test('proveIssue: without a night, newestRecord is asked for the issue in <root>/runs/ledger', async (t) => {
   const env = await setup(t);
   await proveIssue(env.input);
-  assert.deepEqual(env.callsOf('readRecord'), [{ dir: path.join(env.root, 'runs', 'ledger'), issue: 929 }]);
+  const [args] = env.callsOf('newestRecord');
+  assert.equal(env.callsOf('newestRecord').length, 1);
+  assert.equal(args.ledgerRoot, path.join(env.root, 'runs', 'ledger'));
+  assert.equal(args.issue, 929);
+  assert.equal(args.verdict ?? null, null, 'no verdict filter');
+  assert.equal(env.callsOf('readRecord').length, 0);
+});
+
+test('proveIssue: with a night, readRecord is asked for the issue in <root>/runs/ledger/<nightId>', async (t) => {
+  const env = await setup(t, { inputOverrides: { nightId: 'night-2026-12-20' } });
+  await proveIssue(env.input);
+  assert.deepEqual(env.callsOf('readRecord'), [{ dir: path.join(env.root, 'runs', 'ledger', 'night-2026-12-20'), issue: 929 }]);
+  assert.equal(env.callsOf('newestRecord').length, 0);
 });
 
 test('proveIssue: a record with a null verdict exits 2 as no_verdict', async (t) => {

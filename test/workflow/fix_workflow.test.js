@@ -12,7 +12,9 @@ import {
 } from '../../src/workflow/fix_workflow.js';
 import { buildFixerPrompt } from '../../src/agents/fixer.js';
 import { toForkTest } from '../../src/tools/fork_test.js';
-import { readRecord, listRecords } from '../../src/tools/ledger.js';
+import { readRecord, listRecords, writeRecord } from '../../src/tools/ledger.js';
+import { appendLog } from '../../src/tools/log.js';
+import { auditDir as auditDirOf, verifyLog } from '../../src/cli/verify_log.js';
 import { takeLock, AUDIT_FILE } from '../../src/tools/audit_chain.js';
 import { NIGHT_LOCK, STATE_DIR, costFromLog, stateFileFor } from '../../src/workflow/night.js';
 import {
@@ -51,6 +53,7 @@ test('createFixDeps: fixer defaults come from the reproducer model, 900 s and 40
   assert.equal(deps.config.fixerModel, 'claude-opus-5-5');
   assert.equal(deps.config.fixerTimeoutSec, 900);
   assert.equal(deps.config.fixerMaxRequests, 40);
+  assert.equal(deps.config.fixIssueCapUsd, null, 'no cap by default');
   assert.equal(deps.config.gate, true);
   assert.equal(deps.config.root, ROOT);
   assert.equal(typeof deps.now, 'function');
@@ -61,7 +64,8 @@ test('createFixDeps: fixer defaults come from the reproducer model, 900 s and 40
 });
 
 test('createFixDeps: fixer fields can be overridden', () => {
-  const deps = createFixDeps({ config: fixConfig(ROOT, { fixerModel: 'claude-sonnet-5-5', fixerTimeoutSec: 120, fixerMaxRequests: 7 }) });
+  const deps = createFixDeps({ config: fixConfig(ROOT, { fixerModel: 'claude-sonnet-5-5', fixerTimeoutSec: 120, fixerMaxRequests: 7, fixIssueCapUsd: 1.5 }) });
+  assert.equal(deps.config.fixIssueCapUsd, 1.5);
   assert.equal(deps.config.fixerModel, 'claude-sonnet-5-5');
   assert.equal(deps.config.fixerTimeoutSec, 120);
   assert.equal(deps.config.fixerMaxRequests, 7);
@@ -70,7 +74,8 @@ test('createFixDeps: fixer fields can be overridden', () => {
 test('createFixDeps: checkStepConfig defaults and derived folders are filled in', () => {
   const deps = createFixDeps({ config: fixConfig(ROOT) });
   assert.equal(deps.config.providerProfile, 'claude-plan');
-  assert.equal(deps.config.ledgerDir, path.join(ROOT, 'runs', 'ledger'));
+  assert.equal(deps.config.ledgerRoot, path.join(ROOT, 'runs', 'ledger'));
+  assert.equal(deps.config.ledgerDir, path.join(ROOT, 'runs', 'ledger', NIGHT));
   assert.equal(deps.config.proofsDir, path.join(ROOT, 'proofs'));
 });
 
@@ -111,6 +116,11 @@ for (const [name, patch] of [
   ['fixerTimeoutSec a string', { fixerTimeoutSec: '900' }],
   ['fixerMaxRequests negative', { fixerMaxRequests: -1 }],
   ['fixerMaxRequests NaN', { fixerMaxRequests: Number.NaN }],
+  ['fixIssueCapUsd 0', { fixIssueCapUsd: 0 }],
+  ['fixIssueCapUsd negative', { fixIssueCapUsd: -1 }],
+  ['fixIssueCapUsd NaN', { fixIssueCapUsd: Number.NaN }],
+  ['fixIssueCapUsd infinite', { fixIssueCapUsd: Infinity }],
+  ['fixIssueCapUsd a string', { fixIssueCapUsd: '1' }],
 ]) {
   test(`createFixDeps refuses ${name}`, () => {
     assert.throws(() => createFixDeps({ config: fixConfig(ROOT, patch) }), TypeError);
@@ -954,6 +964,73 @@ test('fixJudgeStep: the total cost adds this attempt to the previous total', asy
   assert.ok(near(third.totalCostUsd, 0.75), String(third.totalCostUsd));
 });
 
+// The issue's spending cap: the second attempt brings the total to exactly $1.00.
+const secondFailure = (cap, over = {}) => fixJudgeStep({
+  issue: 929,
+  fix: changedFix({ attempt: 2, costUsd: 0.5 }),
+  pr: readyPr({ attempt: 2 }),
+  gate: gateOf({ attempt: 2, ok: false, reason: 'ci_failed', failedChecks: ['x'] }),
+  prev: prevOf({ totalCostUsd: 0.5 }),
+  ...over,
+}, cap === undefined ? undefined : { config: { fixIssueCapUsd: cap } });
+
+test('fixJudgeStep: the cap reached exactly stops the retry; the final outcome and reason still apply', async () => {
+  const out = await secondFailure(1);
+  assert.equal(out.totalCostUsd, 1);
+  assert.equal(out.capped, true);
+  assert.equal(out.retry, false);
+  assert.equal(out.final, true);
+  assert.equal(out.outcome, 'gate_failed');
+  assert.equal(out.reason, 'ci_failed');
+  assert.deepEqual(out.failedChecks, ['x']);
+  assert.deepEqual(out.pr, { number: 14, url: PR_URL });
+  assert.ok(out.summary.endsWith(' (issue cap $1.00 reached)'), out.summary);
+});
+
+test('fixJudgeStep: just below the cap, or without a cap, the Fixer is sent back', async () => {
+  for (const cap of [1.01, null, undefined]) {
+    const out = await secondFailure(cap);
+    assert.equal(out.retry, true, String(cap));
+    assert.equal(out.final, false, String(cap));
+    assert.equal(out.capped, false, String(cap));
+    assert.ok(!out.summary.includes('issue cap'), out.summary);
+  }
+});
+
+test('fixJudgeStep: the cap can stop the loop on the first attempt', async () => {
+  const out = await secondFailure(0.25, { fix: noFix(1, 'no_change'), pr: null, gate: null, prev: null });
+  assert.equal(out.capped, true);
+  assert.equal(out.final, true);
+  assert.equal(out.outcome, 'no_fix');
+  assert.equal(out.reason, 'no_change');
+  assert.ok(out.summary.endsWith(' (issue cap $0.25 reached)'), out.summary);
+});
+
+test('fixJudgeStep: a capped guard refusal is still refused', async () => {
+  const out = await secondFailure(0.25, { fix: noFix(1, 'guard:config_file'), pr: null, gate: null, prev: null });
+  assert.equal(out.capped, true);
+  assert.equal(out.outcome, 'refused');
+  assert.equal(out.reason, 'guard:config_file');
+});
+
+for (const [name, over, outcome] of [
+  ['a fix that passed', { gate: gateOf({ attempt: 2 }) }, 'opened'],
+  ['the last attempt', {
+    fix: changedFix({ attempt: 3, costUsd: 0.5 }), pr: readyPr({ attempt: 3 }), gate: gateOf({ attempt: 3, ok: false, reason: 'ci_failed' }), prev: prevOf({ attempt: 2 }),
+  }, 'gate_failed'],
+  ['a cause that is never retried', {
+    fix: changedFix({ costUsd: 0.5 }), pr: readyPr({ ready: false, outcome: 'lint_failed', number: null, url: null, headSha: null, reason: 'fork_lint:semi' }), gate: null, prev: null,
+  }, 'no_fix'],
+]) {
+  test(`fixJudgeStep: over the cap but no retry was due (${name}): not capped`, async () => {
+    const out = await secondFailure(0.1, over);
+    assert.equal(out.capped, false);
+    assert.equal(out.final, true);
+    assert.equal(out.outcome, outcome);
+    assert.ok(!out.summary.includes('issue cap'), out.summary);
+  });
+}
+
 test('fixJudgeStep: a bad issue, or a fix without a valid attempt, is a TypeError', async () => {
   for (const issue of [0, -1, 1.5, '929', undefined]) {
     await assert.rejects(async () => fixJudgeStep({ issue, fix: changedFix(), pr: null, gate: null, prev: null }), TypeError, String(issue));
@@ -1145,7 +1222,7 @@ const nightLog = (issues) => issues.map(logLine).join('\n') + (issues.length ? '
  * (proof `null` in `proofless`); `logged`: issue numbers the night log names (default: records).
  */
 async function fixNight(t, {
-  records = [929, 933], logged, scenario = {}, input = {}, deps = {}, proofless = [], extraRecords = [], nightId = NIGHT, before,
+  records = [929, 933], logged, scenario = {}, input = {}, deps = {}, proofless = [], extraRecords = [], nightId = NIGHT, before, config = {},
 } = {}) {
   const root = await tempRoot(t);
   for (const n of records) await seedIssue(root, n, proofless.includes(n) ? { proof: null } : {});
@@ -1160,7 +1237,7 @@ async function fixNight(t, {
   const prints = [];
   const result = await runFixes({
     nightId,
-    config: fixConfig(root),
+    config: fixConfig(root, config),
     budgetUsd: 5,
     auditKey: KEY,
     now: clock.now,
@@ -1279,6 +1356,19 @@ test('runFixes: CI failing on every attempt ends gate_failed after three tries, 
   assert.ok(near(h.result.costUsd, 0.9), String(h.result.costUsd));
 });
 
+test('runFixes: the cap per issue stops the retries of one issue, not the pass', async (t) => {
+  const failedCi = { state: 'failed', runs: [{ name: 'check / lint-and-test', status: 'completed', conclusion: 'failure' }] };
+  const h = await fixNight(t, { records: [929, 933], config: { fixIssueCapUsd: 0.5 }, scenario: { ci: [failedCi] } });
+  assert.equal(h.result.exitCode, 0);
+  assert.equal(h.result.reason, 'done');
+  assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [929, 929, 933, 933], 'each issue has its own cap');
+  const fix = (await recordOf(h.root, 929)).gate.fix;
+  assert.equal(fix.outcome, 'gate_failed');
+  assert.equal(fix.reason, 'ci_failed');
+  assert.equal(fix.attempts, 2);
+  assert.ok((await fixLines(h)).some((l) => stepOf(l) === 'fix_judge' && l.includes('(issue cap $0.50 reached)')), 'the log says why');
+});
+
 test('runFixes: a SonarQube rejection sends its findings to the next attempt', async (t) => {
   const issues = [{ key: 'K1', rule: 'javascript:S1481', severity: 'MAJOR', file: 'src/index.js', line: 12, message: 'Remove the unused variable.' }];
   const failed = { outcome: 'failed', reason: 'new_issues', gateStatus: 'OK', analysedSha: HEAD_SHA, issues, issueCount: 1, polls: 1, lastNote: null, summary: 'failed new_issues' };
@@ -1372,7 +1462,7 @@ test('runFixes: a finished thread is skipped, never run again', async (t) => {
   assert.ok(near(second.costUsd, 0.3), 'the cost already spent is still counted');
 });
 
-test('runFixes: the ledger is listed from <root>/runs/ledger and the night log is read from <root>/runs/<nightId>.log', async (t) => {
+test('runFixes: the ledger is listed from <root>/runs/ledger/<nightId> and the night log is read from <root>/runs/<nightId>.log', async (t) => {
   const listed = [];
   const read = [];
   const h = await fixNight(t, {
@@ -1387,8 +1477,158 @@ test('runFixes: the ledger is listed from <root>/runs/ledger and the night log i
   });
   assert.equal(h.result.reason, 'done');
   assert.ok(listed.length >= 1);
-  assert.equal(listed[0].dir, ledgerDirOf(h.root));
+  assert.equal(listed[0].dir, path.join(h.root, 'runs', 'ledger', NIGHT));
   assert.ok(read.includes(path.join(h.root, 'runs', `${NIGHT}.log`)), JSON.stringify(read));
+});
+
+test('runFixes: a record of another night is not tried and stays as it was', async (t) => {
+  const other = (root) => path.join(ledgerDirOf(root, 'trial-1'), '933.json');
+  let before;
+  const h = await fixNight(t, {
+    records: [929],
+    logged: [929, 933],
+    before: async (root) => {
+      const record = await readRecord({ dir: ledgerDirOf(root), issue: 929 });
+      await mkdir(ledgerDirOf(root, 'trial-1'), { recursive: true });
+      await writeFile(other(root), JSON.stringify({ ...record, issue: 933, nightId: 'trial-1' }));
+      before = await readFile(other(root), 'utf8');
+    },
+  });
+  assert.deepEqual(h.result.issues, [929]);
+  assert.equal(await readFile(other(h.root), 'utf8'), before);
+});
+
+/** Writes issue 929's record of another ledger folder, decided `hours` after (or before) this night's. */
+const otherNight = (folder, verdict, hours) => (root) => writeRecord({
+  dir: ledgerDirOf(root, folder),
+  record: { issue: 929, verdict, reason: 'x', nightId: folder === 'manual' ? null : folder },
+  now: () => NOW + hours * 3600_000,
+});
+
+for (const verdict of ['could_not_reproduce', 'duplicate', 'already_fixed']) {
+  test(`runFixes: an issue a newer night calls ${verdict} is skipped and logged, and is no failure`, async (t) => {
+    const h = await fixNight(t, { before: otherNight('night-2026-12-21', verdict, 24) });
+    assert.equal(h.result.exitCode, 0);
+    assert.equal(h.result.reason, 'done');
+    assert.deepEqual(h.result.issues, [929, 933]);
+    assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'skipped'], [933, 'succeeded']]);
+    assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [933]);
+    assert.equal((await recordOf(h.root, 929)).gate.fix, undefined);
+    const skips = (await fixLines(h)).filter((l) => stepOf(l) === 'fix_skip');
+    assert.equal(skips.length, 1);
+    assert.equal(skips[0].split('  ')[1], '#929');
+    assert.equal(skips[0].split('  ')[3], `newest record (night-2026-12-21) says ${verdict}`);
+  });
+}
+
+test('runFixes: a newer record made by hand is named manual in the skip', async (t) => {
+  const h = await fixNight(t, { records: [929], before: otherNight('manual', 'could_not_reproduce', 1) });
+  assert.deepEqual(h.result.results.map((r) => r.status), ['skipped']);
+  assert.ok((await fixLines(h)).some((l) => l.includes('newest record (manual) says could_not_reproduce')));
+});
+
+for (const [name, before] of [
+  ['an older night\'s other verdict', otherNight('night-2026-12-19', 'could_not_reproduce', -24)],
+  ['a newest record without a verdict', otherNight('night-2026-12-21', null, 24)],
+  ['a newer still_broken record', otherNight('night-2026-12-21', 'still_broken', 24)],
+]) {
+  test(`runFixes: ${name} does not stop the fix`, async (t) => {
+    const h = await fixNight(t, { records: [929], before });
+    assert.deepEqual(h.result.results.map((r) => r.status), ['succeeded']);
+    assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
+    assert.ok(!(await fixLines(h)).some((l) => stepOf(l) === 'fix_skip'));
+  });
+}
+
+/** Writes issue 929's record with a fix result into another ledger folder, decided `hours` after (or before) this night's. */
+const otherFix = (folder, { outcome = 'opened', number = 130, verdict = 'still_broken', hours = -24 } = {}) => (root) => writeRecord({
+  dir: ledgerDirOf(root, folder),
+  record: {
+    issue: 929, verdict, reason: 'x', nightId: folder === 'manual' ? null : folder,
+    gate: {
+      mode: 'sonar',
+      fix: { outcome, reason: null, pr: number === null ? null : { number, url: `https://github.com/f/d/pull/${number}` }, attempts: 1, costUsd: 0.2 },
+    },
+  },
+  now: () => NOW + hours * 3600_000,
+});
+const skipsOf = async (h) => (await fixLines(h)).filter((l) => stepOf(l) === 'fix_skip').map((l) => l.split('  ').slice(1, 4));
+
+for (const [name, folder, options] of [
+  ['an older night opened', 'night-2026-12-19', {}],
+  ['an older night updated', 'night-2026-12-19', { outcome: 'updated' }],
+  ['a newer night opened', 'night-2026-12-21', { hours: 24 }],
+  ['a record made by hand names', 'manual', {}],
+]) {
+  test(`runFixes: an issue whose fix PR ${name} is skipped and logged, and the other issues still run`, async (t) => {
+    let before;
+    let otherBefore;
+    const otherFile = (root) => path.join(ledgerDirOf(root, folder), '929.json');
+    const h = await fixNight(t, {
+      before: async (root) => {
+        await otherFix(folder, options)(root);
+        before = await readFile(path.join(ledgerDirOf(root), '929.json'), 'utf8');
+        otherBefore = await readFile(otherFile(root), 'utf8');
+      },
+    });
+    assert.equal(h.result.exitCode, 0, 'a skipped issue is no failure');
+    assert.equal(h.result.reason, 'done');
+    assert.deepEqual(h.result.issues, [929, 933]);
+    assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'skipped'], [933, 'succeeded']]);
+    assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [933], 'Tirion is not called for the skipped issue');
+    assert.equal(h.fake.count('openPr'), 1);
+    assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', `fix PR #130 from ${folder} is already waiting`]]);
+    assert.equal(await readFile(path.join(ledgerDirOf(h.root), '929.json'), 'utf8'), before, 'this night\'s record is unchanged');
+    assert.equal(await readFile(otherFile(h.root), 'utf8'), otherBefore, 'so is the other night\'s');
+    assert.equal((await recordOf(h.root, 933)).gate.fix.outcome, 'opened');
+  });
+}
+
+test('runFixes: the waiting PR is the reason given when the newest record also has another verdict', async (t) => {
+  const h = await fixNight(t, {
+    records: [929], before: otherFix('night-2026-12-21', { verdict: 'could_not_reproduce', hours: 24 }),
+  });
+  assert.deepEqual(h.result.results.map((r) => r.status), ['skipped']);
+  assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', 'fix PR #130 from night-2026-12-21 is already waiting']]);
+});
+
+for (const [outcome, number] of [['gate_failed', 130], ['no_fix', null], ['refused', null], ['refused', 130]]) {
+  test(`runFixes: another night's ${outcome} fix (${number === null ? 'no PR' : 'with a PR'}) does not stop the Fixer`, async (t) => {
+    const h = await fixNight(t, { records: [929], before: otherFix('night-2026-12-19', { outcome, number }) });
+    assert.deepEqual(h.result.results.map((r) => r.status), ['succeeded']);
+    assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
+    assert.deepEqual(await skipsOf(h), []);
+  });
+}
+
+test('runFixes: waitingFixPr is asked per issue with the ledger root and this night, and can be replaced', async (t) => {
+  const asked = [];
+  const h = await fixNight(t, {
+    deps: {
+      waitingFixPr: async (input) => {
+        asked.push(input);
+        return input.issue === 933 ? { nightId: 'trial-7', number: 77, url: null, outcome: 'updated' } : null;
+      },
+    },
+  });
+  const ledgerRoot = path.join(h.root, 'runs', 'ledger');
+  assert.deepEqual(asked, [929, 933].map((issue) => ({ ledgerRoot, issue, exceptNight: NIGHT })));
+  assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'succeeded'], [933, 'skipped']]);
+  assert.deepEqual(await skipsOf(h), [['#933', 'fix_skip', 'fix PR #77 from trial-7 is already waiting']]);
+});
+
+test('runFixes: a log line a crash left unchained is recovered, and verifyLog accepts the log and chain', async (t) => {
+  const h = await fixNight(t, { records: [929] });
+  await appendLog({ runsDir: path.join(h.root, 'runs'), nightId: `${NIGHT}-fix`, issue: 929, step: 'fixer', result: 'changed', now: () => NOW });
+  const verify = () => verifyLog({ dir: auditDirOf(h.root, `${NIGHT}-fix`), key: KEY, logFile: h.fixLog, print: () => {} });
+  assert.equal((await verify()).exitCode, 1, 'the log has a line the chain lacks');
+  const second = await runFixes({
+    nightId: NIGHT, config: fixConfig(h.root), budgetUsd: 5, auditKey: KEY, now: h.clock.now, print: () => {},
+    deps: { tools: makeFixTools().tools, run: makeRun().run, sleep: h.clock.sleep },
+  });
+  assert.equal(second.exitCode, 0);
+  assert.equal((await verify()).exitCode, 0);
+  assert.equal((await fixLines(h)).filter((l) => stepOf(l) === 'log_recovered').length, 1);
 });
 
 test('runFixes: a fix thread that fails gives exit code 1 and the next issue still runs', async (t) => {

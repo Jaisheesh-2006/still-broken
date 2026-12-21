@@ -4,7 +4,8 @@ import { checkIssue, describeZones, tagUntrusted } from './untrusted.js';
 import schema from './schemas/sceptic.schema.json' with { type: 'json' };
 
 /**
- * The Sceptic's output schema: { veto: boolean, reason: string }, no other keys. It uses only the keywords Tirion's
+ * The Sceptic's output schema: { reason: string, veto: boolean }, no other keys, the reason first (properties and required
+ * in that order) so the model writes its reasoning before it decides. It uses only the keywords Tirion's
  * --output-schema accepts (type, properties, required, additionalProperties, items, enum, anyOf), so the same
  * object goes to Tirion and to Omega's validateAgainstSchema. A frozen copy of `schemas/sceptic.schema.json`.
  */
@@ -15,7 +16,7 @@ export const SCEPTIC_SCHEMA_FILE = fileURLToPath(new URL('./schemas/sceptic.sche
 
 /**
  * Builds the Sceptic's prompt. The Sceptic sees ONLY the issue and the test source, never the Reproducer's reasoning,
- * and answers { veto, reason } (SCEPTIC_SCHEMA). Pure.
+ * and answers { reason, veto } (SCEPTIC_SCHEMA). Pure.
  *
  * The prompt has six parts, in this order, separated by blank lines:
  *   1. `<role>`: the Sceptic reviews one reproducing test another agent wrote for a dayjs bug report, can veto it,
@@ -34,7 +35,8 @@ export const SCEPTIC_SCHEMA_FILE = fileURLToPath(new URL('./schemas/sceptic.sche
  *      or pass for a reason unrelated to the bug; don't veto for style, naming or formatting.
  *   5. `<task>`: decide whether the test in <proof_test> faithfully reproduces the bug in <issue>, ending with what
  *      done means: an answer of veto false for a faithful test, or veto true with the reason it is not.
- *   6. `<output>`: reply with only the JSON object {"veto": <true or false>, "reason": "<one or two sentences>"}.
+ *   6. `<output>`: 'Write the reason first: compare the test with the issue, then decide.', and reply with only the JSON
+ *      object {"reason": "<one or two sentences>", "veto": <true or false>}, in that order.
  * No word is written in capitals for emphasis.
  *
  * @param {object} input
@@ -165,8 +167,8 @@ export function buildScepticPrompt(input) {
     ].join('\n'),
     [
       '<output>',
-      'Reply with only this JSON object:',
-      '{"veto": <true or false>, "reason": "<one or two sentences>"}',
+      'Write the reason first: compare the test with the issue, then decide. Reply with only this JSON object:',
+      '{"reason": "<one or two sentences>", "veto": <true or false>}',
       '</output>',
     ].join('\n'),
   ].join('\n\n');

@@ -27,7 +27,7 @@ async function setup(t, scenario = {}) {
   const dbFile = path.join(root, 'runs', 'state', 'workflow.sqlite');
   const runner = await openRunner(t, dbFile);
   const fake = makeTools(scenario);
-  const record = (issue = 929) => readRecord({ dir: path.join(root, 'runs', 'ledger'), issue });
+  const record = (issue = 929) => readRecord({ dir: path.join(root, 'runs', 'ledger', NIGHT_ID), issue });
   return { root, dbFile, runner, record, ...fake };
 }
 
@@ -625,14 +625,29 @@ test('gate on: SonarQube rejects both tests → could_not_reproduce and the PR i
   assert.equal(record.gate.publish, 'closed');
 });
 
-test('gate on: a gate that times out is a rejection too', async (t) => {
+test('gate on: a gate that times out sends the test back as sonar_timeout, not as a rejection', async (t) => {
   const env = await setup(t, { gate: [{ outcome: 'timeout' }, { outcome: 'passed' }] });
   const c = collector();
   const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
   assert.equal(output.status, 'succeeded');
-  assert.equal(c.of('judge')[0].reason, 'sonar_rejected:gate_timeout');
+  assert.equal(c.of('judge')[0].reason, 'sonar_timeout');
   assert.equal(c.of('judge')[0].retry, true);
   assert.equal(c.of('judge')[1].final, true);
+});
+
+test('a recheck: the earlier lesson goes from the Scout to the prompt on both attempts, and the record names its night', async (t) => {
+  const env = await setup(t, {
+    reproducer: [{ kind: 'weak' }, { kind: 'good' }],
+    recallLesson: async () => ({ nightId: 'night-2026-12-19', reason: 'passes_on_both', attempts: ['passes_on_both'], proofFile: null }),
+  });
+  const output = await env.runner.run({ root: env.root, tools: env.tools });
+  assert.equal(output.status, 'succeeded');
+  const prompts = env.calls['runTirion:reproducer'].map((call) => call.prompt);
+  assert.equal(prompts.length, 2);
+  for (const prompt of prompts) {
+    assert.ok(prompt.includes(`<earlier_attempts>\nAttempt 1: ${describeRetryReason('passes_on_both')}\n</earlier_attempts>`), prompt);
+  }
+  assert.equal((await env.record()).recheckOf, 'night-2026-12-19');
 });
 
 test('gate on: a PR that is refused skips the gate and goes to the judge as pr_failed', async (t) => {

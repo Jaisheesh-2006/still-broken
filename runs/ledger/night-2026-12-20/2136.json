@@ -1,0 +1,107 @@
+{
+  "issue": 2136,
+  "title": "dayjs(string, formats) mutates passed array of formats",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/2136.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.0",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test makes the same call as the issue, `dayjs('22.11.2022', ['DD-MM-YYYY', 'DD.MM.YYYY'])`, and checks the expected result from the issue: the array keeps its values and its keys stay ['0', '1'], so it fails while the core adds `date` and `args` and passes once that's fixed. Loading customParseFormat doesn't change the outcome, because the mutation happens in core before any plugin runs, and nothing in the test depends on the clock, the time zone or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.0",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': 'DD-MM-YYYY'\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': 'DD-MM-YYYY'\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 23,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/23",
+      "headSha": "a7446001f88c6a5ead17e7681a9a249b409cdd19",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.166998,
+  "updatedAt": "2026-12-20T20:15:31.237Z"
+}

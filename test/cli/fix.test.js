@@ -13,6 +13,8 @@ const env = (extra = {}) => ({
   SCEPTIC_MODEL: 'claude-sonnet-5-5',
   TIRION_SESSION_COST_CAP_USD: '1',
   NIGHT_BUDGET_USD: '5',
+  FIX_BUDGET_USD: '4',
+  FIX_ISSUE_CAP_USD: '1.5',
   AUDIT_LOG_KEY: '0123456789abcdef',
   GITHUB_TOKEN: GITHUB,
   SONAR_TOKEN: SONAR,
@@ -81,7 +83,8 @@ test('the night id, budget, audit key and config reach runFixes', async () => {
   assert.equal(h.runs.length, 1);
   const fix = h.runs[0];
   assert.equal(fix.nightId, 'night-2026-12-20');
-  assert.equal(fix.budgetUsd, 5, 'the budget is NIGHT_BUDGET_USD');
+  assert.equal(fix.budgetUsd, 4, 'the budget is FIX_BUDGET_USD, not NIGHT_BUDGET_USD');
+  assert.equal(fix.config.fixIssueCapUsd, 1.5, 'the cap per issue is FIX_ISSUE_CAP_USD');
   assert.equal(fix.auditKey, '0123456789abcdef');
   assert.equal(fix.config.root, h.input.root);
   assert.equal(fix.config.tirionExe, env().TIRION_EXE);
@@ -170,6 +173,36 @@ for (const [name, patch] of [
     assert.equal(h.runs.length, 0);
   });
 }
+
+const BUDGET_ERROR = 'error: FIX_BUDGET_USD must be a number > 0';
+const CAP_ERROR = 'error: FIX_ISSUE_CAP_USD must be a number > 0';
+const errorLines = (h) => h.all().split('\n').filter((l) => l.startsWith('error:'));
+
+for (const value of [undefined, '', '0', '-1', 'abc']) {
+  for (const [variable, message] of [['FIX_BUDGET_USD', BUDGET_ERROR], ['FIX_ISSUE_CAP_USD', CAP_ERROR]]) {
+    test(`limit error (${variable} ${JSON.stringify(value)}): exit 2 with the stated message, nothing run`, async () => {
+      const h = harness({ env: env({ [variable]: value }) });
+      const result = await fixCommand({ ...h.input, argv: ARGV });
+      assert.deepEqual(result, { exitCode: 2, result: null });
+      assert.deepEqual(errorLines(h), [message]);
+      assert.equal(h.runs.length, 0);
+    });
+  }
+}
+
+test('limit errors: both are printed, the budget first', async () => {
+  const h = harness({ env: env({ FIX_BUDGET_USD: undefined, FIX_ISSUE_CAP_USD: '0' }) });
+  const result = await fixCommand({ ...h.input, argv: ARGV });
+  assert.deepEqual(result, { exitCode: 2, result: null });
+  assert.deepEqual(errorLines(h), [BUDGET_ERROR, CAP_ERROR]);
+});
+
+test('limit errors: the tokens are checked first', async () => {
+  const h = harness({ env: env({ SONAR_TOKEN: undefined, FIX_BUDGET_USD: undefined, FIX_ISSUE_CAP_USD: undefined }) });
+  const result = await fixCommand({ ...h.input, argv: ARGV });
+  assert.deepEqual(result, { exitCode: 2, result: null });
+  assert.equal(errorLines(h)[0], 'error: the Fixer needs GITHUB_TOKEN and SONAR_TOKEN');
+});
 
 test('no secret is ever printed', async () => {
   for (const patch of [{}, { AUDIT_LOG_KEY: 'short' }, { SCEPTIC_MODEL: 'claude-opus-5-5' }, { GITHUB_TOKEN: undefined }]) {

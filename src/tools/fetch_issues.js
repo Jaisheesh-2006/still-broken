@@ -229,6 +229,61 @@ function closes(text, number) {
   return new RegExp(`\\b(?:${CLOSING}):?\\s+${ref}`, 'i').test(text);
 }
 
+const MENTION = /(?<![\w/#])#(\d+)(?!\w)|(?<![\w/-])iamkun\/dayjs#(\d+)(?!\w)|https:\/\/github\.com\/iamkun\/dayjs\/issues\/(\d+)(?!\d)/gi;
+
+/**
+ * The iamkun/dayjs issue numbers a text mentions: '#596', 'iamkun/dayjs#596' or the issue's GitHub URL. Pure.
+ * @param {string} text
+ * @returns {number[]} Distinct, ascending. Another repository's 'owner/repo#596' doesn't count. A number may be a pull
+ *   request's: GitHub writes both the same way.
+ * @throws {TypeError} when text is not a string.
+ * @example mentionsIn('Same as issue #1237; see other/repo#5')  // → [1237]
+ */
+export function mentionsIn(text) {
+  if (typeof text !== 'string') throw new TypeError('text must be a string');
+  const numbers = [...text.matchAll(MENTION)].map((m) => Number(m[1] ?? m[2] ?? m[3])).filter((n) => Number.isSafeInteger(n) && n > 0);
+  return [...new Set(numbers)].sort((a, b) => a - b);
+}
+
+/**
+ * The issues linked to one issue on GitHub, from its timeline: those a comment mentions, and those that mention it.
+ * @param {{ number: number, token?: string, fetch: typeof fetch, cacheDir: string, now?: () => number, maxAgeMs?: number }} input
+ * @returns {Promise<{ outcome: 'network'|'cache'|'stale_cache'|'rate_limited'|'not_found', fetchedAt: string|null, resetAt: string|null,
+ *   links: number[] }>}  links: distinct, ascending, never the issue itself.
+ * - GET https://api.github.com/repos/iamkun/dayjs/issues/<number>/timeline?per_page=100 (one page). Cached per issue, apart
+ *   from fetchTimeline's cache.
+ * - 'commented' events: mentionsIn(body). 'cross-referenced' events: source.issue.number when it is an issue (no
+ *   `pull_request` key) whose html_url is under https://github.com/iamkun/dayjs/.
+ * - Status 404 → 'not_found', links []. Malformed (rejects): a body that is not an array.
+ * @throws {TypeError} (rejects, no fetch) when number is not a positive integer.
+ * @example await fetchLinks({ number: 596, fetch, cacheDir })  // a comment says 'Same as issue #1237' → { outcome: 'network', links: [1237], ... }
+ */
+export async function fetchLinks(input) {
+  checkCommon(input);
+  checkNumber(input.number);
+  const { number } = input;
+  const result = await cached({
+    input,
+    cacheName: `links-${number}.json`,
+    empty: [],
+    load: async (get) => {
+      const res = await request(get, `${GITHUB_API}/repos/${UPSTREAM_REPO}/issues/${number}/timeline?per_page=100`, { allow404: true });
+      if (res.rateLimited || res.notFound) return res;
+      if (!Array.isArray(res.body)) throw malformed('GitHub timeline is not an array');
+      const links = new Set();
+      for (const event of res.body) {
+        if (event?.event === 'commented' && typeof event.body === 'string') mentionsIn(event.body).forEach((n) => links.add(n));
+        const source = event?.event === 'cross-referenced' ? event.source?.issue : null;
+        if (source && typeof source === 'object' && !('pull_request' in source) && Number.isInteger(source.number) && source.number > 0
+          && String(source.html_url ?? '').startsWith(`https://github.com/${UPSTREAM_REPO}/`)) links.add(source.number);
+      }
+      links.delete(number);
+      return { data: [...links].sort((a, b) => a - b) };
+    },
+  });
+  return { outcome: result.outcome, fetchedAt: result.fetchedAt, resetAt: result.resetAt, links: result.data };
+}
+
 /**
  * Finds pull requests that mention one issue, from its timeline.
  * @param {{ number: number, token?: string, fetch: typeof fetch, cacheDir: string, now?: () => number, maxAgeMs?: number }} input

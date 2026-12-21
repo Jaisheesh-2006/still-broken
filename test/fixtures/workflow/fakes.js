@@ -107,6 +107,7 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
  *   reproducer: queue of { kind: 'good'|'weak'|'mixed'|'unsafe'|'crash'|'timeout'|'failed'|'missing', cost?, before?() }
  *   sceptic: queue of { veto, reason, cost?, requests?, before?() } or { outcome, output?, reason?, cost?, requests?, before?() }
  *     (one entry per Tirion call, so a Sceptic that fails for good needs two)
+ *   recallLesson(input): the lesson an earlier night saved, or a throw (missing: the real one, which finds no file)
  *   checkFormatPlugin(source): a checkFormatPlugin result to return instead of ok (no missing plugin)
  *   fixedIn: version from which runRepro passes (null: every version fails)
  *   outcomeFor(version, tz): a runRepro outcome for that version in that zone, or a falsy value for the default
@@ -151,6 +152,11 @@ export function makeTools(scenario = {}) {
     note('npmVersions', input);
     if (scenario.npmThrow) throw new Error('npm registry unreachable');
     return npmData();
+  };
+
+  tools.recallLesson = async (input) => {
+    note('recallLesson', input);
+    return scenario.recallLesson ? scenario.recallLesson(input) : REAL_STEP_TOOLS.recallLesson(input);
   };
 
   tools.prepareWorktree = async (input) => {

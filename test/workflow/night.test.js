@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { FileOmegaAuditLogStore, SqliteWorkflowRunStore, createOmega } from '@future-agi/omega-core';
 import {
   LEFTOVER_PATTERN, FINISHED_STATUSES, STATE_DIR, NIGHT_LOCK, stateFileFor, defaultNightId, parseNightArgs, readDevIssues, readNightEnv,
-  costFromLog, cleanLeftovers, runNight, backlogIssues,
+  costFromLog, cleanLeftovers, runNight, backlogIssues, positiveNumber,
 } from '../../src/workflow/night.js';
 import { pickCandidates } from '../../src/tools/pick_candidates.js';
 import * as nightModule from '../../src/workflow/night.js';
@@ -82,20 +82,20 @@ test('defaultNightId is the UTC date', () => {
 
 test('parseNightArgs: the contract examples', () => {
   assert.deepEqual(parseNightArgs(['--issues', '929,933', '--hours', '2']), {
-    ok: true, options: { issues: [929, 933], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true },
+    ok: true, options: { issues: [929, 933], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true, after: null, dryRun: false },
   });
   assert.deepEqual(parseNightArgs(['--dev', '--night-id', 'trial-1', '--no-gate']), {
-    ok: true, options: { issues: null, dev: true, backlog: false, hours: 2, nightId: 'trial-1', gate: false, hook: true },
+    ok: true, options: { issues: null, dev: true, backlog: false, hours: 2, nightId: 'trial-1', gate: false, hook: true, after: null, dryRun: false },
   });
   assert.deepEqual(parseNightArgs(['--issues', '929', '--dev']), { ok: false, error: 'give one of --issues, --dev or --backlog' });
 });
 
 test('parseNightArgs: --backlog takes no issues; the gate and the hook are on by default', () => {
   assert.deepEqual(parseNightArgs(['--backlog']), {
-    ok: true, options: { issues: null, dev: false, backlog: true, hours: 2, nightId: null, gate: true, hook: true },
+    ok: true, options: { issues: null, dev: false, backlog: true, hours: 2, nightId: null, gate: true, hook: true, after: null, dryRun: false },
   });
   assert.deepEqual(parseNightArgs(['--backlog', '--hours', '6.5', '--night-id', 'big-night']).options,
-    { issues: null, dev: false, backlog: true, hours: 6.5, nightId: 'big-night', gate: true, hook: true });
+    { issues: null, dev: false, backlog: true, hours: 6.5, nightId: 'big-night', gate: true, hook: true, after: null, dryRun: false });
 });
 
 test('parseNightArgs: --no-gate and --no-hook switch only their own option off, in any position', () => {
@@ -119,7 +119,7 @@ test('parseNightArgs: the error text for zero or several of --issues, --dev, --b
 
 test('parseNightArgs: order kept, duplicates removed, defaults', () => {
   assert.deepEqual(parseNightArgs(['--issues', '933,929,933']).options,
-    { issues: [933, 929], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true });
+    { issues: [933, 929], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true, after: null, dryRun: false });
   assert.equal(parseNightArgs(['--issues', '1', '--hours', '0.5']).options.hours, 0.5);
   assert.equal(parseNightArgs(['--issues', '1', '--hours', '24']).options.hours, 24);
   assert.equal(parseNightArgs(['--hours', '3', '--issues', '7']).options.hours, 3);
@@ -127,7 +127,34 @@ test('parseNightArgs: order kept, duplicates removed, defaults', () => {
   assert.equal(parseNightArgs(['--issues', '1', '--night-id', 'n'.repeat(64)]).options.nightId, 'n'.repeat(64), '64 characters is the limit');
 });
 
+test('parseNightArgs: --after and --dry-run with --backlog', () => {
+  const { ok, options } = parseNightArgs(['--backlog', '--after', 'night-2026-12-20', '--dry-run', '--night-id', 'night-2026-12-21']);
+  assert.equal(ok, true);
+  assert.equal(options.after, 'night-2026-12-20');
+  assert.equal(options.dryRun, true);
+  assert.equal(options.nightId, 'night-2026-12-21');
+  assert.equal(parseNightArgs(['--dry-run', '--backlog']).options.after, null);
+  assert.equal(parseNightArgs(['--after', 'trial-1', '--backlog']).options.dryRun, false);
+});
+
+test('parseNightArgs: the error texts of --after and --dry-run', () => {
+  for (const [argv, error] of [
+    [['--dev', '--after', 'night-1'], '--after needs --backlog'],
+    [['--issues', '929', '--after', 'night-1'], '--after needs --backlog'],
+    [['--dev', '--dry-run'], '--dry-run needs --backlog'],
+    [['--issues', '929', '--dry-run'], '--dry-run needs --backlog'],
+    [['--backlog', '--after', 'a/b'], 'invalid --after: a/b'],
+    [['--backlog', '--after', 'a..b'], 'invalid --after: a..b'],
+    [['--backlog', '--after', 'night-1', '--night-id', 'night-1'], '--after must name another night than --night-id'],
+  ]) {
+    assert.deepEqual(parseNightArgs(argv), { ok: false, error }, JSON.stringify(argv));
+  }
+});
+
 for (const argv of [
+  ['--backlog', '--after'],
+  ['--backlog', '--after', '--dry-run'],
+  ['--backlog', '--dry-run', 'yes'],
   [],
   ['--hours', '2'],
   ['--issues'],
@@ -202,7 +229,7 @@ const backlog = (extra = {}) => backlogIssues({
 
 test('backlogIssues: the contract example: dev, holdout, then open issues oldest first', () => {
   const out = backlog({ openIssues: [open(2000, '2022-01-01T00:00:00Z'), open(1500, '2021-01-01T00:00:00Z')] });
-  assert.deepEqual(out, { issues: [929, 1272, 1500, 2000], dev: 1, holdout: 1, open: 2, dropped: 0 });
+  assert.deepEqual(out, { issues: [929, 1272, 1500, 2000], dev: 1, holdout: 1, recheck: 0, open: 2, dropped: 0, settled: 0 });
 });
 
 test('backlogIssues: no open issues leaves the dev and holdout lists in order', () => {
@@ -247,7 +274,43 @@ test('backlogIssues: pickCandidates is the injected one, given the open issues a
 test('backlogIssues: only numbers enter: the result holds nothing but numbers and counts', () => {
   const out = backlog({ openIssues: [open(1500, '2021-01-01T00:00:00Z')] });
   assert.ok(out.issues.every((n) => Number.isInteger(n) && n > 0));
-  assert.deepEqual(Object.keys(out).sort(), ['dev', 'dropped', 'holdout', 'issues', 'open']);
+  assert.deepEqual(Object.keys(out).sort(), ['dev', 'dropped', 'holdout', 'issues', 'open', 'recheck', 'settled']);
+});
+
+test('backlogIssues: the contract example with after: rechecks after the holdout, settled issues left out', () => {
+  const out = backlog({
+    openIssues: [open(2000, '2022-01-01T00:00:00Z'), open(1500, '2021-01-01T00:00:00Z')],
+    after: { recheck: [961, 929], settled: [929, 961, 1500] },
+  });
+  assert.deepEqual(out, { issues: [929, 1272, 961, 2000], dev: 1, holdout: 1, recheck: 1, open: 1, dropped: 0, settled: 1 });
+});
+
+test('backlogIssues: rechecks keep the order given, and dev, holdout and rechecked open issues are not counted as settled', () => {
+  const at = '2021-01-01T00:00:00Z';
+  const out = backlog({
+    openIssues: [open(929, at), open(1272, at), open(961, at), open(1500, at), open(1600, at), open(3000, at, featureIssue)],
+    after: { recheck: [1800, 1272, 961], settled: [929, 961, 1272, 1500, 1800, 3000] },
+  });
+  assert.deepEqual(out, { issues: [929, 1272, 1800, 961, 1600], dev: 1, holdout: 1, recheck: 2, open: 1, dropped: 1, settled: 1 });
+});
+
+test('backlogIssues: after null, or an earlier night with nothing, changes nothing', () => {
+  const openIssues = [open(1500, '2021-01-01T00:00:00Z')];
+  assert.deepEqual(backlog({ openIssues, after: null }), backlog({ openIssues }));
+  assert.deepEqual(backlog({ openIssues, after: { recheck: [], settled: [] } }), backlog({ openIssues }));
+});
+
+test('backlogIssues: a bad list in after is a TypeError naming it', () => {
+  for (const bad of [undefined, 961, [0], ['961'], [1.5]]) {
+    assert.throws(() => backlog({ after: { recheck: bad, settled: [] } }), { name: 'TypeError', message: /after\.recheck/ });
+    assert.throws(() => backlog({ after: { recheck: [], settled: bad } }), { name: 'TypeError', message: /after\.settled/ });
+  }
+});
+
+test('positiveNumber: a finite number above 0 in text, else null', () => {
+  assert.equal(positiveNumber('2.5'), 2.5);
+  assert.equal(positiveNumber('400'), 400);
+  for (const bad of ['0', '-1', '', '  ', 'abc', 'Infinity', 'NaN', undefined, null, 5]) assert.equal(positiveNumber(bad), null, String(bad));
 });
 
 for (const [name, patch] of [
@@ -558,7 +621,7 @@ test('runNight: two issues done; summary printed and logged; the log and the cha
   assert.deepEqual(await store.verifyChain(), { ok: true, length: lines.length });
   const entries = JSON.parse(await readFile(path.join(env.auditDir, AUDIT_FILE), 'utf8')).entries;
   assert.deepEqual(entries.map((e) => e.authorization.fingerprint), lines.map(sha256));
-  assert.equal((await readRecord({ dir: path.join(env.root, 'runs', 'ledger'), issue: 933 })).verdict, 'still_broken');
+  assert.equal((await readRecord({ dir: path.join(env.root, 'runs', 'ledger', NIGHT), issue: 933 })).verdict, 'still_broken');
 });
 
 test('runNight: proofs go under runs/proofs/<nightId>; a seeded proofs/ folder is byte-for-byte unchanged', async (t) => {
@@ -573,7 +636,7 @@ test('runNight: proofs go under runs/proofs/<nightId>; a seeded proofs/ folder i
   assert.equal(await readFile(seeded, 'utf8'), 'committed proof, do not touch\n');
   for (const issue of [929, 933]) {
     assert.ok(existsSync(path.join(env.root, 'runs', 'proofs', NIGHT, `${issue}.test.cjs`)), `proof of ${issue}`);
-    const record = await readRecord({ dir: path.join(env.root, 'runs', 'ledger'), issue });
+    const record = await readRecord({ dir: path.join(env.root, 'runs', 'ledger', NIGHT), issue });
     assert.equal(record.proofFile, `runs/proofs/${NIGHT}/${issue}.test.cjs`);
   }
 });
@@ -940,7 +1003,7 @@ test('runNight: after a log_failed stop right after check_test, a restart reuses
   );
   assert.ok(!after.some((l) => l.includes('proof_missing')), after.join('\n'));
   assert.ok(after.some((l) => l.includes('#929') && stepOf(l) === 'issue_end'), 'the issue finished');
-  const ledger = await readRecord({ dir: path.join(env.root, 'runs', 'ledger'), issue: 929 });
+  const ledger = await readRecord({ dir: path.join(env.root, 'runs', 'ledger', NIGHT), issue: 929 });
   assert.equal(ledger.verdict, 'still_broken');
 });
 

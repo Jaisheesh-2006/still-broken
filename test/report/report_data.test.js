@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REPORT_VERDICTS, parseNightLog, replyFor, reportData } from '../../src/report/report_data.js';
+import { REPORT_VERDICTS, parseNightLog, plainReason, replyFor, reportData, shortCommit } from '../../src/report/report_data.js';
 
 const NIGHT = 'night-2026-12-21';
+const SHA = '1a2b3c4d5e'.repeat(4);
 
 const line = (at, issue, step, result, cost = 0) =>
   `${at}  ${issue === null ? '-' : `#${issue}`}  ${step}  ${result}  $${cost.toFixed(4)}`;
@@ -138,6 +139,28 @@ test('replyFor could_not_reproduce', () => {
     }),
     'We could not reproduce this on dayjs 1.8.0 or 1.11.13 (the test passes everywhere). More detail on the input and the expected output would help.',
   );
+});
+
+const TIMED_OUT = 'our quality check timed out before it could judge the test';
+
+test('plainReason explains a gate timeout and a missing reason, and keeps every other reason', () => {
+  assert.equal(plainReason('sonar_timeout'), TIMED_OUT);
+  assert.equal(plainReason('sonar_rejected:timeout'), TIMED_OUT, 'the older code');
+  for (const none of ['', null, undefined]) assert.equal(plainReason(none), 'no reason recorded');
+  for (const other of ['sonar_rejected:new_issues', 'the test passes everywhere']) assert.equal(plainReason(other), other);
+});
+
+test('replyFor could_not_reproduce words a gate timeout (new and older code) and an empty reason', () => {
+  const base = { verdict: 'could_not_reproduce', versions: { reported: '1.8.0', latest: '1.11.13' } };
+  const text = (reason) =>
+    `We could not reproduce this on dayjs 1.8.0 or 1.11.13 (${reason}). More detail on the input and the expected output would help.`;
+  assert.equal(replyFor({ ...base, reason: 'sonar_timeout' }), text(TIMED_OUT));
+  assert.equal(replyFor({ ...base, reason: 'sonar_rejected:timeout' }), text(TIMED_OUT));
+  assert.equal(replyFor({ ...base, reason: '' }), text('no reason recorded'));
+});
+
+test('replyFor duplicate without duplicateOf says #unknown', () => {
+  assert.equal(replyFor({ verdict: 'duplicate' }), 'This looks like a duplicate of #unknown: both fail the same way.');
 });
 
 test('replyFor a null verdict gives an empty string', () => {
@@ -302,8 +325,28 @@ test('reportData sonar counts gated tests, rejected tests over every attempt, an
   ];
   const d = data({ logText: nightLog(1, 2, 3, 4), records });
   assert.equal(d.sonar.testsGated, 3);
-  assert.equal(d.sonar.rejectedTests, 3);
-  assert.deepEqual(d.sonar.rejectedRules, { 'js:S1': 2, 'js:S2': 1, 'js:S9': 1 });
+  assert.equal(d.sonar.rejectedTests, 2, 'a timeout is not a rejection');
+  assert.deepEqual(d.sonar.rejectedRules, { 'js:S1': 2, 'js:S2': 1 });
+  assert.equal(d.sonar.timeouts, 1);
+  assert.deepEqual(d.honesty.gateTimeouts, [{ issue: 2, attempt: 1 }]);
+});
+
+test('reportData counts every gate run that timed out, whatever reason code the record has', () => {
+  const timeout = (attempt) => ({ ...gateRun('timeout'), attempt });
+  const gate = { mode: 'sonar' };
+  const records = [
+    record({ issue: 1, verdict: 'could_not_reproduce', reason: 'sonar_timeout', gate, runs: [timeout(1), timeout(2)] }),
+    record({ issue: 2, verdict: 'could_not_reproduce', reason: 'sonar_rejected:timeout', gate, runs: [timeout(1)] }),
+    record({ issue: 3, verdict: 'still_broken', gate, runs: [gateRun('skipped')] }),
+  ];
+  const d = data({ logText: nightLog(1, 2, 3), records });
+  assert.equal(d.sonar.testsGated, 2);
+  assert.equal(d.sonar.rejectedTests, 0);
+  assert.deepEqual(d.sonar.rejectedRules, {});
+  assert.equal(d.sonar.timeouts, 3);
+  assert.deepEqual(d.honesty.gateTimeouts, [{ issue: 1, attempt: 1 }, { issue: 1, attempt: 2 }, { issue: 2, attempt: 1 }]);
+  assert.ok(d.perIssue[0].reply.includes(TIMED_OUT));
+  assert.ok(d.perIssue[1].reply.includes(TIMED_OUT));
 });
 
 test('reportData sonar ungated counts verdicts whose gate mode is skipped', () => {
@@ -353,6 +396,109 @@ test('reportData counts fix PRs: opened, waiting, rejected', () => {
   assert.equal(d.fixes.opened, 2);
   assert.equal(d.fixes.waiting, 2);
   assert.equal(d.fixes.rejected, 2);
+});
+
+test('reportData tells a fix that timed out from one that was rejected', () => {
+  const fix = (outcome, reason) => ({ mode: 'sonar', fix: { outcome, reason, pr: { number: 1, url: 'https://github.com/f/d/pull/1' } } });
+  const records = [
+    record({ issue: 1, verdict: 'still_broken', gate: fix('gate_failed', 'sonar_timeout') }),
+    record({ issue: 2, verdict: 'still_broken', gate: fix('gate_failed', 'ci_timeout') }),
+    record({ issue: 3, verdict: 'still_broken', gate: fix('gate_failed', 'ci_failed') }),
+    record({ issue: 4, verdict: 'still_broken', gate: fix('refused', 'guard:config_file') }),
+    record({ issue: 5, verdict: 'still_broken', gate: fix('no_fix', 'no_change') }),
+  ];
+  const d = data({ logText: nightLog(1, 2, 3, 4, 5), records });
+  assert.equal(d.fixes.timedOut, 2);
+  assert.equal(d.fixes.rejected, 2);
+  assert.equal(d.fixes.waiting, 0);
+  assert.equal(d.perIssue[0].fixReason, 'sonar_timeout');
+  assert.equal(d.perIssue[2].fixReason, 'ci_failed');
+});
+
+// ---------- reportData: another night's waiting fix PR ----------
+
+const WAITING = { nightId: 'night-2026-12-20', number: 130, url: 'https://github.com/f/d/pull/130' };
+
+test('reportData waitingFixes: a confirmed bug shows the other night\'s PR, waiting but not opened', () => {
+  const records = [
+    record({ issue: 1, verdict: 'still_broken', gate: { mode: 'sonar' } }),
+    record({ issue: 2, verdict: 'still_broken' }),
+    record({ issue: 3, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'opened', reason: null, pr: { number: 7, url: 'u7' } } } }),
+    record({ issue: 4, verdict: 'still_broken' }),
+  ];
+  const d = data({ logText: nightLog(1, 2, 3, 4), records, waitingFixes: { 1: WAITING, 2: { ...WAITING, number: 131, url: null } } });
+  const views = d.perIssue.map((v) => [v.fixPr, v.fixFrom, v.fixOutcome, v.fixReason]);
+  assert.deepEqual(views[0], [{ number: 130, url: WAITING.url }, 'night-2026-12-20', null, null]);
+  assert.deepEqual(views[1], [{ number: 131, url: null }, 'night-2026-12-20', null, null]);
+  assert.equal(d.perIssue[2].fixPr.number, 7);
+  assert.equal(d.perIssue[2].fixFrom, null);
+  assert.equal(d.perIssue[3].fixPr, null);
+  assert.equal(d.perIssue[3].fixFrom, null);
+  assert.deepEqual(d.confirmed, d.perIssue);
+  assert.deepEqual(d.fixes, { opened: 1, waiting: 3, rejected: 0, timedOut: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(d)), d);
+});
+
+test('reportData waitingFixes: a night with its own fix result keeps it, whatever the outcome', () => {
+  for (const [outcome, pr] of [['opened', { number: 7, url: 'u7' }], ['gate_failed', { number: 7, url: 'u7' }], ['no_fix', null], ['refused', null]]) {
+    const records = [record({ issue: 1, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome, reason: 'r', pr } } })];
+    const input = { logText: nightLog(1), records };
+    const d = data({ ...input, waitingFixes: { 1: WAITING } });
+    assert.equal(d.perIssue[0].fixFrom, null, outcome);
+    assert.equal(d.perIssue[0].fixOutcome, outcome);
+    assert.deepEqual(d, data(input), outcome);
+  }
+});
+
+test('reportData waitingFixes: used only for a still_broken record of the night', () => {
+  const records = [
+    record({ issue: 1, verdict: 'already_fixed' }), record({ issue: 2, verdict: 'duplicate', duplicateOf: 9 }),
+    record({ issue: 3, verdict: 'could_not_reproduce' }), record({ issue: 4, verdict: null }),
+  ];
+  const input = { logText: nightLog(1, 2, 3, 4, 5), records };
+  const d = data({ ...input, waitingFixes: Object.fromEntries([1, 2, 3, 4, 5, 88].map((n) => [n, WAITING])) });
+  assert.equal(d.perIssue.length, 5);
+  for (const v of d.perIssue) assert.equal(v.fixFrom, null, `#${v.issue}`);
+  assert.equal(d.fixes.waiting, 0);
+  assert.deepEqual(d, data(input));
+});
+
+test('reportData waitingFixes: {} is the default', () => {
+  const input = { logText: nightLog(1), records: [record({ issue: 1, verdict: 'still_broken' })] };
+  assert.deepEqual(data({ ...input, waitingFixes: {} }), data(input));
+  assert.equal(data(input).perIssue[0].fixFrom, null);
+});
+
+// ---------- reportData: rechecks ----------
+
+test('reportData rechecks: the earlier nights, how many were checked and how many resolved', () => {
+  const records = [
+    record({ issue: 9, verdict: 'still_broken', recheckOf: 'night-b' }),
+    record({ issue: 3, verdict: 'could_not_reproduce', recheckOf: 'night-a' }),
+    record({ issue: 5, verdict: null, recheckOf: 'night-b' }),
+    record({ issue: 4, verdict: 'duplicate', duplicateOf: 9 }),
+  ];
+  const d = data({ logText: nightLog(9, 3, 5, 4), records });
+  assert.deepEqual(d.rechecks, {
+    from: ['night-a', 'night-b'],
+    checked: 3,
+    resolved: 1,
+    issues: [
+      { issue: 3, from: 'night-a', verdict: 'could_not_reproduce' },
+      { issue: 5, from: 'night-b', verdict: null },
+      { issue: 9, from: 'night-b', verdict: 'still_broken' },
+    ],
+  });
+  assert.equal(d.perIssue.find((v) => v.issue === 9).recheckOf, 'night-b');
+  assert.equal(d.perIssue.find((v) => v.issue === 4).duplicateOf, 9);
+});
+
+test('reportData without rechecks, timeouts or fixes counts none', () => {
+  const d = data({ logText: nightLog(1), records: [record({ issue: 1, verdict: 'still_broken' })] });
+  assert.deepEqual(d.rechecks, { from: [], checked: 0, resolved: 0, issues: [] });
+  assert.equal(d.sonar.timeouts, 0);
+  assert.equal(d.fixes.timedOut, 0);
+  assert.deepEqual(d.honesty.gateTimeouts, []);
 });
 
 // ---------- reportData: alreadyKnew ----------
@@ -406,9 +552,9 @@ test('reportData honesty lists vetoes, checks not run and failed workflows', () 
         { kind: 'attempt', attempt: 1, proof: 'p', reason: 'r', retry: true, sceptic: { skipped: false, veto: true, reason: 'too weak' } },
         { kind: 'attempt', attempt: 2, proof: 'p', reason: 'r', retry: false, sceptic: { skipped: false, veto: false, reason: 'fine' } },
         { kind: 'attempt', attempt: 3, proof: 'p', reason: 'r', retry: false, sceptic: null },
-        { kind: 'level', level: 'version', note: 'only version-level check' },
       ],
     }),
+    record({ issue: 7, verdict: 'already_fixed', runs: [{ kind: 'level', level: 'version', note: 'only version-level check' }] }),
     record({ issue: 2, verdict: 'still_broken', runs: [{ kind: 'repro', outcome: 'install_failed' }] }),
     record({ issue: 3, verdict: null }),
   ];
@@ -417,9 +563,9 @@ test('reportData honesty lists vetoes, checks not run and failed workflows', () 
     4: { status: 'refused', error: null },
     5: { status: 'running' },
   };
-  const d = data({ logText: nightLog(1, 2, 3, 4, 5, 6), records, states });
+  const d = data({ logText: nightLog(1, 2, 3, 4, 5, 6, 7), records, states });
   assert.deepEqual(d.honesty.vetoes, [{ issue: 1, attempt: 1, reason: 'too weak' }]);
-  assert.ok(d.honesty.notRun.some((n) => n.issue === 1 && n.note === 'only version-level check'));
+  assert.ok(d.honesty.notRun.some((n) => n.issue === 7 && n.note === 'only version-level check'));
   assert.ok(d.honesty.notRun.some((n) => n.issue === 2));
   const failed = d.honesty.failedWorkflows;
   const f3 = failed.find((f) => f.issue === 3);
@@ -429,6 +575,83 @@ test('reportData honesty lists vetoes, checks not run and failed workflows', () 
   assert.ok(failed.some((f) => f.issue === 6), 'an issue with no state is listed');
   assert.ok(!failed.some((f) => f.issue === 5), 'a running workflow is not a failure');
   assert.ok(!failed.some((f) => f.issue === 1 || f.issue === 2), 'issues with a verdict are not listed');
+});
+
+test('reportData notRun: only an already_fixed record without a commit gives its level note', () => {
+  const level = (kind, note) => ({ kind: 'level', level: kind, note });
+  const records = [
+    record({ issue: 1, verdict: 'already_fixed', commit: SHA, runs: [level('commit', `commit level: fixed by ${SHA}`)] }),
+    record({ issue: 2, verdict: 'already_fixed', runs: [level('version', 'version level: step_cap')] }),
+    record({ issue: 3, verdict: 'still_broken', runs: [level('version', 'version level: old note')] }),
+    record({ issue: 4, verdict: 'could_not_reproduce', runs: [level('version', 'version level: old note')] }),
+    record({ issue: 5, verdict: 'duplicate', duplicateOf: 3, runs: [level('version', 'version level: old note')] }),
+  ];
+  const d = data({ logText: nightLog(1, 2, 3, 4, 5), records });
+  assert.deepEqual(d.honesty.notRun, [{ issue: 2, note: 'version level: step_cap' }]);
+});
+
+// ---------- a shared fixing commit, duplicates and the duplicate check ----------
+
+test('shortCommit: the first 10 characters of a full hash, any other text as it is', () => {
+  assert.equal(shortCommit(SHA), '1a2b3c4d5e');
+  for (const text of ['abc123', '', SHA.slice(0, 39), `${SHA}0`]) assert.equal(shortCommit(text), text);
+});
+
+test('replyFor already_fixed names the short commit, and the older issue with the same fix', () => {
+  const start = 'This no longer reproduces: a test written from this report fails on dayjs 1.8.0 and passes on 1.10.5 and later (today 1.11.13).';
+  const end = ' Regression test: https://github.com/f/dayjs/pull/7. It looks safe to close.';
+  assert.equal(replyFor(fixed({ commit: SHA, sameFixAs: null })), `${start} Fixed by commit 1a2b3c4d5e.${end}`);
+  assert.equal(replyFor(fixed({ commit: SHA, sameFixAs: 1272 })), `${start} Fixed by commit 1a2b3c4d5e. It is the same fix as #1272.${end}`);
+  assert.equal(replyFor(fixed({ commit: 'abc123' })), `${start} Fixed by commit abc123.${end}`);
+});
+
+test('two issues with one fixing commit both stay already_fixed; only the newer names the older', () => {
+  const records = [
+    fixed({ issue: 1300, commit: SHA, sameFixAs: 1272 }),
+    fixed({ issue: 1272, commit: SHA, sameFixAs: null }),
+  ];
+  const d = data({ logText: nightLog(1272, 1300), records });
+  assert.equal(d.verdictCounts.already_fixed, 2);
+  assert.equal(d.verdictCounts.duplicate, 0);
+  assert.deepEqual(d.duplicates, []);
+  assert.deepEqual(d.closeNow.map((v) => [v.issue, v.verdict, v.commit, v.sameFixAs, v.duplicateOf]), [
+    [1272, 'already_fixed', SHA, null, null],
+    [1300, 'already_fixed', SHA, 1272, null],
+  ]);
+  assert.ok(!d.closeNow[0].reply.includes('same fix'));
+  assert.ok(d.closeNow[1].reply.includes('It is the same fix as #1272.'));
+  assert.deepEqual(d.honesty.notRun, []);
+});
+
+test('the older issue with the same fix may be from another night', () => {
+  const d = data({ logText: nightLog(1300), records: [fixed({ issue: 1300, commit: SHA, sameFixAs: 1272 })] });
+  assert.equal(d.issuesChecked, 1);
+  assert.equal(d.perIssue[0].verdict, 'already_fixed');
+  assert.equal(d.perIssue[0].sameFixAs, 1272);
+  assert.ok(d.perIssue[0].reply.includes('#1272'));
+});
+
+test('reportData duplicates are the duplicate views, by issue', () => {
+  const records = [
+    record({ issue: 9, verdict: 'duplicate', duplicateOf: 2 }),
+    record({ issue: 3, verdict: 'duplicate', duplicateOf: 2 }),
+    record({ issue: 2, verdict: 'still_broken' }),
+  ];
+  const d = data({ logText: nightLog(9, 3, 2), records });
+  assert.deepEqual(d.duplicates.map((v) => [v.issue, v.duplicateOf]), [[3, 2], [9, 2]]);
+  assert.deepEqual(d.duplicates[0], d.perIssue.find((v) => v.issue === 3));
+});
+
+test('reportData duplicateCheck counts the pairs: same, different and not checked', () => {
+  const pair = (other, same, reason = 'r') => ({ kind: 'duplicate_check', with: other, same, reason });
+  const records = [
+    record({ issue: 5, verdict: 'duplicate', duplicateOf: 2, runs: [pair(2, true), pair(3, false)] }),
+    record({ issue: 6, verdict: 'still_broken', runs: [pair(2, false), pair(3, null, 'timeout:exit_143')] }),
+    record({ issue: 77, verdict: 'still_broken', runs: [pair(2, true)] }),
+  ];
+  const d = data({ logText: nightLog(5, 6), records });
+  assert.deepEqual(d.duplicateCheck, { pairs: 4, same: 1, different: 2, notChecked: [{ issue: 6, with: 3, reason: 'timeout:exit_143' }] });
+  assert.deepEqual(data().duplicateCheck, { pairs: 0, same: 0, different: 0, notChecked: [] });
 });
 
 test('reportData honesty is empty for a clean night', () => {

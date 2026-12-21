@@ -5,7 +5,7 @@ import { cp, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTest, checkFormatPlugin, checkProofSource, loadsCustomParseFormat } from '../../src/tools/check_test.js';
+import { checkTest, checkFormatPlugin, checkProofSource, loadsCustomParseFormat, proofLiterals } from '../../src/tools/check_test.js';
 import { runRepro } from '../../src/tools/run_repro.js';
 
 const NOT_IN_ISSUE = 'expected_not_in_issue';
@@ -1584,6 +1584,63 @@ test('loadsCustomParseFormat: throws TypeError when source is not a string', () 
   for (const source of [undefined, null, 42, {}, ['x'], true]) {
     assert.throws(() => loadsCustomParseFormat(source), TypeError, String(source));
   }
+});
+
+// ================================================================ proofLiterals
+
+test('proofLiterals: the contract example', () => {
+  const source = "const utc = require('dayjs/plugin/utc');\ntest('parses 2020', () => { assert.equal(dayjs.utc('2020-01-01').year(), 2020); });";
+  assert.deepEqual(proofLiterals(source), { plugins: ['utc'], inputs: ['2020-01-01'] });
+});
+
+test('proofLiterals: plugins and inputs are distinct and sorted', () => {
+  const source = [
+    "const utc = require('dayjs/plugin/utc');",
+    'const parse = require("dayjs/plugin/customParseFormat");',
+    "dayjs.extend(require('dayjs/plugin/utc'));",
+    "const a = ['2021-05-05', '0001-01-01', \"2021-05-05\"];",
+  ].join('\n');
+  assert.deepEqual(proofLiterals(source), { plugins: ['customParseFormat', 'utc'], inputs: ['0001-01-01', '2021-05-05'] });
+});
+
+test('proofLiterals: only require(dayjs/plugin/<name>) names a plugin', () => {
+  const source = [
+    "const dayjs = require('dayjs');",
+    "const test = require('node:test');",
+    "require('dayjs/locale/de');",
+    "const name = 'dayjs/plugin/utc';",
+  ].join('\n');
+  assert.deepEqual(proofLiterals(source), { plugins: [], inputs: [] });
+});
+
+test('proofLiterals: comments do not count', () => {
+  const source = "// require('dayjs/plugin/utc') '2020-01-01'\n/* require('dayjs/plugin/timezone'); '2021-01-01' */\ndayjs('2022-02-02');";
+  assert.deepEqual(proofLiterals(source), { plugins: [], inputs: ['2022-02-02'] });
+});
+
+test('proofLiterals: an input holds a digit and is 1 to 40 characters long', () => {
+  const longest = '1'.repeat(40);
+  const source = `f('YYYY-MM-DD', 'en', '', '5', '${longest}', '${'2'.repeat(41)}');`;
+  assert.deepEqual(proofLiterals(source).inputs, [longest, '5']);
+});
+
+test('proofLiterals: the titles of test, it and describe are no inputs, nor is a require name with a digit', () => {
+  const source = [
+    "require('dayjs/plugin/iso8601x');",
+    "describe('group 1', () => {",
+    "  it('case 2', () => { dayjs('2020-02-02'); });",
+    "  test(\"case 3\", () => { dayjs('2020-03-03'); });",
+    '});',
+  ].join('\n');
+  assert.deepEqual(proofLiterals(source), { plugins: ['iso8601x'], inputs: ['2020-02-02', '2020-03-03'] });
+});
+
+test('proofLiterals: an empty source has nothing', () => {
+  assert.deepEqual(proofLiterals(''), { plugins: [], inputs: [] });
+});
+
+test('proofLiterals: throws TypeError when source is not a string', () => {
+  for (const source of [undefined, null, 42, {}, ['x'], true]) assert.throws(() => proofLiterals(source), TypeError, String(source));
 });
 
 test('format plugin: the real proofs/929.test.cjs loads the plugin and is ok', () => {

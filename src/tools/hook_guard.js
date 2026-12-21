@@ -32,7 +32,9 @@ function linesOf(text, first = 1) {
  * 'outside_worktree'. tool_input.operation 'move_from' or 'move_to' → deny 'move'; 'delete' → a 'delete' change.
  * Otherwise the change is 'modify' with added lines = tool_input.content (Write) or tool_input.new_string (Edit),
  * numbered from 1. That change goes through guardDiff({ role, changes: [change], allowed }); any violation → deny.
- * A payload that is not an object, or a file tool without a string file_path → deny 'unreadable_payload' (fail closed).
+ * A payload that is not an object, a file tool without a string file_path, or an edit that is not a delete or a move and
+ * has no text to check (neither tool_input.content nor, for Edit and apply_patch, tool_input.new_string is a string) →
+ * deny 'unreadable_payload' (fail closed; for the missing text, path is the file's).
  *
  * @param {object} input
  * @param {object} input.payload  The hook's stdin JSON ({ hook_event_name, tool_name, tool_input, ... }).
@@ -69,9 +71,11 @@ export function checkHookPayload(input) {
   }
   const rel = relative.split(path.sep).join('/');
   if (toolInput.operation === 'move_from' || toolInput.operation === 'move_to') return deny(tool, rel, ['move']);
+  const text = tool === 'Edit' || tool === 'apply_patch' ? toolInput.new_string ?? toolInput.content : toolInput.content;
+  if (toolInput.operation !== 'delete' && typeof text !== 'string') return deny(tool, rel, ['unreadable_payload']);
   const change = toolInput.operation === 'delete'
     ? { path: rel, kind: 'delete', added: [] }
-    : { path: rel, kind: 'modify', added: linesOf(tool === 'Edit' || tool === 'apply_patch' ? toolInput.new_string ?? toolInput.content : toolInput.content) };
+    : { path: rel, kind: 'modify', added: linesOf(text) };
   const checked = guardDiff({ role, changes: [change], allowed });
   if (checked.ok) return { decision: 'allow', tool, path: rel, rules: [], reason: '' };
   return deny(tool, rel, [...new Set(checked.violations.map((v) => v.rule))]);

@@ -76,7 +76,7 @@ const HOLDOUT = JSON.stringify([
 
 const GOOD_WORDS = {
   outcome: 'ok',
-  output: { intro: 'Quokka overnight check: 2 issues were looked at.', replies: { 2: 'Quokka reply: fixed in 1.10.5.' } },
+  output: { intro: 'Quokka overnight check: {{issuesChecked}} issues were looked at.', replies: { 2: 'Quokka reply: fixed in {{fix}}.' } },
   costUsd: 0.01,
   modelRequests: 1,
   exitCode: 0,
@@ -339,6 +339,7 @@ test('reportCommand: the ledger and Omega\'s state are read; the state only for 
   const h = await harness(t, { logs: { [NIGHT]: log }, states });
   const result = await h.run(['--night-id', NIGHT]);
   assert.equal(h.listCalls.length, 1);
+  assert.equal(h.listCalls[0].dir, h.at('runs', 'ledger', NIGHT));
   assert.equal(h.stateCalls.length, 1);
   assert.equal(h.stateCalls[0].root, h.root);
   assert.equal(h.stateCalls[0].nightId, NIGHT);
@@ -575,7 +576,7 @@ test('reportCommand: --words uses SCEPTIC_MODEL when REPORTER_MODEL is not set',
   assert.equal(h.tirionCalls[0].model, 'claude-sonnet-5-5');
 });
 
-test('reportCommand: --words keeps Reporter text whose numbers and links are in the data', async (t) => {
+test('reportCommand: --words fills in the placeholders of the Reporter text', async (t) => {
   const h = await harness(t, { words: GOOD_WORDS });
   const result = await h.run(['--night-id', NIGHT, '--words']);
   assert.equal(result.exitCode, 0);
@@ -584,9 +585,21 @@ test('reportCommand: --words keeps Reporter text whose numbers and links are in 
   assert.ok(md.includes('Quokka reply: fixed in 1.10.5.'), 'the reply is in the md');
   const everything = result.files.map((file) => h.written(file)).join('\n');
   assert.ok(everything.includes('Quokka reply: fixed in 1.10.5.'));
+  assert.ok(!everything.includes('{{'), 'no placeholder is left');
 });
 
-test('reportCommand: --words rejects Reporter text with a number or a link that is not in the data', async (t) => {
+test('reportCommand: --words drops a reply that types a true number itself', async (t) => {
+  const words = { ...GOOD_WORDS, output: { intro: GOOD_WORDS.output.intro, replies: { 2: 'Zebra reply: {{fix}} fixed it, so 1.10.5 is fine.' } } };
+  const h = await harness(t, { words });
+  const result = await h.run(['--night-id', NIGHT, '--words']);
+  assert.equal(result.exitCode, 0);
+  const everything = result.files.map((file) => h.written(file)).join('\n');
+  assert.ok(everything.includes('Quokka overnight check: 2 issues were looked at.'));
+  assert.ok(!everything.includes('Zebra'));
+  assert.ok(everything.includes('This no longer reproduces'), 'the code-written reply is used');
+});
+
+test('reportCommand: --words rejects Reporter text that types a number', async (t) => {
   const h = await harness(t, { words: BAD_WORDS });
   const result = await h.run(['--night-id', NIGHT, '--words']);
   assert.equal(result.exitCode, 0, 'a rejected text is not an error');
@@ -596,12 +609,12 @@ test('reportCommand: --words rejects Reporter text with a number or a link that 
   assert.ok(everything.includes('Alpha parse bug'), 'the code-written report is still there');
 });
 
-test('reportCommand: --words rejects a made-up link in a reply but keeps a faithful intro', async (t) => {
+test('reportCommand: --words rejects a typed link in a reply but keeps a faithful intro', async (t) => {
   const words = {
     ...GOOD_WORDS,
     output: {
-      intro: 'Quokka overnight check: 2 issues were looked at.',
-      replies: { 2: 'Zebra reply: see https://github.com/other/repo/pull/99 for the test.' },
+      intro: 'Quokka overnight check: {{issuesChecked}} issues were looked at.',
+      replies: { 2: 'Zebra reply: fixed in {{fix}}, see https://github.com/other/repo for the test.' },
     },
   };
   const h = await harness(t, { words });
@@ -636,11 +649,11 @@ async function realRoot(t, { log = LOG_FINISHED, records = RECORDS, refusals = n
   const root = await mkdtemp(path.join(os.tmpdir(), 'report real '));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(path.join(root, 'eval'), { recursive: true });
-  await mkdir(path.join(root, 'runs', 'ledger'), { recursive: true });
+  await mkdir(path.join(root, 'runs', 'ledger', NIGHT), { recursive: true });
   await writeFile(path.join(root, 'eval', 'dev.json'), DEV);
   await writeFile(path.join(root, 'eval', 'holdout.json'), HOLDOUT);
   await writeFile(path.join(root, 'runs', `${NIGHT}.log`), log);
-  for (const r of records) await writeFile(path.join(root, 'runs', 'ledger', `${r.issue}.json`), JSON.stringify(r));
+  for (const r of records) await writeFile(path.join(root, 'runs', 'ledger', NIGHT, `${r.issue}.json`), JSON.stringify(r));
   if (refusals) {
     await mkdir(path.join(root, 'runs', 'refusals'), { recursive: true });
     await writeFile(path.join(root, 'runs', 'refusals', `${NIGHT}.jsonl`), refusals);
@@ -676,6 +689,123 @@ test('reportCommand defaults: a missing Omega state file gives no state, so an i
   const { result } = await realRun(root, ['--night-id', NIGHT]);
   assert.equal(result.exitCode, 0);
   assert.ok(result.data.honesty.failedWorkflows.some((f) => f.issue === 77));
+});
+
+test('reportCommand defaults: another night\'s folder and files directly under the ledger root are not read', async (t) => {
+  const root = await realRoot(t);
+  const ledger = path.join(root, 'runs', 'ledger');
+  await mkdir(path.join(ledger, OTHER_NIGHT), { recursive: true });
+  await writeFile(path.join(ledger, OTHER_NIGHT, '1.json'), JSON.stringify(record({ verdict: 'could_not_reproduce', nightId: OTHER_NIGHT })));
+  await writeFile(path.join(ledger, '2.json'), JSON.stringify(record({ issue: 2, verdict: 'could_not_reproduce' })));
+  const { result } = await realRun(root, ['--night-id', NIGHT]);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.data.verdictCounts.still_broken, 1);
+  assert.equal(result.data.verdictCounts.already_fixed, 1);
+  assert.equal(result.data.verdictCounts.could_not_reproduce, 0);
+});
+
+// ---------- a fix PR another night opened ----------
+
+const EARLIER = 'night-2026-12-20';
+const WAITING_URL = 'https://github.com/fork/dayjs/pull/130';
+const fixOf = (outcome, number, url) => ({ mode: 'sonar', fix: { outcome, reason: null, pr: { number, url }, attempts: 1, costUsd: 0.2 } });
+
+/** Adds another night's record of an issue, with its fix result, to a real root. */
+async function addOtherFix(root, issue, outcome = 'opened') {
+  const dir = path.join(root, 'runs', 'ledger', EARLIER);
+  await mkdir(dir, { recursive: true });
+  const other = record({ issue, nightId: EARLIER, verdict: 'still_broken', gate: fixOf(outcome, 130, WAITING_URL), updatedAt: '2026-12-20T02:00:00Z' });
+  await writeFile(path.join(dir, `${issue}.json`), JSON.stringify(other));
+}
+
+/** A real run: its data and the text of the four files, by extension (docs/index.html as `page`). */
+async function reportTexts(root) {
+  const { result } = await realRun(root, ['--night-id', NIGHT]);
+  assert.equal(result.exitCode, 0);
+  const read = (...parts) => readFile(path.join(root, ...parts), 'utf8');
+  return {
+    data: result.data,
+    md: await read('reports', 'morning-2026-12-21.md'),
+    html: await read('reports', 'morning-2026-12-21.html'),
+    json: await read('reports', 'morning-2026-12-21.json'),
+    page: await read('docs', 'index.html'),
+  };
+}
+
+test('reportCommand defaults: a confirmed bug shows the fix PR another night opened, waiting but not opened', async (t) => {
+  const root = await realRoot(t);
+  await addOtherFix(root, 1);
+  const r = await reportTexts(root);
+  for (const d of [r.data, JSON.parse(r.json)]) {
+    const view = d.confirmed.find((v) => v.issue === 1);
+    assert.deepEqual(view.fixPr, { number: 130, url: WAITING_URL });
+    assert.equal(view.fixFrom, EARLIER);
+    assert.equal(view.fixOutcome, null);
+    assert.equal(view.fixReason, null);
+    assert.equal(d.fixes.opened, 0);
+    assert.equal(d.fixes.waiting, 1);
+  }
+  for (const text of [r.md, r.html, r.page]) {
+    assert.ok(text.includes(WAITING_URL));
+    assert.ok(text.includes(` (from ${EARLIER})`));
+  }
+});
+
+test('reportCommand defaults: a night with its own fix result keeps it', async (t) => {
+  const ownUrl = 'https://github.com/fork/dayjs/pull/140';
+  const root = await realRoot(t, { records: [record({ verdict: 'still_broken', gate: fixOf('opened', 140, ownUrl) }), RECORDS[1]] });
+  await addOtherFix(root, 1);
+  const r = await reportTexts(root);
+  const view = r.data.confirmed[0];
+  assert.equal(view.fixPr.number, 140);
+  assert.equal(view.fixFrom, null);
+  assert.equal(view.fixOutcome, 'opened');
+  assert.equal(r.data.fixes.opened, 1);
+  assert.equal(r.data.fixes.waiting, 1);
+  for (const text of [r.md, r.html, r.page]) {
+    assert.ok(text.includes(ownUrl));
+    assert.ok(!text.includes(WAITING_URL));
+    assert.ok(!text.includes('(from '));
+  }
+});
+
+for (const [name, issue, outcome] of [
+  ['a waiting PR for an issue with another verdict', 2, 'opened'],
+  ['another night\'s failed fix', 1, 'gate_failed'],
+]) {
+  test(`reportCommand defaults: ${name} leaves the report as it was`, async (t) => {
+    const root = await realRoot(t);
+    const before = await reportTexts(root);
+    await addOtherFix(root, issue, outcome);
+    const after = await reportTexts(root);
+    assert.deepEqual(after, before);
+    assert.ok(after.data.perIssue.every((v) => v.fixFrom === null));
+    assert.equal(after.data.fixes.waiting, 0);
+    assert.ok(!after.md.includes('(from '));
+  });
+}
+
+test('reportCommand: waitingFixPr is asked only for this night\'s still_broken records without a fix result', async (t) => {
+  const asked = [];
+  const records = [
+    ...RECORDS,
+    record({ issue: 5, verdict: 'still_broken', gate: fixOf('no_fix', 1, null) }),
+    record({ issue: 6, verdict: 'still_broken', nightId: OTHER_NIGHT }),
+    record({ issue: 7, verdict: 'could_not_reproduce' }),
+    record({ issue: 8, verdict: null }),
+  ];
+  const h = await harness(t, { records });
+  const result = await h.run(['--night-id', NIGHT], {
+    waitingFixPr: async (input) => {
+      asked.push(input);
+      return input.issue === 1 ? { nightId: 'trial-7', number: 77, url: WAITING_URL, outcome: 'updated' } : null;
+    },
+  });
+  assert.equal(result.exitCode, 0);
+  const ledgerRoot = h.at('runs', 'ledger');
+  assert.deepEqual(asked.toSorted((a, b) => a.issue - b.issue), [1, 101].map((issue) => ({ ledgerRoot, issue, exceptNight: NIGHT })));
+  assert.deepEqual(result.data.confirmed.map((v) => [v.issue, v.fixPr, v.fixFrom]), [[1, { number: 77, url: WAITING_URL }, 'trial-7']]);
+  assert.ok(h.written(h.at('reports', 'morning-2026-12-21.md')).includes(' (from trial-7)'));
 });
 
 test('reportCommand defaults: a missing log exits 2 and writes nothing', async (t) => {

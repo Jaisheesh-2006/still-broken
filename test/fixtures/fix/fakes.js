@@ -94,7 +94,8 @@ export function fixConfig(root, extra = {}) {
   };
 }
 
-export const ledgerDirOf = (root) => path.join(root, 'runs', 'ledger');
+/** The ledger folder of one night (default NIGHT), where the fix pass reads and writes its records. */
+export const ledgerDirOf = (root, nightId = NIGHT) => path.join(root, 'runs', 'ledger', nightId);
 export const workDirOf = (root, issue) => path.join(root, 'work dir', `issue-${issue}`);
 
 /**

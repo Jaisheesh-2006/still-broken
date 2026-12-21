@@ -18,7 +18,7 @@ test('example 1: commit vs fixCommit, case-insensitive; a null commit joins noth
   const result = groupDuplicates([{ issue: 929, commit: 'ABC123' }, { issue: 1001, fixCommit: 'abc123' }, { issue: 1200, commit: null }]);
   assert.deepEqual(result, {
     groups: [{ key: 'abc123', kind: 'commit', issues: [929, 1001] }],
-    duplicateOf: { 1001: 929 },
+    sameAs: { 1001: 929 },
   });
 });
 
@@ -33,25 +33,25 @@ test('example 2: a commit group and a line group joined through issue 3', () => 
       { key: 'f00', kind: 'commit', issues: [3, 9] },
       { key: 'src/index.js:10', kind: 'line', issues: [3, 5] },
     ],
-    duplicateOf: { 5: 3, 9: 3 },
+    sameAs: { 5: 3, 9: 3 },
   });
 });
 
 test('example 3: different lines share nothing', () => {
   assert.deepEqual(groupDuplicates([{ issue: 1, failingLine: 'a.js:1' }, { issue: 2, failingLine: 'a.js:2' }]), {
     groups: [],
-    duplicateOf: {},
+    sameAs: {},
   });
 });
 
-test('empty input gives empty groups and duplicateOf', () => {
-  assert.deepEqual(groupDuplicates([]), { groups: [], duplicateOf: {} });
+test('empty input gives empty groups and sameAs', () => {
+  assert.deepEqual(groupDuplicates([]), { groups: [], sameAs: {} });
 });
 
 test('records with no keys at all share nothing', () => {
   assert.deepEqual(groupDuplicates([{ issue: 1 }, { issue: 2 }, { issue: 3, commit: null, failingLine: null }]), {
     groups: [],
-    duplicateOf: {},
+    sameAs: {},
   });
 });
 
@@ -64,7 +64,7 @@ test('fixCommit wins over commit when it is a string', () => {
     { issue: 1, fixCommit: 'aaa', commit: 'bbb' },
     { issue: 2, commit: 'bbb' },
   ]);
-  assert.deepEqual(result, { groups: [], duplicateOf: {} });
+  assert.deepEqual(result, { groups: [], sameAs: {} });
 });
 
 test('fixCommit null or undefined falls back to commit', () => {
@@ -75,7 +75,7 @@ test('fixCommit null or undefined falls back to commit', () => {
   ]);
   assert.deepEqual(result, {
     groups: [{ key: 'bbb', kind: 'commit', issues: [1, 2, 3] }],
-    duplicateOf: { 2: 1, 3: 1 },
+    sameAs: { 2: 1, 3: 1 },
   });
 });
 
@@ -84,7 +84,7 @@ test("fixCommit '' is read (it is not null/undefined) and means no commit; commi
     { issue: 1, fixCommit: '', commit: 'bbb' },
     { issue: 2, commit: 'bbb' },
   ]);
-  assert.deepEqual(result, { groups: [], duplicateOf: {} });
+  assert.deepEqual(result, { groups: [], sameAs: {} });
 });
 
 test('commits are trimmed and lower-cased', () => {
@@ -94,7 +94,7 @@ test('commits are trimmed and lower-cased', () => {
   ]);
   assert.deepEqual(result, {
     groups: [{ key: 'deadbeef', kind: 'commit', issues: [7, 8] }],
-    duplicateOf: { 8: 7 },
+    sameAs: { 8: 7 },
   });
 });
 
@@ -104,7 +104,7 @@ test('whitespace-only commits mean no commit', () => {
     { issue: 2, commit: '\t' },
     { issue: 3, fixCommit: ' ' },
   ]);
-  assert.deepEqual(result, { groups: [], duplicateOf: {} });
+  assert.deepEqual(result, { groups: [], sameAs: {} });
 });
 
 test('commits are compared exactly: no short-SHA prefix matching', () => {
@@ -112,7 +112,7 @@ test('commits are compared exactly: no short-SHA prefix matching', () => {
     { issue: 1, commit: 'abc123' },
     { issue: 2, commit: 'abc123def456' },
   ]);
-  assert.deepEqual(result, { groups: [], duplicateOf: {} });
+  assert.deepEqual(result, { groups: [], sameAs: {} });
 });
 
 // ---------------------------------------------------------------------------
@@ -126,7 +126,7 @@ test('lines are trimmed and backslashes become slashes', () => {
   ]);
   assert.deepEqual(result, {
     groups: [{ key: 'src/plugin/utc/index.js:42', kind: 'line', issues: [2, 4] }],
-    duplicateOf: { 4: 2 },
+    sameAs: { 4: 2 },
   });
 });
 
@@ -137,7 +137,7 @@ test('blank, null and missing lines mean no line', () => {
     { issue: 3, failingLine: null },
     { issue: 4 },
   ]);
-  assert.deepEqual(result, { groups: [], duplicateOf: {} });
+  assert.deepEqual(result, { groups: [], sameAs: {} });
 });
 
 test('a line key held by one record and a commit key held by one record make no group', () => {
@@ -145,7 +145,7 @@ test('a line key held by one record and a commit key held by one record make no 
     { issue: 1, commit: 'aaa', failingLine: 'a.js:1' },
     { issue: 2, commit: 'bbb', failingLine: 'a.js:2' },
   ]);
-  assert.deepEqual(result, { groups: [], duplicateOf: {} });
+  assert.deepEqual(result, { groups: [], sameAs: {} });
 });
 
 // ---------------------------------------------------------------------------
@@ -163,7 +163,7 @@ test('transitive joining: 1–2 share a commit, 2–3 share a line → one set w
       { key: 'c1', kind: 'commit', issues: [1, 2] },
       { key: 'x.js:3', kind: 'line', issues: [2, 3] },
     ],
-    duplicateOf: { 2: 1, 3: 1 },
+    sameAs: { 2: 1, 3: 1 },
   });
 });
 
@@ -180,7 +180,7 @@ test('transitive joining over three groups: the lowest issue of the whole set is
       { key: 'b.js:2', kind: 'line', issues: [20, 30] },
       { key: 'aaa', kind: 'commit', issues: [30, 40] },
     ],
-    duplicateOf: { 20: 10, 30: 10, 40: 10 },
+    sameAs: { 20: 10, 30: 10, 40: 10 },
   });
 });
 
@@ -197,7 +197,7 @@ test('separate sets each keep their own original', () => {
       { key: 'aaa', kind: 'commit', issues: [1, 2] },
       { key: 'bbb', kind: 'commit', issues: [3, 4] },
     ],
-    duplicateOf: { 2: 1, 4: 3 },
+    sameAs: { 2: 1, 4: 3 },
   });
 });
 
@@ -214,7 +214,7 @@ test('groups are ordered by lowest issue, then commit before line; issues ascend
     { key: 'a.js:1', kind: 'line', issues: [1, 3] },
     { key: 'z.js:9', kind: 'line', issues: [12, 50] },
   ]);
-  assert.deepEqual(result.duplicateOf, { 2: 1, 3: 1, 50: 12 });
+  assert.deepEqual(result.sameAs, { 2: 1, 3: 1, 50: 12 });
 });
 
 test('the original is not a key and issues in no group are not keys', () => {
@@ -223,11 +223,11 @@ test('the original is not a key and issues in no group are not keys', () => {
     { issue: 2, commit: 'aaa' },
     { issue: 3, commit: 'lonely' },
   ]);
-  assert.deepEqual(Object.keys(result.duplicateOf), ['2']);
-  assert.equal(result.duplicateOf[2], 1);
-  assert.equal(typeof result.duplicateOf['2'], 'number');
-  assert.ok(!Object.hasOwn(result.duplicateOf, '1'));
-  assert.ok(!Object.hasOwn(result.duplicateOf, '3'));
+  assert.deepEqual(Object.keys(result.sameAs), ['2']);
+  assert.equal(result.sameAs[2], 1);
+  assert.equal(typeof result.sameAs['2'], 'number');
+  assert.ok(!Object.hasOwn(result.sameAs, '1'));
+  assert.ok(!Object.hasOwn(result.sameAs, '3'));
 });
 
 test('other fields are ignored, so full ledger records may be passed', () => {
@@ -235,7 +235,7 @@ test('other fields are ignored, so full ledger records may be passed', () => {
     { issue: 929, verdict: 'already_fixed', fixVersion: '1.8.2', commit: 'abc', proof: { runs: [1, 2] } },
     { issue: 930, verdict: 'still_broken', commit: 'abc', title: 'something' },
   ]);
-  assert.deepEqual(result, { groups: [{ key: 'abc', kind: 'commit', issues: [929, 930] }], duplicateOf: { 930: 929 } });
+  assert.deepEqual(result, { groups: [{ key: 'abc', kind: 'commit', issues: [929, 930] }], sameAs: { 930: 929 } });
 });
 
 test('pure: the input is not modified, and the result is plain JSON', () => {
@@ -293,5 +293,5 @@ test('commit is not validated when fixCommit is the field read', () => {
     { issue: 1, fixCommit: 'abc', commit: 123 },
     { issue: 2, fixCommit: 'abc' },
   ]);
-  assert.deepEqual(result, { groups: [{ key: 'abc', kind: 'commit', issues: [1, 2] }], duplicateOf: { 2: 1 } });
+  assert.deepEqual(result, { groups: [{ key: 'abc', kind: 'commit', issues: [1, 2] }], sameAs: { 2: 1 } });
 });
