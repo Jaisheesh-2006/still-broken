@@ -213,6 +213,47 @@ test('bisectCommit: finds the first fixed commit wherever it is in the range', a
   }
 });
 
+test("bisectCommit: git's quoted wording of the final sentence (Git 2.56) still gives found", async (t) => {
+  const env = await bisectEnv(t, { quotedTerm: true });
+  let output = '';
+  const run = async (file, args, options) => {
+    const result = await env.repo.run(file, args, options);
+    if (args[1] === 'run') output = result.stdout;
+    return result;
+  };
+  const result = await bisectCommit({ ...env.input, run });
+  assert.ok(output.includes(`${shaOf(5)} is the first 'fixed' commit`), output);
+  assert.equal(result.outcome, 'found', JSON.stringify(result));
+  assert.equal(result.commit, shaOf(5));
+  assert.equal(env.repo.log.at(-1), 'bisect reset');
+});
+
+test('bisectCommit: exit code 0 without a ref to a commit saved as fixed is bisect_failed:0, and the bisect is reset (Order, step 5)', async (t) => {
+  // The bisect tests 4, 6 and 5 between the ends 0 and 8, so commit 4 is saved as 'broken' and commit 7 is not saved.
+  for (const [name, answer] of [
+    ['the ref is missing', { code: 128, stdout: '', stderr: 'fatal: Needed a single revision' }],
+    ['its commit was saved as broken', { code: 0, stdout: `${shaOf(4)}\n`, stderr: '' }],
+    ['its commit was never tested', { code: 0, stdout: `${shaOf(7)}\n`, stderr: '' }],
+    ['not a full SHA', { code: 0, stdout: `${shaOf(5).slice(0, 10)}\n`, stderr: '' }],
+  ]) {
+    const env = await bisectEnv(t);
+    let bisectingWhenRead = null;
+    const run = async (file, args, options) => {
+      if (args.at(-1) !== 'refs/bisect/fixed') return env.repo.run(file, args, options);
+      bisectingWhenRead = env.repo.state.bisecting;
+      return answer;
+    };
+    const result = await bisectCommit({ ...env.input, run });
+    const saved = await savedIn(env.progress);
+    assert.equal(saved[shaOf(4)], 'broken');
+    assert.equal(saved[shaOf(7)], undefined);
+    assert.deepEqual(result, versionLevel('bisect_failed:0', Object.keys(saved).length), name);
+    assert.equal(bisectingWhenRead, true, `${name}: the ref is read before the last reset`);
+    assert.equal(env.repo.log.at(-1), 'bisect reset', name);
+    assert.equal(env.repo.state.bisecting, false, name);
+  }
+});
+
 test('bisectCommit: a leftover bisect is reset after both ends are tested, just before the new one starts (Order, step 4)', async (t) => {
   const env = await bisectEnv(t);
   await bisectCommit(env.input);

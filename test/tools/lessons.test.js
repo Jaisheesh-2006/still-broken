@@ -216,6 +216,28 @@ test('recallLesson: the newest live lesson wins, whatever order they were saved 
   }
 });
 
+test('recallLesson: with the same createdAt the later expiresAt wins, whichever order the store lists them in', async () => {
+  for (const [older, newer] of [[NIGHT_1, NIGHT_2], [NIGHT_2, NIGHT_1]]) {
+    for (const newestFirst of [false, true]) {
+      const m = fakeMemory();
+      await m.save({ nightId: older, records: [failed(961, { reason: `reason_of_${older}` })] });
+      await m.save({ nightId: newer, records: [failed(961, { reason: `reason_of_${newer}` })], now: () => NOW + DAY });
+      const list = m.store.list.bind(m.store);
+      let listed = [];
+      m.store.list = async (...args) => {
+        const records = (await list(...args)).map((r) => ({ ...r, createdAt: '2026-12-21T01:00:00.000Z' }));
+        listed = records.sort((a, b) => (a.tags.includes(newer) === newestFirst ? -1 : 1) - (b.tags.includes(newer) === newestFirst ? -1 : 1));
+        return listed;
+      };
+      const lesson = await m.recall(961, { now: () => NOW + 2 * DAY });
+      const label = `${newer} is newer, listed ${newestFirst ? 'first' : 'last'}`;
+      assert.equal(listed.length, 2, 'both lessons were listed');
+      assert.equal(lesson.nightId, newer, label);
+      assert.equal(lesson.reason, `reason_of_${newer}`, label);
+    }
+  }
+});
+
 test("recallLesson: notFrom ignores that night's own lesson and falls back to an earlier one", async () => {
   const m = fakeMemory();
   await m.save({ nightId: NIGHT_2, records: [failed(961)], now: () => NOW + DAY });

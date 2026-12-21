@@ -18,7 +18,6 @@ export const COMMIT_OUTCOMES = Object.freeze(['broken', 'fixed', 'untestable']);
 export const CAP_MARKERS = Object.freeze({ steps: 'bisect_step: step cap reached', time: 'bisect_step: time cap reached' });
 
 const SHA = /^[0-9a-f]{40}$/;
-const FIRST_FIXED = /^([0-9a-f]{40}) is the first fixed commit/m;
 
 async function readProgress(file) {
   try {
@@ -153,8 +152,12 @@ function checkInput(input) {
  *      last failing one must be 'broken' and the first passing one 'fixed', else 'version_level' 'ends_differ:v<version> <outcome>'.
  *   4. `git bisect reset` (a leftover of a crash), `git bisect start --term-old=broken --term-new=fixed <good> <bad>`, then
  *      `git bisect run <nodeExe> BISECT_SCRIPT ...`, one bisect_step per commit, and `git bisect reset` again at the end, always.
- *   git names '<sha> is the first fixed commit' → 'found'. Otherwise 'version_level' with 'step_cap' or 'time_cap' (a cap was
- *   reached), 'untestable_commits' (git exit code 2: only commits that can't be built or run are left), or 'bisect_failed:<exit code>'.
+ *   5. When `git bisect run` exits 0, the commit is read before that last reset with `git rev-parse --verify refs/bisect/fixed`,
+ *      the ref where git keeps the earliest commit known to be fixed. It counts only when that exits 0, prints a full 40-hex SHA,
+ *      and that commit's saved outcome is 'fixed' → 'found'. git's sentence naming the commit is never read: its wording changes
+ *      between versions (Git 2.56 quotes the term: "is the first 'fixed' commit").
+ *   Otherwise 'version_level' with 'step_cap' or 'time_cap' (a cap was reached), 'untestable_commits' (git exit code 2: only
+ *   commits that can't be built or run are left), or 'bisect_failed:<exit code>' ('bisect_failed:0' when step 5 refuses the ref).
  * Restart-safe: every commit's outcome is saved (bisectProgressFile) before git moves on, so a rerun starts the bisect again and
  * walks through the saved outcomes without building them.
  *
@@ -195,6 +198,14 @@ export async function bisectCommit(input) {
     return { outcome: commit ? 'found' : 'version_level', commit, reason, tested, summary };
   };
 
+  /** The commit a finished bisect ended on, or null when its ref is missing or was not saved as fixed. */
+  const firstFixed = async () => {
+    const ref = await git(['rev-parse', '--verify', 'refs/bisect/fixed']);
+    const sha = String(ref.stdout ?? '').trim();
+    if (ref.code !== 0 || !SHA.test(sha)) return null;
+    return (await readProgress(progressFile))[sha] === 'fixed' ? sha : null;
+  };
+
   const ends = [];
   for (const [version, wanted] of [[lastBad, 'broken'], [firstGood, 'fixed']]) {
     const found = await git(['rev-parse', '--verify', `v${version}^{commit}`]);
@@ -216,9 +227,9 @@ export async function bisectCommit(input) {
       'bisect', 'run', nodeExe, BISECT_SCRIPT, '--fork', forkDir, '--proof', proofFile, '--tz', tz, '--cache', cacheDir,
       '--progress', progressFile, '--max-commits', String(maxCommits), '--deadline', String(deadline),
     ], { timeout: timeoutMs + 300_000 });
+    const commit = ran.code === 0 ? await firstFixed() : null;
+    if (commit) return done(commit, null);
     const output = `${ran.stdout ?? ''}\n${ran.stderr ?? ''}`;
-    const first = ran.code === 0 ? FIRST_FIXED.exec(output) : null;
-    if (first) return done(first[1], null);
     if (output.includes(CAP_MARKERS.steps)) return done(null, 'step_cap');
     if (output.includes(CAP_MARKERS.time)) return done(null, 'time_cap');
     return done(null, ran.code === 2 ? 'untestable_commits' : `bisect_failed:${ran.code}`);

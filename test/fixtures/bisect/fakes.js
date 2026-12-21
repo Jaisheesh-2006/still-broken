@@ -77,11 +77,13 @@ export function writeFakeBabel(forkDir) {
  *   notAncestor: true                                   fail: { checkout|start|run|reset: { code, stderr } }
  *   runThrows: an Error for `bisect run`                 bisectOutput: { code, stdout } to answer `bisect run` with
  *   killAfter: `bisect run` throws after this many steps stepNow: the clock of the steps
+ *   quotedTerm: true for the final sentence of Git 2.56 ("is the first 'fixed' commit"), else that of Git 2.45
+ * As in git, refs/bisect/fixed is the fixed end after `bisect start`, then each commit answered 'fixed'; `bisect reset` deletes it.
  * log: what happened, in order ('checkout 0', 'test 0', 'bisect start', ...). builds: the commits built, in order.
  */
 export function makeRepo({ size = 9, fixedAt = 5, ...scenario } = {}) {
   const shas = Array.from({ length: size }, (_, i) => shaOf(i));
-  const state = { head: null, start: null, bisecting: false };
+  const state = { head: null, start: null, bisecting: false, fixedRef: null };
   const tags = scenario.tags ?? { 'v1.10.4': 0, 'v1.10.5': size - 1 };
   const log = [];
   const calls = [];
@@ -121,18 +123,23 @@ export function makeRepo({ size = 9, fixedAt = 5, ...scenario } = {}) {
       const { exitCode } = await runBisectStep({ argv, cwd, now: () => scenario.stepNow ?? 0, print: (line) => out.push(line), run, test });
       if (exitCode === 255) return answer(255, `${out.join('\n')}\n`, 'error: bisect run failed: exit code 255');
       if (exitCode === 0) lo = mid;
-      else if (exitCode === 1) hi = mid;
+      else if (exitCode === 1) {
+        hi = mid;
+        state.fixedRef = mid;
+      }
       else skipped.add(mid);
     }
     if (hi - lo > 1) return answer(2, `${out.join('\n')}\nThere are only 'skip'ped commits left to test.\n`);
-    return answer(0, `${out.join('\n')}\n${shas[hi]} is the first fixed commit\ncommit ${shas[hi]}\n    fix: it (#1)\n`);
+    const term = scenario.quotedTerm ? "'fixed'" : 'fixed';
+    return answer(0, `${out.join('\n')}\n${shas[hi]} is the first ${term} commit\ncommit ${shas[hi]}\n    fix: it (#1)\n`);
   }
 
   async function run(file, args, options = {}) {
     calls.push({ file, args: [...args], options });
     const indexOf = (ref) => (shas.includes(ref) ? shas.indexOf(ref) : tags[ref.replace('^{commit}', '')] ?? -1);
     if (args[0] === 'rev-parse') {
-      const index = args.at(-1) === 'HEAD' ? state.head : indexOf(args.at(-1));
+      const moving = { HEAD: state.head, 'refs/bisect/fixed': state.fixedRef };
+      const index = args.at(-1) in moving ? moving[args.at(-1)] : indexOf(args.at(-1));
       return index === null || index < 0 ? answer(128, '', 'fatal: Needed a single revision') : answer(0, `${shas[index]}\n`);
     }
     if (args[0] === 'merge-base') {
@@ -146,10 +153,14 @@ export function makeRepo({ size = 9, fixedAt = 5, ...scenario } = {}) {
     }
     if (args[0] === 'bisect') {
       log.push(`bisect ${args[1]}`);
-      if (args[1] === 'reset') state.bisecting = false;
+      if (args[1] === 'reset') {
+        state.bisecting = false;
+        state.fixedRef = null;
+      }
       if (args[1] === 'start') {
         state.bisecting = true;
         state.start = [indexOf(args.at(-1)), indexOf(args.at(-2))];
+        state.fixedRef = state.start[1];
       }
       return failed(args[1]) ?? (args[1] === 'run' ? bisectRun(args.slice(4), options.cwd) : answer());
     }

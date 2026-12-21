@@ -46,6 +46,15 @@ async function liveLessons(store, now) {
   return memories.map(lessonOf).filter((l) => l !== null && (l.expiresAt === null || Date.parse(l.expiresAt) > now()));
 }
 
+/**
+ * Sorts the newest lesson first: by expiresAt, which comes from the caller's clock, and by createdAt (Omega's own clock, where
+ * two saves can share a millisecond) only when an expiresAt is missing or both are equal.
+ */
+function newestFirst(a, b) {
+  const byExpiry = a.expiresAt === null || b.expiresAt === null ? 0 : Date.parse(b.expiresAt) - Date.parse(a.expiresAt);
+  return byExpiry || (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+}
+
 /** Why each of the night's attempts failed, in order (the judge's reason codes). */
 function attemptReasons(record) {
   const runs = Array.isArray(record.runs) ? record.runs : [];
@@ -114,7 +123,8 @@ export async function saveLessons(input) {
 }
 
 /**
- * The newest live lesson about one issue.
+ * The newest live lesson about one issue: the one with the latest expiresAt (its save time by saveLessons' `now`, plus 14 days).
+ * createdAt, which Omega sets from the real clock, decides only between two lessons when an expiresAt is missing or both are equal.
  * @param {object} input
  * @param {string} input.file  Absolute path, as lessonsFileFor. A missing file means no lesson, and is not created.
  * @param {number} input.issue
@@ -138,7 +148,7 @@ export async function recallLesson(input) {
   const store = await openStore(file);
   try {
     const found = (await liveLessons(store, now)).filter((l) => l.issue === issue && l.nightId !== notFrom)
-      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0))[0];
+      .sort(newestFirst)[0];
     return found ? { nightId: found.nightId, reason: found.reason, attempts: found.attempts, proofFile: found.proofFile } : null;
   } finally {
     await store.close?.();
