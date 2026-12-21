@@ -3,7 +3,7 @@
   "title": "[BUG] dayjs \"YYMMDD\" Parsing, Formatting Issue",
   "verdict": "could_not_reproduce",
   "reason": "weak_test:missing_plugin:customParseFormat",
-  "proofFile": "runs/proofs/trial-2026-12-21h/2382.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21i/2382.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.11.7",
@@ -26,8 +26,8 @@
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -63,6 +63,22 @@
       "zone": "UTC"
     },
     {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.7",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-9"
+    },
+    {
       "kind": "attempt",
       "attempt": 2,
       "proof": "written",
@@ -85,7 +101,7 @@
       },
       "failures": [
         {
-          "name": "dayjs(str, \"YYMMDD\") reads 230701 and 230702 as July 2023 dates",
+          "name": "dayjs parses and formats YYMMDD round trip without plugins",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n'070101' !== '230701'\n"
         }
@@ -102,14 +118,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": null,
-    "sonar": null,
-    "merge": null,
-    "coverage": null,
-    "publish": "closed"
+    "mode": "skipped"
   },
-  "nightId": "trial-2026-12-21h",
-  "costUsd": 0.106533,
-  "updatedAt": "2026-12-21T05:58:38.878Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.103187,
+  "updatedAt": "2026-12-21T08:00:09.033Z"
 }

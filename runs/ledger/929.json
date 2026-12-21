@@ -1,9 +1,9 @@
 {
   "issue": 929,
   "title": "customParseFormat strict mode bug",
-  "verdict": "could_not_reproduce",
-  "reason": "weak_test:no_expected_from_issue",
-  "proofFile": "runs/proofs/trial-2026-12-21h/929.test.cjs",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21i/929.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.8.28",
@@ -15,9 +15,42 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "weak_test:no_expected_from_issue",
-      "retry": true,
-      "sceptic": null
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact format and its listed input strings in strict mode, and asserts only that they are valid, as the issue expects. In UTC the +0600 and -0200 inputs still trigger the reported offset mismatch, and nothing depends on the clock, machine or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.28",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict customParseFormat accepts strings whose offset differs from local",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -34,39 +67,9 @@
       },
       "failures": [
         {
-          "name": "strict customParseFormat accepts a ZZ offset that differs from local",
+          "name": "strict customParseFormat accepts strings whose offset differs from local",
           "kind": "assertion",
           "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
-        }
-      ],
-      "zone": "UTC"
-    },
-    {
-      "kind": "attempt",
-      "attempt": 2,
-      "proof": "written",
-      "reason": "weak_test:no_expected_from_issue",
-      "retry": false,
-      "sceptic": null
-    },
-    {
-      "kind": "repro",
-      "attempt": 2,
-      "version": "1.11.23",
-      "outcome": "failed_assertion",
-      "reason": "assertion_failed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 0,
-        "failed": 1,
-        "skipped": 0
-      },
-      "failures": [
-        {
-          "name": "strict customParseFormat parses a ZZ offset that differs from local",
-          "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
         }
       ],
       "zone": "UTC"
@@ -81,14 +84,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": null,
-    "sonar": null,
-    "merge": null,
-    "coverage": null,
-    "publish": "none"
+    "mode": "skipped"
   },
-  "nightId": "trial-2026-12-21h",
-  "costUsd": 0.145241,
-  "updatedAt": "2026-12-21T05:21:56.576Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.248577,
+  "updatedAt": "2026-12-21T07:50:03.912Z"
 }

@@ -1,137 +1,76 @@
 {
   "issue": 2266,
   "title": "Setting minute make hour invalid",
-  "verdict": "could_not_reproduce",
-  "reason": "passes_on_both",
-  "proofFile": "runs/proofs/trial-2026-12-21h/2266.test.cjs",
-  "tz": "UTC",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-21i/2266.test.cjs",
+  "tz": "Etc/GMT-3",
   "versions": {
     "reported": "1.11.7",
     "latest": "1.11.23",
-    "fix": null
+    "fix": "1.11.12"
   },
   "runs": [
     {
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "passes_on_both",
-      "retry": true,
-      "sceptic": {
-        "skipped": true,
-        "veto": false,
-        "reason": "not_needed:passes_on_both"
-      }
-    },
-    {
-      "kind": "gate",
-      "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": []
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.11.7",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 1,
-        "failed": 0,
-        "skipped": 0
-      },
-      "failures": [],
-      "zone": "UTC"
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.11.23",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 1,
-        "failed": 0,
-        "skipped": 0
-      },
-      "failures": [],
-      "zone": "UTC"
-    },
-    {
-      "kind": "repro",
-      "attempt": 1,
-      "version": "1.11.7",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "Europe/Dublin",
-      "tzOffsetMinutes": 0,
-      "tests": {
-        "passed": 1,
-        "failed": 0,
-        "skipped": 0
-      },
-      "failures": [],
-      "zone": "Europe/Dublin"
-    },
-    {
-      "kind": "attempt",
-      "attempt": 2,
-      "proof": "written",
-      "reason": "passes_on_both",
+      "reason": "fixed_by_version",
       "retry": false,
       "sceptic": {
-        "skipped": true,
+        "skipped": false,
         "veto": false,
-        "reason": "not_needed:passes_on_both"
+        "reason": "The test runs the issue's exact code (dayjs().tz('Europe/Dublin') then .minute(0)) with the clock frozen at the reported moment, and both expected strings come directly from the issue. In Etc/GMT-3 the final assertion targets exactly the reported hour shift (07:00:09 instead of 10:00:09), so it fails while the bug is present and passes once it is fixed."
       }
     },
     {
       "kind": "gate",
-      "attempt": 2,
-      "outcome": "passed",
-      "reason": "ok",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
       "kind": "repro",
-      "attempt": 2,
+      "attempt": 1,
       "version": "1.11.7",
-      "outcome": "passed",
-      "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
       "tests": {
-        "passed": 1,
-        "failed": 0,
+        "passed": 0,
+        "failed": 1,
         "skipped": 0
       },
-      "failures": [],
-      "zone": "UTC"
+      "failures": [
+        {
+          "name": "setting minute on a Europe/Dublin tz instance keeps the hour",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2023-03-23T07:00:09+00:00Z'\n- '2023-03-23T10:00:09+00:00Z'\n              ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
     },
     {
       "kind": "repro",
-      "attempt": 2,
+      "attempt": 1,
       "version": "1.11.23",
       "outcome": "passed",
       "reason": "all_passed",
-      "tz": "UTC",
-      "tzOffsetMinutes": 0,
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
       "tests": {
         "passed": 1,
         "failed": 0,
         "skipped": 0
       },
       "failures": [],
-      "zone": "UTC"
+      "zone": "Etc/GMT-3"
     },
     {
       "kind": "repro",
-      "attempt": 2,
+      "attempt": 1,
       "version": "1.11.7",
       "outcome": "passed",
       "reason": "all_passed",
@@ -144,6 +83,35 @@
       },
       "failures": [],
       "zone": "Europe/Dublin"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.11",
+      "firstGood": "1.11.12",
+      "probes": [
+        {
+          "version": "1.11.15",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.13",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
     },
     {
       "kind": "level",
@@ -155,24 +123,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": {
-      "number": 123,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/123",
-      "headSha": "e8d7540280b22ff155654eac93a8bf8241829a62",
-      "outcome": "updated"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
-    "merge": null,
-    "coverage": null,
-    "publish": "closed"
+    "mode": "skipped"
   },
-  "nightId": "trial-2026-12-21h",
-  "costUsd": 0.18173699999999998,
-  "updatedAt": "2026-12-21T05:55:46.491Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.18041000000000001,
+  "updatedAt": "2026-12-21T07:59:26.920Z"
 }

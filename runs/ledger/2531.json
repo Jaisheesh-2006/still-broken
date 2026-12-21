@@ -3,7 +3,7 @@
   "title": "add method with a duration with a fractional second gets rounded up",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/trial-2026-12-21h/2531.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21i/2531.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.11.10",
@@ -20,14 +20,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test uses the issue's exact input (a 1.5 second duration) and API calls, and asserts both diffs the issue lists equal the expected 0, so it fails on an assertion while the bug is present. Replacing the current date with a fixed one makes it deterministic without changing the reported behaviour."
+        "reason": "The test uses the issue's own input (a 1.5 second duration) and API calls, and asserts the issue's expected diff of 0 for both the seconds and milliseconds comparisons, so the reported -500 fails on an assertion. The fixed date only replaces dayjs() to remove clock dependence and does not affect the reported behaviour."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -84,24 +84,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": {
-      "number": 126,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/126",
-      "headSha": "a52309297c1bbf87fc4284c8a3c8562897fb9656",
-      "outcome": "opened"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
-    "merge": null,
-    "coverage": null,
-    "publish": "left_open"
+    "mode": "skipped"
   },
-  "nightId": "trial-2026-12-21h",
-  "costUsd": 0.172526,
-  "updatedAt": "2026-12-21T06:03:37.606Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.176382,
+  "updatedAt": "2026-12-21T08:01:26.429Z"
 }

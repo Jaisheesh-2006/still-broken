@@ -3,7 +3,7 @@
   "title": "daysInMonth() returns 1 for april through october when using timezone",
   "verdict": "already_fixed",
   "reason": "fixed_by_version",
-  "proofFile": "runs/proofs/trial-2026-12-21h/1272.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21i/1272.test.cjs",
   "tz": "America/New_York",
   "versions": {
     "reported": "1.9.7",
@@ -15,19 +15,19 @@
       "kind": "attempt",
       "attempt": 1,
       "proof": "written",
-      "reason": "sceptic_veto:The result depends on today's date: dayjs 1.9.7's timezone plugin sets localUtcOffset = d().utcOffset() when it is extended, so in America/New_York the April assertion returns 1 only if the test runs in winter (EST) and returns 30, hiding the bug, if it runs during DST. The test must freeze the clock to a winter date such as December 2020 before calling dayjs.extend(timezone); its API, input and expected value of 30 otherwise match the issue.",
+      "reason": "sceptic_veto:The result depends on today's date: in dayjs 1.9.7 the timezone plugin computes localUtcOffset from the current date (d().utcOffset()) at dayjs.extend, so in America/New_York the April case returns 1 only while the clock is in standard time, and it returns 30 (the test passes with the bug present) during daylight time. The API, inputs and expected values match the issue, but the test must freeze the clock to a winter date such as December 2020 before calling dayjs.extend(timezone).",
       "retry": true,
       "sceptic": {
         "skipped": false,
         "veto": true,
-        "reason": "The result depends on today's date: dayjs 1.9.7's timezone plugin sets localUtcOffset = d().utcOffset() when it is extended, so in America/New_York the April assertion returns 1 only if the test runs in winter (EST) and returns 30, hiding the bug, if it runs during DST. The test must freeze the clock to a winter date such as December 2020 before calling dayjs.extend(timezone); its API, input and expected value of 30 otherwise match the issue."
+        "reason": "The result depends on today's date: in dayjs 1.9.7 the timezone plugin computes localUtcOffset from the current date (d().utcOffset()) at dayjs.extend, so in America/New_York the April case returns 1 only while the clock is in standard time, and it returns 30 (the test passes with the bug present) during daylight time. The API, inputs and expected values match the issue, but the test must freeze the clock to a winter date such as December 2020 before calling dayjs.extend(timezone)."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -45,7 +45,7 @@
       },
       "failures": [
         {
-          "name": "daysInMonth() is 30 for April with and without an explicit timezone",
+          "name": "daysInMonth() is 30 for April 2020 with and without an explicit timezone",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
         }
@@ -111,14 +111,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "Freezing the clock to December 2020 before extending the plugins removes the date dependence. Tracing the 1.9.7 source in America/New_York, the explicit-timezone April assertion gets 1 instead of the issue's expected 30, while the latest version's code gives 30, and using noon instead of midnight doesn't affect the bug."
+        "reason": "The test uses the issue's exact calls and input, and expects 30, the correct number of days in April. Freezing the clock to December 2020 before extending the plugins fixes the plugin's cached local offset at EST, so by reading the 1.9.7 source, the America/New_York assertion gets 1 and fails for the reported reason, whatever today's date is."
       }
     },
     {
       "kind": "gate",
       "attempt": 2,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -136,7 +136,7 @@
       },
       "failures": [
         {
-          "name": "daysInMonth() is 30 for April with and without an explicit timezone",
+          "name": "daysInMonth() is 30 for April 2020 with and without an explicit timezone",
           "kind": "assertion",
           "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
         }
@@ -203,31 +203,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": {
-      "number": 118,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/118",
-      "headSha": "7bce647cb5beb3c3b9cb1980cdefd614a026f1d8",
-      "outcome": "updated"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
-    "merge": {
-      "outcome": "merged",
-      "reason": null
-    },
-    "coverage": {
-      "before": 99.8,
-      "after": 99.8,
-      "change": 0
-    },
-    "publish": "merged"
+    "mode": "skipped"
   },
-  "nightId": "trial-2026-12-21h",
-  "costUsd": 0.6112559999999999,
-  "updatedAt": "2026-12-21T05:37:04.121Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.678233,
+  "updatedAt": "2026-12-21T07:54:36.364Z"
 }

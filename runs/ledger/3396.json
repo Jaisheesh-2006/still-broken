@@ -3,7 +3,7 @@
   "title": "`utcOffset('+00:15')` applies a 15-hour offset",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/trial-2026-12-21h/3396.test.cjs",
+  "proofFile": "runs/proofs/trial-2026-12-21i/3396.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.11.23",
@@ -20,14 +20,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test uses the issue's exact API, input and expected output for '+00:15' (15 and 2026-01-01T12:15:00+00:15). It also covers '-00:15', which the issue reports as broken, with values that follow directly from a 15-minute negative offset, and its fixed UTC input makes the result deterministic."
+        "reason": "The test uses the issue's exact input and asserts its stated expected output (15 and 2026-01-01T12:15:00+00:15). It also covers the '-00:15' case the issue lists as broken with the directly implied -15, using a fixed UTC date, so it fails only because of the reported hours-shortcut bug."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "passed",
-      "reason": "ok",
+      "outcome": "skipped",
+      "reason": "gate_off",
       "rules": []
     },
     {
@@ -84,24 +84,9 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "sonar",
-    "testPr": {
-      "number": 128,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/128",
-      "headSha": "782b0055b13e073c78546b3db946a4369a5d5abb",
-      "outcome": "opened"
-    },
-    "sonar": {
-      "outcome": "passed",
-      "reason": "ok",
-      "rules": [],
-      "issueCount": 0
-    },
-    "merge": null,
-    "coverage": null,
-    "publish": "left_open"
+    "mode": "skipped"
   },
-  "nightId": "trial-2026-12-21h",
-  "costUsd": 0.166411,
-  "updatedAt": "2026-12-21T06:10:36.148Z"
+  "nightId": "trial-2026-12-21i",
+  "costUsd": 0.157039,
+  "updatedAt": "2026-12-21T08:02:33.255Z"
 }
