@@ -109,6 +109,7 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
  *   writeRecordThrow(): throw from writeRecord when it returns an Error
  *   Gate tools (only called with config.gate):
  *   toForkTest(input): a toForkTest result to return instead of the default converted file
+ *   lintForkTest(input): a lintForkTest result to return (or throw) instead of the default ok, text unchanged
  *   openPr(input): an openPr result to return instead of 'opened' #14
  *   gate: queue of { outcome: 'passed'|'failed'|'timeout', issues? } for sonarGate (default passed)
  *   merge: a mergeRegressionPr result to return instead of 'merged'
@@ -210,7 +211,13 @@ export function makeTools(scenario = {}) {
   tools.toForkTest = (input) => {
     note('toForkTest', input);
     if (scenario.toForkTest) return scenario.toForkTest(input);
-    return { ok: true, path: `test/nightshift/issue-${input.issue}.test.js`, text: `// converted\n${input.source}` };
+    return { ok: true, path: `test/nightshift/issue-${input.issue}.test.js`, text: `// converted\n${input.source}`, bodyStartLine: 2 };
+  };
+
+  tools.lintForkTest = async (input) => {
+    note('lintForkTest', input);
+    if (scenario.lintForkTest) return scenario.lintForkTest(input);
+    return { ok: true, text: input.text, fixed: false, errors: [] };
   };
 
   tools.openPr = async (input) => {

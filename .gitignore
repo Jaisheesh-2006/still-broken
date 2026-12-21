@@ -4,3 +4,5 @@ coverage/
 .serena
 *.atif/
 .cache/
+# Night 1 Omega checkpoint (58 MB): kept locally, may be committed later
+runs/state/night-2026-12-20.sqlite

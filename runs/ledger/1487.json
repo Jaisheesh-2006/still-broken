@@ -1,0 +1,121 @@
+{
+  "issue": 1487,
+  "title": "The behavior of tz's second parameter can be documented",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue",
+  "proofFile": "runs/proofs/night-2026-12-20/1487.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue only asks for tz's second parameter to be documented, so the test asserts the current outputs the reporter observed and accepts, not an expected behaviour that differs from a bug. It would also fail for an unrelated reason: the issue's timestamps are wrong for its input, since 1588258800000 is 2020-05-01 00:00 JST while 2021-05-01T00:00:00+09:00 is 1619794800000.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The issue only asks for tz's second parameter to be documented, so the test asserts the current outputs the reporter observed and accepts, not an expected behaviour that differs from a bug. It would also fail for an unrelated reason: the issue's timestamps are wrong for its input, since 1588258800000 is 2020-05-01 00:00 JST while 2021-05-01T00:00:00+09:00 is 1619794800000."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Tokyo",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz second parameter (keepLocalTime) behaves as the issue describes",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'2021/5' !== '2021/4'\n"
+        }
+      ],
+      "zone": "Asia/Tokyo"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Tokyo",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz second parameter (keepLocalTime) behaves as the issue describes",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'2021/5' !== '2021/4'\n"
+        }
+      ],
+      "zone": "Asia/Tokyo"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.249247,
+  "updatedAt": "2026-12-21T00:53:19.903Z"
+}

@@ -1,0 +1,137 @@
+{
+  "issue": 1545,
+  "title": "relative time plugin throws: asynchronous error TypeError: v is not a function",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test calls past.from(now) and drops the issue's withoutSuffix argument (fromNow(true)), so it tests a different input. It also requires the exact text 'less than a minute ago', which appears nowhere in the dayjs source checked (the locale's wording for seconds is 'a few seconds'), so it would keep failing on wording even after the reported 'v is not a function' TypeError is fixed.",
+  "proofFile": "runs/proofs/night-2026-12-20/1545.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:crashed_latest:error,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "relativeTime with custom thresholds renders 30 seconds as \"less than a minute ago\"",
+          "kind": "error",
+          "message": "v is not a function"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test calls past.from(now) and drops the issue's withoutSuffix argument (fromNow(true)), so it tests a different input. It also requires the exact text 'less than a minute ago', which appears nowhere in the dayjs source checked (the locale's wording for seconds is 'a few seconds'), so it would keep failing on wording even after the reported 'v is not a function' TypeError is fixed.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test calls past.from(now) and drops the issue's withoutSuffix argument (fromNow(true)), so it tests a different input. It also requires the exact text 'less than a minute ago', which appears nowhere in the dayjs source checked (the locale's wording for seconds is 'a few seconds'), so it would keep failing on wording even after the reported 'v is not a function' TypeError is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "relativeTime with custom thresholds renders 30 seconds ago as \"less than a minute ago\"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'threw: v is not a function'\n- 'less than a minute ago'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "relativeTime with custom thresholds renders 30 seconds ago as \"less than a minute ago\"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'threw: v is not a function'\n- 'less than a minute ago'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 108,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/108",
+      "headSha": "c5ab3e25493741f271937fb8ce726e444d84222b",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.289608,
+  "updatedAt": "2026-12-21T01:20:53.687Z"
+}

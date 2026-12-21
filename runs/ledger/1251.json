@@ -1,0 +1,137 @@
+{
+  "issue": 1251,
+  "title": "Default year should be the current year instead of 2001",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test never checks the expected value: it only asserts that the year is not 2001, so any other wrong year (for example 1970) or a wrong month would also pass. It should freeze the clock, for example with node:test mock timers, then assert month 12, day 30 and the frozen current year.",
+  "proofFile": "runs/proofs/night-2026-12-20/1251.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"12/30\") defaults to the current year instead of 2001",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2001"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test never checks the expected value: it only asserts that the year is not 2001, so any other wrong year (for example 1970) or a wrong month would also pass. It should freeze the clock, for example with node:test mock timers, then assert month 12, day 30 and the frozen current year.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test never checks the expected value: it only asserts that the year is not 2001, so any other wrong year (for example 1970) or a wrong month would also pass. It should freeze the clock, for example with node:test mock timers, then assert month 12, day 30 and the frozen current year."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"12/30\") defaults to the current year instead of 2001",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2001"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"12/30\") defaults to the current year instead of 2001",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2001"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 66,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/66",
+      "headSha": "a9bdadadf0287e214ae974949cf56455813c7373",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.225988,
+  "updatedAt": "2026-12-20T22:31:40.598Z"
+}

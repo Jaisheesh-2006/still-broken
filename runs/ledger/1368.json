@@ -1,0 +1,137 @@
+{
+  "issue": 1368,
+  "title": "Different output dates when using the non strict parsing mode",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1368.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "non strict parsing with customParseFormat returns Nov 1st 2019 for all cases",
+          "kind": "assertion",
+          "message": "201911 / YYYY-M month (Nov)\n\n0 !== 10\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls the API the issue reports, dayjs(input, format, false) with customParseFormat, on all four listed inputs and formats. It asserts Nov 1st 2019 for each, which is the issue's expected result, so it fails on the first case while the bug is present and passes once it is fixed. Nothing in it depends on the clock, the machine or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "non strict parsing with customParseFormat returns Nov 1st 2019 for all cases",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    [\n      2019,\n+     0,\n-     10,\n      1\n    ],\n    [\n      2019,\n      10,\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "non strict parsing with customParseFormat returns Nov 1st 2019 for all cases",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    [\n      2019,\n+     0,\n-     10,\n      1\n    ],\n    [\n      2019,\n      10,\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 79,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/79",
+      "headSha": "9e55c8c69ce776a5216d621ec074180b59ab61e1",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.209581,
+  "updatedAt": "2026-12-20T23:13:04.785Z"
+}

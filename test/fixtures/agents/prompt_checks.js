@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 
 /** All-capital words a prompt may hold that are names, not emphasis. */
-const NAMES_IN_CAPITALS = new Set(['UTC', 'JSON', 'IANA', 'API', 'ISO', 'UTF', 'CLI', 'NPM', 'URL', 'ESM', 'CJS']);
+const NAMES_IN_CAPITALS = new Set(['UTC', 'JSON', 'IANA', 'API', 'ISO', 'UTF', 'CLI', 'NPM', 'URL', 'ESM', 'CJS', 'CI']);
 
 /** Text from `start` up to and including the first `end` after it. */
 function cut(text, start, end) {

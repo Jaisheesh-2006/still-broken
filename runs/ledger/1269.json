@@ -1,0 +1,82 @@
+{
+  "issue": 1269,
+  "title": "Inconsistent behavior of dayjs.max and dayjs.min",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+  "proofFile": "runs/proofs/night-2026-12-20/1269.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.28",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.095167,
+  "updatedAt": "2026-12-20T22:44:55.378Z"
+}

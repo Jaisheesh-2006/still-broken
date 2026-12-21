@@ -1,0 +1,137 @@
+{
+  "issue": 2249,
+  "title": "Invalid month number with customParseFormat leads to the next year date",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/2249.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.29",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "D MMMM parses the last month (декабря) in the same year as other months",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n2027 !== 2026\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses a 24-entry months list (standalone plus genitive), which is the array customParseFormat's getLocalePart builds from the ru locale. So '2 декабря' hits matchIndex 24 and the reported `(matchIndex % 12) || matchIndex` bug, and the test fails on an assertion. The expected dates come from the issue, and the fixed YYYY 2023 only stops the result from depending on today's date."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.29",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "D MMMM parses 2 января, 2 ноября and 2 декабря into the same year",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2024-12-02T00:00:00.000Z'\n- '2023-12-02T00:00:00.000Z'\n      ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "D MMMM parses 2 января, 2 ноября and 2 декабря into the same year",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2024-12-02T00:00:00.000Z'\n- '2023-12-02T00:00:00.000Z'\n      ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 35,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/35",
+      "headSha": "542ae5dea57de364c3a13600d0999df73f785d02",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.279316,
+  "updatedAt": "2026-12-20T20:49:52.312Z"
+}

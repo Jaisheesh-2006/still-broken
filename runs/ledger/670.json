@@ -1,0 +1,191 @@
+{
+  "issue": 670,
+  "title": "Localization in combination with MuiPickersUtilsProvider seems to be broken",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test exercises a different API and input than the issue: it parses the Dutch string '28 augustus 2019' through customParseFormat's third-argument locale, while the issue only reports formatting a date with locale \"nl\" through the pickers adapter (which applies `.locale('nl')`). It also uses a hand-written locale in place of the shipped `dayjs/locale/nl`, so it could fail or pass because of parse-locale support or that made-up locale, not the reported bug.",
+  "proofFile": "runs/proofs/night-2026-12-20/670.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.16",
+    "latest": "1.11.23",
+    "fix": "1.8.19"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.16",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test exercises a different API and input than the issue: it parses the Dutch string '28 augustus 2019' through customParseFormat's third-argument locale, while the issue only reports formatting a date with locale \"nl\" through the pickers adapter (which applies `.locale('nl')`). It also uses a hand-written locale in place of the shipped `dayjs/locale/nl`, so it could fail or pass because of parse-locale support or that made-up locale, not the reported bug.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test exercises a different API and input than the issue: it parses the Dutch string '28 augustus 2019' through customParseFormat's third-argument locale, while the issue only reports formatting a date with locale \"nl\" through the pickers adapter (which applies `.locale('nl')`). It also uses a hand-written locale in place of the shipped `dayjs/locale/nl`, so it could fail or pass because of parse-locale support or that made-up locale, not the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.16",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 670: Dutch locale passed to dayjs parsing gives augustus 28ste",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'August 28th'\n- 'augustus 28ste'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.8.18",
+      "firstGood": "1.8.19",
+      "probes": [
+        {
+          "version": "1.10.1",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.8.31",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.8.23",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.8.19",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.8.17",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.8.18",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 42,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/42",
+      "headSha": "2e056b65482bb1fd555554771dfa89935d40baae",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.314908,
+  "updatedAt": "2026-12-20T21:14:19.892Z"
+}

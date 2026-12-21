@@ -1,0 +1,142 @@
+{
+  "issue": 1260,
+  "title": "Timezone conversion incorrect when daylight saving in effect",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-20/1260.test.cjs",
+  "tz": "Europe/London",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and API, dayjs(when).tz(zone).format('HH:mm Z'), for both zones the issue lists as broken. Its expected values ('13:00 +01:00' and '08:00 -04:00') come from the issue's expected output, not the buggy output, and with a fixed timestamp it does not depend on the clock, the network or anything else outside the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1260: tz conversion respects DST",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '13:00 +00:00'\n- '13:00 +01:00'\n           ^\n"
+        }
+      ],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 67,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/67",
+      "headSha": "ed93a535d7a3792c4fdcbf212756032d2b205e5a",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.15700799999999998,
+  "updatedAt": "2026-12-20T22:34:25.523Z"
+}

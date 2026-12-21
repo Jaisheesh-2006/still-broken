@@ -1,0 +1,127 @@
+{
+  "issue": 1029,
+  "title": "System's timezone isn't correctly recognized/handled",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:fork_lint",
+  "proofFile": "runs/proofs/night-2026-12-20/1029.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.34",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue also reports utc-utcOffset failures in Europe/Berlin (`d.utcOffset(-60).hour()` should be 5 and `add(1, 'month').hour()` in offset mode should be 6) and the badMutable `week()` mutation failure. The test only checks the `dayjs.tz` New York DST cases, so it leaves out cases the issue lists as broken.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The issue also reports utc-utcOffset failures in Europe/Berlin (`d.utcOffset(-60).hour()` should be 5 and `add(1, 'month').hour()` in offset mode should be 6) and the badMutable `week()` mutation failure. The test only checks the `dayjs.tz` New York DST cases, so it leaves out cases the issue lists as broken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.34",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz handles DST transitions in America/New_York regardless of system zone",
+          "kind": "assertion",
+          "message": "2012-11-04 01:00:00\n+ actual - expected\n\n+ '2012-11-04T01:00:00-05:00'\n- '2012-11-04T01:00:00-04:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz handles DST transitions in America/New_York regardless of system zone",
+          "kind": "assertion",
+          "message": "2012-11-04 01:00:00\n+ actual - expected\n\n+ '2012-11-04T01:00:00-05:00'\n- '2012-11-04T01:00:00-04:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1029: timezone, utcOffset and week() results do not depend on the system zone",
+          "kind": "assertion",
+          "message": "2012-11-04 01:00:00\n+ actual - expected\n\n+ '2012-11-04T01:00:00-05:00'\n- '2012-11-04T01:00:00-04:00'\n                        ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.579485,
+  "updatedAt": "2026-12-20T21:40:30.938Z"
+}

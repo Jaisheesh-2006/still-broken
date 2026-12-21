@@ -1,0 +1,154 @@
+{
+  "issue": 1370,
+  "title": "Daylight savings time inconsistent using Geographic TimeZone specifiers",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:In dayjs 1.10.4 the timezone plugin computes `localUtcOffset = d().utcOffset()` from the current clock when the plugin loads (.cache/dayjs/1.10.4/node_modules/dayjs/esm/plugin/timezone/index.js:43), and `.tz()` uses that value. So in America/New_York the buggy version gives -04:00 whenever the run happens during DST, and the test passes. Its result depends on today's date unless it freezes the clock to a standard-time date before the plugin is extended.",
+  "proofFile": "runs/proofs/night-2026-12-20/1370.test.cjs",
+  "tz": "America/New_York",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:In dayjs 1.10.4 the timezone plugin computes `localUtcOffset = d().utcOffset()` from the current clock when the plugin loads (.cache/dayjs/1.10.4/node_modules/dayjs/esm/plugin/timezone/index.js:43), and `.tz()` uses that value. So in America/New_York the buggy version gives -04:00 whenever the run happens during DST, and the test passes. Its result depends on today's date unless it freezes the clock to a standard-time date before the plugin is extended.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "In dayjs 1.10.4 the timezone plugin computes `localUtcOffset = d().utcOffset()` from the current clock when the plugin loads (.cache/dayjs/1.10.4/node_modules/dayjs/esm/plugin/timezone/index.js:43), and `.tz()` uses that value. So in America/New_York the buggy version gives -04:00 whenever the run happens during DST, and the test passes. Its result depends on today's date unless it freezes the clock to a standard-time date before the plugin is extended."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz() keeps the DST offset -04:00 for 2020-10-30 in America/New_York",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-10-30T14:00:00-05:00'\n- '2020-10-30T14:00:00-04:00'\n                        ^\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 80,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/80",
+      "headSha": "928f86d1afbbb3bf0e42d42d43ad2275800df08b",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.330345,
+  "updatedAt": "2026-12-20T23:16:37.834Z"
+}

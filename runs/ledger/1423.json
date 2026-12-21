@@ -1,0 +1,170 @@
+{
+  "issue": 1423,
+  "title": "MONTHS_IN_FORMAT is wrong in locales with ordinals",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1423.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test never loads the advancedFormat plugin, and core dayjs has no `Do` token. So `format('Do MMMM')` outputs a stray literal 'o' (\"21o марта\") on every version and fails for a reason unrelated to the bug. The bug is in that plugin, which replaces `Do` before the months function sees the format, so the test must `dayjs.extend(require('dayjs/plugin/advancedFormat'))` to reproduce it.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test never loads the advancedFormat plugin, and core dayjs has no `Do` token. So `format('Do MMMM')` outputs a stray literal 'o' (\"21o марта\") on every version and fails for a reason unrelated to the bug. The bug is in that plugin, which replaces `Do` before the months function sees the format, so the test must `dayjs.extend(require('dayjs/plugin/advancedFormat'))` to reproduce it."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Do MMMM uses the genitive month form in a locale with ordinals",
+          "kind": "error",
+          "message": "Cannot read properties of undefined (reading 'substr')"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Do MMMM uses the genitive month form in a locale with ordinals",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '21o марта'\n- '21 марта'\n     ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test loads advancedFormat. Its inline locale matches the real `ru.js` in both 1.10.4 and 1.11.23: the same regex, the same genitive and standalone month lists, and `ordinal: n => n`. So `Do` becomes '21' before the months function runs, and the assertion fails with '21 март' instead of the issue's expected '21 марта'. It uses a fixed date and will pass once the format string the months function receives keeps the `Do` context."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Do MMMM uses the genitive month form in a locale with ordinals",
+          "kind": "error",
+          "message": "Cannot read properties of undefined (reading 'substr')"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Do MMMM uses the genitive month form in a locale with ordinals",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '21 март'\n- '21 марта'\n          ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 90,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/90",
+      "headSha": "2a60f239d60eb0f3e36585ae6181585e1af121c9",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.524513,
+  "updatedAt": "2026-12-20T23:55:22.727Z"
+}

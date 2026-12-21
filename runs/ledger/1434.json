@@ -1,0 +1,105 @@
+{
+  "issue": 1434,
+  "title": "German dot not appearing in ordinal months",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:unsafe_proof:require_not_allowed",
+  "proofFile": "runs/proofs/night-2026-12-20/1434.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test defines its own 'de' locale with no monthsShort, so MMM comes from the full month name cut to 'Feb'. It never uses dayjs's real German locale ('dayjs/locale/de'), so it fails, and keeps failing after any fix in dayjs, because of the test's own locale rather than the reported bug.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test defines its own 'de' locale with no monthsShort, so MMM comes from the full month name cut to 'Feb'. It never uses dayjs's real German locale ('dayjs/locale/de'), so it fails, and keeps failing after any fix in dayjs, because of the test's own locale rather than the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "German locale shows the dot in the abbreviated month \"Feb.\" with Do MMM",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'Feb' !== 'Feb.'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "German locale shows the dot in the abbreviated month \"Feb.\" with Do MMM",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'Feb' !== 'Feb.'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:unsafe_proof:require_not_allowed",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.256979,
+  "updatedAt": "2026-12-21T00:04:40.855Z"
+}

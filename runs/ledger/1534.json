@@ -1,0 +1,137 @@
+{
+  "issue": 1534,
+  "title": "Multiple calls to `utcOffset` cause formatted time to drift when time is across Daylight Savings Time boundary",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1534.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) does not shift formatted time across DST boundary",
+          "kind": "assertion",
+          "message": "13th 2xUTC offset\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test runs all six cases from the issue, with the same inputs and the same utc plugin API, and expects \"12:00 PM\" for each, which is the issue's stated expected output. It covers the reported broken case (\"13th 2xUTC offset\"), uses fixed instants, doesn't depend on the clock or network, and gets its time zone from the harness."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) does not shift formatted time across DST boundary",
+          "kind": "assertion",
+          "message": "13th 2xUTC offset\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) does not shift formatted time across DST boundary",
+          "kind": "assertion",
+          "message": "13th 2xUTC offset\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 21,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/21",
+      "headSha": "8a0945674db5d7c37330d8453b669c08a13bcda9",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.29297700000000004,
+  "updatedAt": "2026-12-20T20:09:46.426Z"
+}

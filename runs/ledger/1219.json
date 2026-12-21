@@ -1,0 +1,158 @@
+{
+  "issue": 1219,
+  "title": "Issue with converting to Europe/London timezone",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-20/1219.test.cjs",
+  "tz": "Europe/Athens",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": "1.11.12"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input, API (utc and timezone plugins, .tz('Europe/London').locale().format()), pattern and expected output '06 Nov, 19:27 pm', and it depends on nothing but the time zone the harness sets. Using the 'en' locale matches the expected 'Nov' and 'pm', so the test fails on the assertion when the reported 17:27 shift appears and passes once that is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Athens",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1219: converting to Europe/London keeps 19:27",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '06 Nov, 17:27 pm'\n- '06 Nov, 19:27 pm'\n            ^\n"
+        }
+      ],
+      "zone": "Europe/Athens"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Athens",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Athens"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.11",
+      "firstGood": "1.11.12",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.14",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 60,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/60",
+      "headSha": "c83c2e7c9d837c89dc33a061e76658bad1f54904",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.160557,
+  "updatedAt": "2026-12-20T22:12:28.157Z"
+}

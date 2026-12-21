@@ -1,0 +1,121 @@
+{
+  "issue": 1284,
+  "title": "format dayjs utc object with current timezone",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue",
+  "proofFile": "runs/proofs/night-2026-12-20/1284.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue is about `format()` on a `dayjs.utc()` object not using the current local zone, but the test calls a different API, `.tz('Europe/Moscow')`, and checks expected values the issue never gives. That `.tz()` workaround already existed in 1.9.7, so the test would likely pass on the reported version instead of failing on an assertion while the reported behaviour is present.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The issue is about `format()` on a `dayjs.utc()` object not using the current local zone, but the test calls a different API, `.tz('Europe/Moscow')`, and checks expected values the issue never gives. That `.tz()` workaround already existed in 1.9.7, so the test would likely pass on the reported version instead of failing on an assertion while the reported behaviour is present."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "UTC date can be formatted in the Moscow timezone (GMT+0300)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-20T23:30:00+00:00'\n- '2020-12-20T23:30:00Z'\n                      ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "UTC date can be formatted in the Moscow timezone (GMT+0300)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-20T23:30:00+00:00'\n- '2020-12-20T23:30:00Z'\n                      ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.25764200000000004,
+  "updatedAt": "2026-12-20T22:56:20.665Z"
+}

@@ -1,0 +1,107 @@
+{
+  "issue": 1275,
+  "title": "1.9.7 Timezone StartOf Possible Regression",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1275.test.cjs",
+  "tz": "Europe/London",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test runs the issue's exact call, dayjs.tz('2020-12-15T14:54:51.227', 'Europe/London').startOf('second').format(), and expects '2020-12-15T14:54:51+00:00', the 1.9.6 and moment output the issue asks for, so it fails on the assertion while the 1.9.7 bug is present. It drops the trailing space after 'Europe/London' in the 1.9.7 snippet, which looks like a typo since the 1.9.6 call has none. It does not depend on today's date, the clock or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz startOf(\"second\") keeps the wall-clock time",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-15T14:54:51Z'\n- '2020-12-15T14:54:51+00:00'\n                      ^\n"
+        }
+      ],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz startOf(\"second\") keeps the wall-clock time",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-15T14:54:51Z'\n- '2020-12-15T14:54:51+00:00'\n                      ^\n"
+        }
+      ],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 73,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/73",
+      "headSha": "e05f1a625725b8be914f2a66abd81e678bdd9f98",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.17443,
+  "updatedAt": "2026-12-20T22:53:35.041Z"
+}

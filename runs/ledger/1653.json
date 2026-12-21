@@ -1,0 +1,137 @@
+{
+  "issue": 1653,
+  "title": "wrong behavior of  isoWeekday()",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-20/1653.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs('random srting').isoWeekday() returns NaN like day()",
+          "kind": "assertion",
+          "message": "The expression evaluated to a falsy value:\n\n  original.apply(this, args)\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test calls `isoWeekday()` with the isoWeek plugin on the issue's own invalid input, and expects `NaN`, the value the issue asks for. `node:assert/strict`'s `equal` treats `NaN` as equal to `NaN`, so the test fails on an assertion while the bug returns 7 and passes once it is fixed; the `day()` check repeats what the issue says `day()` returns."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs('random srting').isoWeekday() returns NaN like day()",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n7 !== NaN\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs('random srting').isoWeekday() returns NaN like day()",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n7 !== NaN\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 34,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/34",
+      "headSha": "b762d2dca6d5ef173e887f0ee8cbd5305d4ec22d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.20163999999999999,
+  "updatedAt": "2026-12-20T20:46:54.241Z"
+}

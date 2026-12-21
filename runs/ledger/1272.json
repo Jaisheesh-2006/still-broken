@@ -3,7 +3,7 @@
   "title": "daysInMonth() returns 1 for april through october when using timezone",
   "verdict": "already_fixed",
   "reason": "fixed_by_version",
-  "proofFile": "runs/proofs/trial-2026-12-20e/1272.test.cjs",
+  "proofFile": "runs/proofs/night-2026-12-20/1272.test.cjs",
   "tz": "America/New_York",
   "versions": {
     "reported": "1.9.7",
@@ -20,14 +20,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test runs both calls from the issue on the same input, `new Date(2020, 3, 1)` with `.tz()` and with `.tz('America/New_York')`, and expects 30 from each. That is the value the issue gives as correct (April has 30 days), not the buggy 1. It does not depend on the clock or the network, so it fails on an assertion while the bug is present and passes once it is fixed."
+        "reason": "The test runs the issue's exact calls, `dayjs(new Date(2020, 3, 1)).tz()` and `.tz('America/New_York')`, and expects 30 from both. April has 30 days, and the issue reports 30 as the correct `tz()` result. It doesn't depend on the clock, and in America/New_York the second assertion fails while the bug that returns 1 is present."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "skipped",
-      "reason": "gate_off",
+      "outcome": "passed",
+      "reason": "ok",
       "rules": []
     },
     {
@@ -112,9 +112,31 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "skipped"
+    "mode": "sonar",
+    "testPr": {
+      "number": 19,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/19",
+      "headSha": "eb3f433492d926d505db71f5e7aab8b7fa6e28da",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
   },
-  "nightId": "trial-2026-12-20e",
-  "costUsd": 0.15963,
-  "updatedAt": "2026-12-20T16:30:18.595Z"
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.1324,
+  "updatedAt": "2026-12-20T20:03:26.619Z"
 }

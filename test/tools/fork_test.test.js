@@ -1,5 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import {
   FORK_TEST_DIR,
   FORK_TEST_HEADER,
@@ -120,4 +126,144 @@ test('toForkTest throws TypeError on bad input', () => {
   assert.throws(() => toForkTest({ issue: 1, source: 42 }), TypeError);
   assert.throws(() => toForkTest({ issue: 0, source: 'x' }), TypeError);
   assert.throws(() => toForkTest({ issue: 'a', source: 'x' }), TypeError);
+});
+
+// ---------- tz and bodyStartLine ----------
+
+const SHIM_PROOF = "const test = require('node:test');\nconst dayjs = require('dayjs');\ntest('x', () => {});\n";
+const PLAIN_PROOF = "const dayjs = require('dayjs');\nconsole.log(dayjs);\n";
+
+/** The 1-based line of `text` that is `line` (the rewritten first line of the proof); asserts it is unique. */
+function lineOf(text, line) {
+  const lines = text.split('\n');
+  const at = lines.indexOf(line);
+  assert.ok(at >= 0, `line ${line} not in text`);
+  assert.equal(lines.lastIndexOf(line), at, `line ${line} is not unique`);
+  return at + 1;
+}
+
+test('toForkTest with tz undefined, null or UTC gives the text without a zone block', () => {
+  for (const source of [SHIM_PROOF, PLAIN_PROOF]) {
+    const old = toForkTest({ issue: 929, source });
+    for (const tz of [null, 'UTC']) {
+      const out = toForkTest({ issue: 929, source, tz });
+      assert.deepEqual(out, old, `tz ${tz}`);
+    }
+    assert.ok(!old.text.includes('zoneProcess'));
+    assert.ok(!old.text.includes('beforeAll'));
+    assert.ok(!old.text.includes('afterAll'));
+  }
+});
+
+test('toForkTest bodyStartLine is 3 with neither shim nor zone block', () => {
+  const out = toForkTest({ issue: 929, source: PLAIN_PROOF });
+  assert.equal(out.bodyStartLine, 3);
+  assert.equal(out.text.split('\n')[2], "const dayjs = require('../../src').default;");
+});
+
+test('toForkTest bodyStartLine is the proof\'s first line with the shim', () => {
+  const out = toForkTest({ issue: 929, source: SHIM_PROOF });
+  assert.equal(out.ok, true);
+  assert.equal(out.bodyStartLine, lineOf(out.text, 'const test = nodeTest;'));
+  assert.ok(out.bodyStartLine > 3);
+  assert.equal(out.text.split('\n')[out.bodyStartLine - 2], '', 'a blank line before the proof');
+});
+
+test('toForkTest adds a zone block for another zone, with the zone quoted (contract example)', () => {
+  const out = toForkTest({ issue: 1272, tz: 'America/New_York', source: "const test = require('node:test');\ntest('x', () => {});\n" });
+  assert.equal(out.ok, true);
+  assert.equal(out.path, 'test/nightshift/issue-1272.test.js');
+  assert.ok(out.text.startsWith('// Written by Still Broken? from a reproducing test #1272\n'));
+  assert.ok(out.text.includes("zoneProcess.env.TZ = 'America/New_York'"));
+  assert.ok(out.text.includes("require('module').createRequire(__filename)('process')"));
+  assert.ok(out.text.includes('beforeAll('));
+  assert.ok(out.text.includes('afterAll('));
+  assert.ok(out.text.includes('// Runs in America/New_York'));
+  assert.ok(out.text.endsWith("\n\nconst test = nodeTest;\ntest('x', () => {});\n"));
+  assert.ok(!out.text.endsWith('\n\n'));
+  // The shim comes before the zone block, the zone block before the proof.
+  assert.ok(out.text.indexOf('const nodeTest') < out.text.indexOf('zoneProcess'));
+  assert.ok(out.text.indexOf('zoneProcess') < out.text.indexOf('const test = nodeTest;'));
+  assert.equal(out.bodyStartLine, 24);
+  assert.equal(out.bodyStartLine, lineOf(out.text, 'const test = nodeTest;'));
+});
+
+test('toForkTest zone block without the shim: bodyStartLine still points at the proof', () => {
+  const out = toForkTest({ issue: 5, tz: 'Asia/Tokyo', source: PLAIN_PROOF });
+  assert.equal(out.ok, true);
+  assert.ok(!out.text.includes('nodeTest'));
+  assert.ok(out.text.includes("zoneProcess.env.TZ = 'Asia/Tokyo'"));
+  assert.equal(out.bodyStartLine, lineOf(out.text, "const dayjs = require('../../src').default;"));
+  assert.ok(out.bodyStartLine > 3);
+  assert.equal(out.text.split('\n')[out.bodyStartLine - 2], '', 'a blank line before the proof');
+  assert.ok(out.text.endsWith("const dayjs = require('../../src').default;\nconsole.log(dayjs);\n"));
+});
+
+test('toForkTest keeps the zone in the text and the line count for zones with + - _ and digits', () => {
+  for (const tz of ['Etc/GMT+5', 'Etc/GMT-14', 'America/Port_of_Spain', 'America/Argentina/Buenos_Aires']) {
+    const out = toForkTest({ issue: 9, tz, source: SHIM_PROOF });
+    assert.equal(out.ok, true, tz);
+    assert.ok(out.text.includes(`zoneProcess.env.TZ = '${tz}'`), tz);
+    assert.equal(out.bodyStartLine, lineOf(out.text, 'const test = nodeTest;'), tz);
+  }
+});
+
+test('toForkTest throws TypeError for a bad tz', () => {
+  const bad = ['', 'Mars/Olympus_Mons', "America/New_York'; process.exit(1); '", 'America/New York', 'Europe\\Paris', 42, {}, ['UTC']];
+  for (const tz of bad) {
+    assert.throws(() => toForkTest({ issue: 1, source: SHIM_PROOF, tz }), TypeError, `tz ${JSON.stringify(tz)}`);
+  }
+});
+
+test('toForkTest still rejects another module when a tz is given', () => {
+  assert.deepEqual(toForkTest({ issue: 1, source: "require('fs')", tz: 'America/New_York' }), {
+    ok: false,
+    reason: 'require_not_allowed',
+    module: 'fs',
+  });
+});
+
+// ---------- the zone block runs (a Jest-like harness in a child process; nothing from the fork) ----------
+
+const HARNESS = fileURLToPath(new URL('../fixtures/fork_test/zone_harness.cjs', import.meta.url));
+const ZONE_PROOF = [
+  "const test = require('node:test');",
+  "test('in New York', () => {",
+  '  if (new Date(Date.UTC(2020, 0, 15)).getTimezoneOffset() !== 300) throw new Error("not in New York");',
+  '});',
+  '',
+].join('\n');
+
+async function runInHarness(t, text, startTz) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'still broken zone '));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  const file = path.join(dir, 'issue-1272.test.cjs');
+  await writeFile(file, text);
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (key.toUpperCase() === 'TZ') delete env[key];
+  if (startTz !== null) env.TZ = startTz;
+  const { stdout } = await promisify(execFile)(process.execPath, [HARNESS, file], { env, timeout: 30000, windowsHide: true });
+  return JSON.parse(stdout.trim());
+}
+
+test('zone block: the file runs in tz under a UTC process and puts TZ back after', async (t) => {
+  const out = toForkTest({ issue: 1272, tz: 'America/New_York', source: ZONE_PROOF });
+  const seen = await runInHarness(t, out.text, 'UTC');
+  assert.equal(seen.before.tz, 'UTC');
+  assert.equal(seen.before.janOffset, 0);
+  assert.equal(seen.during.tz, 'America/New_York');
+  assert.equal(seen.during.janOffset, 300);
+  assert.deepEqual(seen.tests, ['in New York']);
+  assert.deepEqual(seen.after, seen.before);
+});
+
+test('zone block: with TZ unset, afterAll leaves TZ unset and the original zone back', async (t) => {
+  const out = toForkTest({ issue: 1272, tz: 'America/New_York', source: ZONE_PROOF });
+  const seen = await runInHarness(t, out.text, null);
+  assert.equal(seen.before.tz, null);
+  assert.equal(seen.during.janOffset, 300);
+  assert.deepEqual(seen.tests, ['in New York']);
+  assert.equal(seen.after.tz, null);
+  assert.equal(seen.after.zone, seen.before.zone);
+  assert.equal(seen.after.janOffset, seen.before.janOffset);
 });

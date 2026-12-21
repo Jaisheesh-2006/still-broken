@@ -3,7 +3,7 @@
   "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/trial-2026-12-20e/1237.test.cjs",
+  "proofFile": "runs/proofs/night-2026-12-20/1237.test.cjs",
   "tz": "UTC",
   "versions": {
     "reported": "1.9.6",
@@ -20,14 +20,14 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test calls the same API with the same inputs as the issue (`dayjs('0000-01-01', 'YYYY-MM-DD')` and `dayjs('0001-01-01', 'YYYY-MM-DD')`) and covers both cases the issue lists. It expects years 0 and 1, which is what the issue says should happen, so it fails on an assertion while dayjs returns 1900/1901 and passes once that is fixed, without depending on the clock, machine or network."
+        "reason": "The test calls the API from the issue, `dayjs(str, 'YYYY-MM-DD')`, on both inputs the issue reports as broken (\"0001-01-01\" and \"0000-01-01\"). It expects the correct years, 1 and 0, rather than the buggy 1901 and 1900, and it doesn't depend on the clock or the time zone."
       }
     },
     {
       "kind": "gate",
       "attempt": 1,
-      "outcome": "skipped",
-      "reason": "gate_off",
+      "outcome": "passed",
+      "reason": "ok",
       "rules": []
     },
     {
@@ -47,7 +47,7 @@
         {
           "name": "dayjs parses years 0000 and 0001 correctly",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n1900 !== 0\n"
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
         }
       ],
       "zone": "UTC"
@@ -69,7 +69,7 @@
         {
           "name": "dayjs parses years 0000 and 0001 correctly",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n\n1900 !== 0\n"
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
         }
       ],
       "zone": "UTC"
@@ -84,9 +84,24 @@
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
-    "mode": "skipped"
+    "mode": "sonar",
+    "testPr": {
+      "number": 18,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/18",
+      "headSha": "117b2e538aa9c7b3d8c70285db9888e353ffd142",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
   },
-  "nightId": "trial-2026-12-20e",
-  "costUsd": 0.17128200000000002,
-  "updatedAt": "2026-12-20T16:29:50.385Z"
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.134742,
+  "updatedAt": "2026-12-20T20:00:43.477Z"
 }

@@ -81,7 +81,7 @@ test('STEP_SPECS: the ten steps in flow order', () => {
 
 test('stepTimeouts: defaults and formula', () => {
   assert.deepEqual(stepTimeouts(), {
-    scout: 120000, reproducer: 990000, check_test: 600000, open_pr: 180000, sonar_gate: 1260000, examiner: 900000,
+    scout: 120000, reproducer: 990000, check_test: 600000, open_pr: 600000, sonar_gate: 1260000, examiner: 900000,
     sceptic: 360000, judge: 30000, publish: 720000, clerk: 60000,
   });
   assert.equal(Object.keys(stepTimeouts()).length, 10);
@@ -96,7 +96,7 @@ test('stepTimeouts: the gate and merge waits add their headroom', () => {
   const t = stepTimeouts({ gateTimeoutMs: 5000, mergeTimeoutMs: 7000 });
   assert.equal(t.sonar_gate, 65000);
   assert.equal(t.publish, 127000);
-  assert.equal(t.open_pr, 180000);
+  assert.equal(t.open_pr, 600000);
   assert.equal(t.examiner, 900000);
 });
 
@@ -447,6 +447,38 @@ test('gate on: SonarQube rejects the first test → the findings go to attempt 2
   assert.equal(record.verdict, 'still_broken');
   assert.ok(record.runs.some((r) => r.kind === 'gate' && r.outcome === 'failed'));
   assert.ok(record.runs.some((r) => r.kind === 'gate' && r.outcome === 'passed'));
+});
+
+test('gate on: the fork\'s ESLint rejects the first test → no gate, its findings go to attempt 2, which passes', async (t) => {
+  let lints = 0;
+  const errors = [{ rule: 'no-unused-vars', line: 4, column: 7, message: "'x' is assigned a value but never used." }];
+  const env = await setup(t, {
+    lintForkTest: (input) => (++lints === 1
+      ? { ok: false, text: input.text, fixed: false, errors }
+      : { ok: true, text: input.text, fixed: false, errors: [] }),
+  });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
+  assert.equal(output.status, 'succeeded');
+  assert.deepEqual(c.finished.map((f) => f.step), [
+    'scout', 'reproducer', 'check_test', 'open_pr', 'judge',
+    'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk',
+  ]);
+  const [pr1, pr2] = c.of('open_pr');
+  assert.equal(pr1.outcome, 'lint_failed');
+  assert.equal(pr1.ready, false);
+  assert.equal(pr2.outcome, 'opened');
+  assert.equal(env.count('openPr'), 1, 'the linted-out test is never published');
+  assert.equal(env.count('sonarGate'), 1);
+  const [judge1, judge2] = c.of('judge');
+  assert.equal(judge1.reason, 'weak_test:fork_lint');
+  assert.equal(judge1.retry, true);
+  const json = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(json(judge1.lintFindings), json(pr1.lintFindings));
+  assert.equal(judge1.lintFindings[0].rule, 'no-unused-vars');
+  assert.deepEqual(json(env.calls.buildReproducerPrompt[1].lintFindings), json(judge1.lintFindings));
+  assert.equal(env.calls.buildReproducerPrompt[1].retryReason, 'weak_test:fork_lint');
+  assert.equal(judge2.verdict, 'still_broken');
 });
 
 test('gate on: SonarQube rejects both tests → could_not_reproduce and the PR is closed', async (t) => {

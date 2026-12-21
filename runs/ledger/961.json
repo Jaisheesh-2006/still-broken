@@ -1,0 +1,105 @@
+{
+  "issue": 961,
+  "title": "Add Latin locale",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:unsafe_proof:require_not_allowed",
+  "proofFile": "runs/proofs/night-2026-12-20/961.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.29",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test never loads the locale with `require('dayjs/locale/la')`. dayjs only knows a locale once its file is loaded, so `dayjs.locale('la')` returns 'en' and the test fails even after a Latin locale is added. It also expects the issue author's option C weekday names, but the issue is a feature request asking which naming to use, not a report of agreed broken behaviour, so those names are not a confirmed expected output.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The test never loads the locale with `require('dayjs/locale/la')`. dayjs only knows a locale once its file is loaded, so `dayjs.locale('la')` returns 'en' and the test fails even after a Latin locale is added. It also expects the issue author's option C weekday names, but the issue is a feature request asking which naming to use, not a report of agreed broken behaviour, so those names are not a confirmed expected output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.29",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Latin locale \"la\" provides the Roman Catholic weekday names",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'en' !== 'la'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Latin locale \"la\" provides the Roman Catholic weekday names",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'en' !== 'la'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:unsafe_proof:require_not_allowed",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: commit bisect not built, so no fixing commit is named"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-20",
+  "costUsd": 0.24524199999999996,
+  "updatedAt": "2026-12-20T21:37:07.111Z"
+}
