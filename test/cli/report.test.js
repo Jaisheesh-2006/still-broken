@@ -885,3 +885,55 @@ test('reportCommand defaults: --holdout scores once and keeps reports/holdout-sc
   assert.equal(again.result.exitCode, 0);
   assert.deepEqual(again.result.data.accuracy.holdout, result.data.accuracy.holdout);
 });
+
+// ---------- the voice note ----------
+
+const AUDIO_LABEL = 'Listen to this report (voice by ElevenLabs)';
+
+test('reportCommand: with docs/morning-<date>.mp3 present, both HTML files show its player', async (t) => {
+  const h = await harness(t);
+  const asked = [];
+  const result = await h.run(['--night-id', NIGHT], { fileExists: async (file) => { asked.push(file); return file === h.at('docs', 'morning-2026-12-21.mp3'); } });
+  assert.equal(result.exitCode, 0);
+  assert.ok(asked.includes(h.at('docs', 'morning-2026-12-21.mp3')), JSON.stringify(asked));
+  const page = h.written(h.at('reports', 'morning-2026-12-21.html'));
+  const pages = h.written(h.at('docs', 'index.html'));
+  assert.equal(page, pages, 'both .html files are the same text');
+  assert.ok(page.includes(AUDIO_LABEL));
+  assert.match(page, /<audio\b[^>]*\bsrc="morning-2026-12-21\.mp3"/);
+  assert.ok(!h.written(h.at('reports', 'morning-2026-12-21.md')).includes(AUDIO_LABEL), 'the Markdown has no player');
+  assert.equal(result.files.length, 4, 'the audio file is not written');
+  assert.ok(!h.writes.some((w) => w.file.endsWith('.mp3')));
+});
+
+test('reportCommand: without the mp3, or with another date\'s, there is no player', async (t) => {
+  const h = await harness(t);
+  for (const fileExists of [async () => false, async (file) => file === h.at('docs', 'morning-2026-12-22.mp3'), async (file) => file === h.at('reports', 'morning-2026-12-21.mp3')]) {
+    const result = await h.run(['--night-id', NIGHT], { fileExists });
+    assert.equal(result.exitCode, 0);
+    for (const file of [h.at('reports', 'morning-2026-12-21.html'), h.at('docs', 'index.html')]) {
+      const page = h.written(file);
+      assert.ok(!page.includes('<audio') && !page.includes(AUDIO_LABEL), file);
+    }
+  }
+});
+
+test('reportCommand: the voice note follows the report date (an empty log is dated today)', async (t) => {
+  const h = await harness(t, { logs: { [NIGHT]: '' } });
+  const result = await h.run(['--night-id', NIGHT], { fileExists: async (file) => file === h.at('docs', 'morning-2026-12-23.mp3') });
+  assert.equal(result.exitCode, 0);
+  assert.match(h.written(h.at('docs', 'index.html')), /src="morning-2026-12-23\.mp3"/);
+});
+
+test('reportCommand defaults: a real docs/morning-<date>.mp3 under the root turns the player on', async (t) => {
+  const root = await realRoot(t);
+  const without = await realRun(root, ['--night-id', NIGHT]);
+  assert.equal(without.result.exitCode, 0);
+  assert.ok(!(await readFile(path.join(root, 'docs', 'index.html'), 'utf8')).includes('<audio'));
+  await writeFile(path.join(root, 'docs', 'morning-2026-12-21.mp3'), 'not really audio');
+  const withIt = await realRun(root, ['--night-id', NIGHT]);
+  assert.equal(withIt.result.exitCode, 0);
+  const page = await readFile(path.join(root, 'reports', 'morning-2026-12-21.html'), 'utf8');
+  assert.match(page, /<audio\b[^>]*\bsrc="morning-2026-12-21\.mp3"/);
+  assert.equal(page, await readFile(path.join(root, 'docs', 'index.html'), 'utf8'));
+});

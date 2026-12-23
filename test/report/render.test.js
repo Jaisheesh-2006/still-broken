@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultIntro, renderHtml, renderMarkdown } from '../../src/report/render.js';
+import { HANDOVER_HEADINGS, defaultIntro, handover, renderHtml, renderMarkdown } from '../../src/report/render.js';
 import { reportData } from '../../src/report/report_data.js';
 
 const NIGHT = 'night-2026-12-21';
@@ -78,7 +78,7 @@ test('renderMarkdown has the sections in order and ends with a newline', () => {
   const md = renderMarkdown({ data: build() });
   assert.ok(ascending(indexOfAll(md, SECTION_RES)), 'sections in contract order');
   assert.ok(md.endsWith('\n'));
-  assert.match(md, /^# Morning report: night-2026-12-21/m);
+  assert.match(md, /^# Still Broken\? Morning report: night-2026-12-21$/m);
   for (const h of ['## Close these', '## Confirmed bugs', '## The numbers', '## Per issue', '## Honesty']) {
     assert.ok(md.includes(h), h);
   }
@@ -266,9 +266,20 @@ test('render: a fix PR another night opened is followed by its night, this night
   assert.ok(html.includes(`<a href="${url}"`), 'the PR is an anchor');
   for (const out of [md, html.replace(/<[^>]+>/g, '')]) {
     assert.match(out, /130\)? \(from night-2026-12-20\)/);
-    assert.equal(out.split('(from ').length, 2, 'only one fix PR names a night');
+    assert.equal(out.split('(from ').length, 3, 'only the other night\'s fix PR names a night: once in the draft fixes table, once in the confirmed bugs');
     const confirmed = section(out, 'Confirmed bugs', 'The numbers');
     assert.ok(confirmed.includes('(from night-2026-12-20)'), 'in the confirmed bugs');
+    assert.equal(confirmed.split('(from ').length, 2, 'once in the confirmed bugs');
+  }
+  const mdFixRows = mdRows(section(md, '## Draft fixes', '## Close these'));
+  const htmlFixesAt = html.indexOf('id="fixes"');
+  const htmlFixRows = htmlBodyRows(html.slice(htmlFixesAt, html.indexOf('<details', htmlFixesAt)));
+  for (const [name, rows] of [['md', mdFixRows], ['html', htmlFixRows]]) {
+    assert.equal(rows.length, 2, `${name}: two draft fixes`);
+    const other = rows.find((r) => r.includes(url));
+    const own = rows.find((r) => r.includes(FIX_PR));
+    assert.ok(other && other.indexOf(url) < other.indexOf(' (from night-2026-12-20)'), `${name}: the other night's fix PR is followed by its night: ${other}`);
+    assert.ok(own && !own.includes('(from '), `${name}: this night's own fix PR names no night: ${own}`);
   }
   for (const out of [md, html]) {
     const confirmed = section(out, 'Confirmed bugs', 'The numbers');
@@ -336,7 +347,8 @@ const section = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(
 test('two issues with one fixing commit: both to close, the commit linked, only the newer names the older', () => {
   const d = buildBare([fixedRecord(1272, { commit: SHA }), fixedRecord(1300, { commit: SHA, sameFixAs: 1272 })], { log: withLog([1272, 1300]) });
   const { md, html } = bothRenders(d);
-  assert.equal(md.replaceAll('`', '').split(`[1a2b3c4d5e](${COMMIT_URL})`).length, 3, 'the short commit links to dayjs, twice');
+  const closeMd = section(md, '## Close these', '## Confirmed bugs').replaceAll('`', '');
+  assert.equal(closeMd.split(`[1a2b3c4d5e](${COMMIT_URL})`).length, 3, 'the short commit links to dayjs, twice in Close these');
   assert.ok(html.includes(`<a href="${COMMIT_URL}"`), 'the commit is an anchor');
   for (const out of [md, html]) {
     assert.ok(out.includes('Close these 2 issues now'));
@@ -774,5 +786,317 @@ test('renderMarkdown escapes pipes and angle brackets in reasons and words', () 
   const recs = [record({ issue: 1, verdict: 'could_not_reproduce', title: 'a|b <c>\r\nd', reason: 'x | <y>' })];
   const md = renderMarkdown({ data: buildBare(recs, { log: withLog([1]) }), words: { intro: 'i', replies: { 1: 'r' } } });
   assert.ok(!md.includes('<c>'));
-  assert.ok(!md.includes('\nd'));
+  assert.ok(!/^d$/m.test(md) && !md.split('\n').some((l) => l.startsWith('d') && !l.startsWith('dayjs fixed these')), 'the title\'s newline is replaced');
+  assert.ok(!md.includes('\r'));
+});
+
+// ---------- the handover, the two tables, the folded sections and the voice note ----------
+
+const CLOSE_NOTE = 'dayjs fixed these in the past, and the reports stayed open.';
+const FIXES_NOTE = 'Our Fixer wrote these. None is merged: each waits for your review.';
+const AUDIO_LABEL = 'Listen to this report (voice by ElevenLabs)';
+const OLD_SECTIONS = ['Close these', 'Confirmed bugs', 'The numbers', 'Per issue', 'Honesty'];
+
+function tableData() {
+  const fix = (outcome, reason = null, number = 10) => ({ mode: 'sonar', fix: { outcome, reason, pr: { number, url: `https://github.com/fork/dayjs/pull/${number}` } } });
+  const recs = [
+    fixedRecord(11, { title: 'Fixed by commit', commit: SHA, gate: { mode: 'sonar', testPr: { number: 9, url: TEST_PR, headSha: 'a' } } }),
+    fixedRecord(12, { title: 'Fixed by version', commit: null }),
+    record({ issue: 13, title: 'Fixed nowhere', verdict: 'already_fixed', versions: { reported: '1.8.0', latest: '1.11.13', fix: null } }),
+    record({ issue: 21, title: 'Draft one', verdict: 'still_broken', gate: fix('opened', null, 21) }),
+    record({ issue: 22, title: 'Draft two', verdict: 'still_broken', gate: fix('updated', null, 22) }),
+    record({ issue: 23, title: 'Dropped refused', verdict: 'still_broken', gate: fix('refused', 'guard:config_file', 23) }),
+    record({ issue: 24, title: 'Dropped by CI', verdict: 'still_broken', gate: fix('gate_failed', 'ci_failed', 24) }),
+  ];
+  return buildBare(recs, { log: withLog([11, 12, 13, 21, 22, 23, 24]) });
+}
+
+/** The table rows (after the header and separator) of a Markdown section. */
+const mdRows = (text) => text.split('\n').filter((l) => l.startsWith('|')).slice(2);
+/** The <tr> rows inside the <tbody>s of an HTML part. */
+const htmlBodyRows = (text) => [...text.matchAll(/<tbody[^>]*>([\s\S]*?)<\/tbody>/g)].flatMap((m) => m[1].match(/<tr[\s>][\s\S]*?<\/tr>/g) ?? []);
+
+test('renderMarkdown: the handover sits after the title and before the tables, the intro and the old sections', () => {
+  const d = build();
+  const h = handover(d);
+  const md = renderMarkdown({ data: d });
+  const marks = [
+    '# Still Broken? Morning report: night-2026-12-21', h.greeting, h.summary, `[${h.about.text}](${h.about.url})`,
+    ...HANDOVER_HEADINGS.map((x) => `## ${x}`), '## Already fixed: 1 you can close', '## Draft fixes: 1 to review',
+    defaultIntro(d), '## Close these', '## Confirmed bugs', '## The numbers', '## Per issue', '## Honesty',
+  ];
+  const at = marks.map((m) => md.indexOf(m));
+  assert.ok(ascending(at), `${marks.join(' < ')}: ${at}`);
+  const lines = md.split('\n');
+  for (const text of [h.greeting, h.summary, '[How it works](https://github.com/Jaisheesh-2006/still-broken)']) {
+    assert.ok(lines.includes(text), `${text} is its own line`);
+    const i = lines.indexOf(text);
+    assert.ok(lines[i - 1] === '' && lines[i + 1] === '', `${text} is its own paragraph`);
+  }
+  assert.ok(lines.includes('**1** already fixed · **1** still broken · **1** no answer'), 'the big numbers on one line');
+});
+
+test('renderMarkdown: the handover lists, the anchors and the crew lines', () => {
+  const d = tableData();
+  const h = handover(d);
+  const md = renderMarkdown({ data: d });
+  const lines = md.split('\n');
+  assert.ok(lines.includes('- [3 reports to close](#already-fixed-3-you-can-close).'), 'the close lead links to its table');
+  assert.ok(lines.includes('- [2 draft fixes to review](#draft-fixes-2-to-review).'), 'the fixes lead links to its table');
+  for (const w of h.wentWrong) assert.ok(lines.includes(`- ${w.text}`), w.text);
+  for (const c of h.crew) assert.ok(lines.includes(`- **${c.name}**, *${c.title}*: ${c.text}`), c.name);
+  const needs = section(md, '## Needs you', '## What went wrong');
+  assert.ok(ascending(indexOfAll(needs, [/close\]/, /review\]/])));
+});
+
+test('renderMarkdown: the mistaken lead links to the Needs a human look heading', () => {
+  const recs = [flaggedRecord(878, 'true is the correct result.')];
+  const md = renderMarkdown({ data: buildBare(recs, { log: withLog([878]) }) });
+  assert.ok(md.split('\n').includes('- [1 report the Sceptic thinks is mistaken](#needs-a-human-look).'), md);
+  assert.ok(md.split('\n').includes('## Needs a human look'), 'the heading the anchor points to');
+  const two = renderMarkdown({ data: buildBare([flaggedRecord(878, 'x.'), flaggedRecord(12, 'y.')], { log: withLog([878, 12]) }) });
+  assert.ok(two.split('\n').includes('- [2 reports the Sceptic thinks are mistaken](#needs-a-human-look).'));
+});
+
+test('renderMarkdown: without a needsHuman entry there is no link to #needs-a-human-look', () => {
+  const md = renderMarkdown({ data: tableData() });
+  assert.ok(!md.includes('#needs-a-human-look'));
+  assert.ok(!md.includes('Sceptic thinks'));
+});
+
+test('renderMarkdown: a lead without a target is not linked', () => {
+  const quiet = renderMarkdown({ data: buildBare([], { log: withLog([]) }) });
+  assert.ok(quiet.split('\n').includes('- Nothing needs you this morning.'));
+  assert.ok(quiet.split('\n').includes('- Nothing went wrong.'));
+});
+
+test('renderMarkdown: the close table has one row per closeNow entry, in order, with its fix and test PR', () => {
+  const d = tableData();
+  const md = renderMarkdown({ data: d });
+  const part = section(md, '## Already fixed: 3 you can close', '## Draft fixes');
+  assert.ok(part.includes(CLOSE_NOTE));
+  const header = part.split('\n').find((l) => l.startsWith('|'));
+  assert.match(header, /Issue\s*\|\s*Title\s*\|\s*Fixed in\s*\|\s*Test PR/);
+  const rows = mdRows(part);
+  assert.equal(rows.length, d.closeNow.length);
+  assert.deepEqual(rows.map((r) => d.closeNow.findIndex((v) => r.includes(v.title))), [0, 1, 2], 'the closeNow order');
+  const rowOf = (title) => rows.find((r) => r.includes(title));
+  assert.ok(rowOf('Fixed by commit').includes(`1.10.5 by [\`1a2b3c4d5e\`](${COMMIT_URL})`), rowOf('Fixed by commit'));
+  assert.ok(rowOf('Fixed by commit').includes(TEST_PR));
+  assert.ok(rowOf('Fixed by version').includes('1.10.5 (version level)'), rowOf('Fixed by version'));
+  assert.ok(rowOf('Fixed by version').includes('none'), 'no test PR');
+  assert.ok(rowOf('Fixed nowhere').includes('unknown (version level)'), rowOf('Fixed nowhere'));
+});
+
+test('renderMarkdown: the fixes table has one row per draft fix, by issue; dropped fixes are absent', () => {
+  const md = renderMarkdown({ data: tableData() });
+  const part = section(md, '## Draft fixes: 2 to review', '## Close these');
+  assert.ok(part.includes(FIXES_NOTE));
+  assert.match(part.split('\n').find((l) => l.startsWith('|')), /Issue\s*\|\s*Title\s*\|\s*Fix PR/);
+  const rows = mdRows(part);
+  assert.equal(rows.length, 2);
+  assert.ok(rows[0].includes('Draft one') && rows[0].includes('https://github.com/fork/dayjs/pull/21'));
+  assert.ok(rows[1].includes('Draft two') && rows[1].includes('https://github.com/fork/dayjs/pull/22'));
+  for (const absent of ['Dropped refused', 'Dropped by CI']) assert.ok(!part.includes(absent), absent);
+});
+
+test('an empty table is the line None tonight. in both renderings', () => {
+  const d = buildBare([record({ issue: 1, verdict: 'could_not_reproduce' })], { log: withLog([1]) });
+  const { md, html } = bothRenders(d);
+  for (const [from, to] of [['## Already fixed: 0 you can close', '## Draft fixes'], ['## Draft fixes: 0 to review', '## Close these']]) {
+    const part = section(md, from, to);
+    assert.ok(part.split('\n').includes('None tonight.'), from);
+    assert.equal(part.split('\n').filter((l) => l.startsWith('|')).length, 0, `${from}: no table`);
+  }
+  const close = section(html, 'id="close"', 'id="fixes"');
+  assert.ok(close.includes('Already fixed: 0 you can close') && close.includes('None tonight.'));
+  assert.ok(!close.includes('<table'));
+  const fixesAt = html.indexOf('id="fixes"');
+  const fixes = html.slice(fixesAt, html.indexOf('Close these', fixesAt));
+  assert.ok(fixes.includes('Draft fixes: 0 to review') && fixes.includes('None tonight.'));
+  assert.ok(!fixes.includes('<table'));
+});
+
+test('renderHtml: the handover, the tables, the intro, then the old sections, in order', () => {
+  const d = build();
+  const h = handover(d);
+  const html = renderHtml({ data: d });
+  const marks = ['<h1>Still Broken? Morning report: night-2026-12-21</h1>', h.greeting, h.summary, 'How it works', ...HANDOVER_HEADINGS, 'id="close"', 'id="fixes"', defaultIntro(d), ...OLD_SECTIONS];
+  const at = marks.map((m) => html.indexOf(m));
+  assert.ok(ascending(at), `${marks.join(' < ')}: ${at}`);
+  for (const heading of HANDOVER_HEADINGS) assert.match(html, new RegExp(`<h2[^>]*>${heading}</h2>`), heading);
+  for (const b of h.big) assert.ok(html.includes(b.label) && html.includes(String(b.count)), b.label);
+  for (const c of h.crew) assert.ok(html.includes(c.title) && html.includes(c.text.split('\u201c')[0]), c.name);
+});
+
+test('renderHtml: the leads link to #close and #fixes, and the tables carry those ids, unfolded', () => {
+  const d = tableData();
+  const html = renderHtml({ data: d });
+  assert.match(html, /<a href="#close"[^>]*>3 reports to close<\/a>/);
+  assert.match(html, /<a href="#fixes"[^>]*>2 draft fixes to review<\/a>/);
+  const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.every((x) => x.startsWith('https://github.com/') || x === '#close' || x === '#fixes' || x === '#human'), hrefs.join(' '));
+  assert.ok(!hrefs.includes('#human'), 'no needsHuman entry: no #human link');
+  assert.ok(!html.includes('id="human"'), 'no needsHuman entry: no id="human"');
+  for (const id of ['close', 'fixes']) {
+    const before = html.slice(0, html.indexOf(`id="${id}"`));
+    assert.equal((before.match(/<details/g) ?? []).length, (before.match(/<\/details>/g) ?? []).length, `${id} is not folded`);
+  }
+  const close = section(html, 'id="close"', 'id="fixes"');
+  assert.ok(close.includes('Already fixed: 3 you can close') && close.includes(CLOSE_NOTE));
+  for (const col of ['Issue', 'Title', 'Fixed in', 'Test PR']) assert.ok(close.includes(col), col);
+  const closeRows = htmlBodyRows(close);
+  assert.equal(closeRows.length, 3);
+  assert.ok(closeRows[0].includes('Fixed by commit') && closeRows[0].includes(`href="${COMMIT_URL}"`) && closeRows[0].includes('1a2b3c4d5e'));
+  assert.ok(closeRows[1].includes('(version level)') && closeRows[1].includes('none'));
+  assert.ok(closeRows[2].includes('unknown (version level)'));
+  const fixesAt = html.indexOf('id="fixes"');
+  const fixes = html.slice(fixesAt, html.indexOf('<details', fixesAt));
+  assert.ok(fixes.includes('Draft fixes: 2 to review') && fixes.includes(FIXES_NOTE) && fixes.includes('Fix PR'));
+  const fixRows = htmlBodyRows(fixes);
+  assert.equal(fixRows.length, 2);
+  assert.ok(fixRows[0].includes('Draft one') && fixRows[1].includes('Draft two'));
+  assert.ok(!fixes.includes('Dropped refused') && !fixes.includes('Dropped by CI'));
+});
+
+test('renderHtml: every old section is folded in a closed <details> whose <summary> holds its <h2> and count', () => {
+  const pair = (other, same) => ({ kind: 'duplicate_check', with: other, same, reason: 'r' });
+  const recs = [
+    fixedRecord(11, { commit: SHA }),
+    fixedRecord(12),
+    record({ issue: 2, verdict: 'still_broken' }),
+    flaggedRecord(878, 'true is the correct result.'),
+    record({ issue: 5, verdict: 'duplicate', duplicateOf: 2, runs: [pair(2, true)] }),
+  ];
+  const d = buildBare(recs, { log: withLog([11, 12, 2, 878, 5]) });
+  const html = renderHtml({ data: d });
+  assert.ok(!/<details[^>]*\bopen\b/i.test(html), 'no section is open');
+  const summaries = [...html.matchAll(/<details(?![^>]*\bopen\b)[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => m[1]);
+  const counts = { 'Close these': d.closeNow.length, 'Confirmed bugs': d.confirmed.length, 'Needs a human look': d.needsHuman.length, Duplicates: d.duplicates.length, 'Per issue': d.perIssue.length };
+  for (const [heading, count] of Object.entries(counts)) {
+    const s = summaries.find((x) => x.includes(heading));
+    assert.ok(s, `${heading} is folded`);
+    assert.match(s, new RegExp(`<h2[^>]*>[^<]*${heading}`), `${heading}: its h2 is in the summary`);
+    assert.ok(new RegExp(`\\b${count}\\b`).test(s.replace(/<[^>]+>/g, ' ')), `${heading}: count ${count} in ${s}`);
+  }
+  for (const heading of ['The numbers', 'Honesty']) {
+    const s = summaries.find((x) => x.includes(heading));
+    assert.ok(s && /<h2/.test(s) && /\d/.test(s.replace(/<[^>]+>/g, ' ')), `${heading} is folded with a count: ${s}`);
+  }
+  for (const heading of [...HANDOVER_HEADINGS, 'Already fixed', 'Draft fixes']) {
+    assert.ok(!summaries.some((x) => x.includes(heading)), `${heading} is not folded`);
+  }
+});
+
+test('renderHtml: the <title> and the <h1> are both Still Broken? Morning report: <nightId>', () => {
+  const html = renderHtml({ data: build() });
+  assert.match(html, /<title>Still Broken\? Morning report: night-2026-12-21<\/title>/);
+  assert.match(html, /<h1[^>]*>Still Broken\? Morning report: night-2026-12-21<\/h1>/);
+});
+
+test('renderHtml: under the summary, a line whose only link is How it works', () => {
+  const d = build();
+  const h = handover(d);
+  const html = renderHtml({ data: d });
+  const between = html.slice(html.indexOf(h.summary) + h.summary.length, html.indexOf(HANDOVER_HEADINGS[0]));
+  assert.match(between, /<a href="https:\/\/github\.com\/Jaisheesh-2006\/still-broken"[^>]*>How it works<\/a>/);
+  assert.equal((between.match(/<a[\s>]/g) ?? []).length, 1, 'the only link between the summary and Needs you');
+  assert.ok(html.indexOf(h.summary) < html.indexOf('How it works'));
+});
+
+test('renderHtml: the mistaken lead links to #human, and id="human" is inside the folded Needs a human look, after its <summary>', () => {
+  const recs = [flaggedRecord(878, 'true is the correct result.'), record({ issue: 2, verdict: 'still_broken' })];
+  const html = renderHtml({ data: buildBare(recs, { log: withLog([878, 2]) }) });
+  assert.match(html, /<a href="#human"[^>]*>1 report the Sceptic thinks is mistaken<\/a>/);
+  assert.equal(html.split('id="human"').length, 2, 'one element has id="human"');
+  const idAt = html.indexOf('id="human"');
+  const detailsAt = html.lastIndexOf('<details', idAt);
+  assert.ok(detailsAt >= 0, 'id="human" follows a <details>');
+  const opened = html.slice(detailsAt, idAt);
+  assert.ok(!opened.includes('</details>'), 'id="human" is inside that <details>');
+  assert.ok(opened.includes('</summary>'), 'id="human" comes after its <summary>');
+  assert.ok(opened.slice(0, opened.indexOf('</summary>')).includes('Needs a human look'), 'the <details> is Needs a human look');
+  assert.ok(html.indexOf('</details>', idAt) > idAt);
+  const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.every((x) => x.startsWith('https://github.com/') || ['#close', '#fixes', '#human'].includes(x)), hrefs.join(' '));
+});
+
+test('renderHtml: without a needsHuman entry, or without data.needsHuman, no #human link and no id="human"', () => {
+  const d = build();
+  const { needsHuman, ...older } = d;
+  assert.deepEqual(needsHuman, []);
+  for (const input of [d, older, tableData()]) {
+    const html = renderHtml({ data: input });
+    assert.ok(!html.includes('href="#human"'));
+    assert.ok(!html.includes('id="human"'));
+  }
+});
+
+test('renderHtml: the voice note shows a figure and player only when given', () => {
+  const d = build();
+  const h = handover(d);
+  const html = renderHtml({ data: d, voiceNote: 'morning-2026-12-23.mp3' });
+  assert.match(html, /<figure[\s>][\s\S]*<figcaption[^>]*>Listen to this report \(voice by ElevenLabs\)<\/figcaption>[\s\S]*<\/figure>/);
+  assert.match(html, /<audio\b[^>]*\bcontrols\b[^>]*\bsrc="morning-2026-12-23\.mp3"|<audio\b[^>]*\bsrc="morning-2026-12-23\.mp3"[^>]*\bcontrols\b/);
+  const at = ['<figure', HANDOVER_HEADINGS[0]].map((m) => html.indexOf(m));
+  assert.ok(html.indexOf(h.summary) < at[0] && at[0] < at[1], 'under the greeting and summary, before Needs you');
+  for (const name of ['a.ogg', 'B_1-x.m4a', '9.wav']) assert.ok(renderHtml({ data: d, voiceNote: name }).includes(`src="${name}"`), name);
+  for (const none of [undefined, null]) {
+    const page = renderHtml({ data: d, voiceNote: none });
+    assert.ok(!page.includes('<audio') && !page.includes('<figure') && !page.includes(AUDIO_LABEL), String(none));
+  }
+  assert.ok(!renderMarkdown({ data: d }).includes(AUDIO_LABEL));
+});
+
+test('renderHtml throws a TypeError for a voice note that is not a plain audio file name', () => {
+  const d = build();
+  for (const bad of ['../morning.mp3', 'a/b.mp3', 'a\\b.mp3', 'https://evil.example/x.mp3', 'x.exe', 'x.mp3.js', '.mp3', '-x.mp3', '_x.mp3', 'a b.mp3', 'x".mp3', 'x', '', 42, {}]) {
+    assert.throws(() => renderHtml({ data: d, voiceNote: bad }), TypeError, JSON.stringify(bad));
+  }
+});
+
+test('the new parts escape hostile titles and veto text', () => {
+  const hostile = '<script>alert(1)</script> | a|b\nsecond line';
+  const veto = { kind: 'attempt', attempt: 1, proof: 'p', reason: 'r', retry: false, sceptic: { skipped: false, veto: true, reason: '<img src=x onerror=alert(1)>. More.' } };
+  const recs = [
+    fixedRecord(11, { title: hostile, commit: SHA }),
+    record({ issue: 21, title: hostile, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'opened', pr: { number: 21, url: FIX_PR } } } }),
+    record({ issue: 4, verdict: 'could_not_reproduce', runs: [veto] }),
+  ];
+  const d = buildBare(recs, { log: withLog([11, 21, 4]) });
+  const { md, html } = bothRenders(d);
+  const head = md.slice(0, md.indexOf('## Close these'));
+  assert.ok(!/(?<!\\)<(script|\/script|img)/.test(head), 'no raw tags in the Markdown handover and tables');
+  assert.ok(!head.includes('\nsecond line'));
+  for (const part of [section(md, '## Already fixed', '## Draft fixes'), section(md, '## Draft fixes', '## Close these')]) {
+    const rows = mdRows(part);
+    const header = part.split('\n').find((l) => l.startsWith('|'));
+    const unescaped = (s) => (s.match(/(?<!\\)\|/g) ?? []).length;
+    assert.equal(rows.length, 1);
+    assert.equal(unescaped(rows[0]), unescaped(header), rows[0]);
+  }
+  assert.ok(!/<script|<img/i.test(html));
+  const top = html.slice(0, html.indexOf('<details'));
+  assert.ok(top.includes('&amp;lt;script&gt;') || top.includes('&lt;script&gt;'), 'the title is escaped in the tables');
+  assert.ok(top.includes('&lt;img src=x') || top.includes('&amp;lt;img src=x'), 'the veto is escaped in the crew');
+});
+
+test('renderHtml stays self-contained, with light and dark modes', () => {
+  const html = renderHtml({ data: tableData(), voiceNote: 'morning-2026-12-23.mp3' });
+  assert.ok(!/<script/i.test(html));
+  assert.ok(!/<link\b/i.test(html), 'no outside stylesheet');
+  assert.ok(!/@import/i.test(html));
+  const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/i) ?? [])[1] ?? '';
+  assert.match(css, /prefers-color-scheme:\s*dark/);
+  assert.ok(/prefers-color-scheme:\s*light/.test(css) || /color-scheme:\s*light\s+dark/.test(css) || css.replace(/@media[^{]*\{[\s\S]*$/, '').length > 0, 'a light default');
+  const srcs = [...html.matchAll(/\bsrc="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(srcs, ['morning-2026-12-23.mp3'], 'the voice note is the only outside file');
+});
+
+test('both renderings count the draft fixes as handover does', () => {
+  const d = tableData();
+  const n = handover(d).needsYou.find((e) => e.key === 'fixes');
+  assert.equal(n.lead, '2 draft fixes to review');
+  const { md, html } = bothRenders(d);
+  assert.ok(md.includes('## Draft fixes: 2 to review') && html.includes('Draft fixes: 2 to review'));
 });

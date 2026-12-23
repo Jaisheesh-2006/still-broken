@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SqliteWorkflowRunStore, createOmega, createWorkflowCheckpointer } from '@future-agi/omega-core';
 import { REPORTER_SCHEMA, buildReporterPrompt, parseReporterAnswer } from '../agents/reporter.js';
@@ -75,6 +75,8 @@ async function readOmegaStates(root, nightId, issues) {
  * The `npm run report` command: builds the morning report of one night from its evidence and writes
  * reports/morning-<date>.md, reports/morning-<date>.html, reports/morning-<date>.json (the report data) and
  * docs/index.html (the GitHub Pages copy). <date> is the night log's last line's UTC date (today when the log is empty).
+ * When fileExists(<root>/docs/morning-<date>.mp3) is true, renderHtml gets voiceNote 'morning-<date>.mp3' (the HTML
+ * shows its player; both .html files are the same text); otherwise voiceNote null.
  *
  * Steps: read runs/<nightId>.log (missing → exit 2 'error: no log for night <id>'), the night's ledger folder (listRecords of
  * `<root>/runs/ledger/<nightId>`), keeping
@@ -102,6 +104,7 @@ async function readOmegaStates(root, nightId, issues) {
  * @param {(root: string, nightId: string, issues: number[]) => Promise<object>} [input.readStates]
  * @param {typeof runTirion} [input.runTirion=runTirion]  @param {typeof listRecords} [input.listRecords=listRecords]
  * @param {typeof waitingFixPr} [input.waitingFixPr=waitingFixPr]
+ * @param {(file: string) => Promise<boolean>} [input.fileExists]  Default: true when the file can be accessed.
  * @returns {Promise<{ exitCode: 0|2, files: string[], data: object|null }>}  files: the paths written (absolute).
  *   Prints one line per file written and 'report: <n> issues, <a> already fixed, <s> still broken'.
  * @example await reportCommand({ argv: ['--night-id', 'night-2026-12-21'] })  // → { exitCode: 0, files: [...4 paths], data: {...} }
@@ -115,6 +118,7 @@ export async function reportCommand(input = {}) {
       await writeFile(file, text, 'utf8');
     },
     readStates = readOmegaStates, runTirion: run = runTirion, listRecords: list = listRecords, waitingFixPr: findWaiting = waitingFixPr,
+    fileExists = (file) => access(file).then(() => true, () => false),
   } = input;
   const fail = (line) => {
     printError(line);
@@ -175,7 +179,9 @@ export async function reportCommand(input = {}) {
   }
   const date = (data.endedAt ?? new Date(now()).toISOString()).slice(0, 10);
   const base = path.join(absRoot, 'reports', `morning-${date}`);
-  const html = renderHtml({ data, words: wording });
+  const voice = `morning-${date}.mp3`;
+  const voiceNote = (await fileExists(path.join(absRoot, 'docs', voice))) ? voice : null;
+  const html = renderHtml({ data, words: wording, voiceNote });
   const outputs = [
     [`${base}.md`, renderMarkdown({ data, words: wording })], [`${base}.html`, html],
     [`${base}.json`, `${JSON.stringify(data, null, 2)}\n`], [path.join(absRoot, 'docs', 'index.html'), html],

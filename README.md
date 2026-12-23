@@ -205,7 +205,7 @@ TIRION_PROVIDER_PROFILE=claude-plan
 
 - **Tirion** wrote all the code and tests. The tests come from independent Tirion subagents. The sessions are in [docs/tirion-sessions/](docs/tirion-sessions/).
 - **Claude (Anthropic)** helped with planning, research, reviewing Tirion's work, drafting prompts for Tirion, drafting AGENTS.md and the hand-checked answer key in `eval/`, and making the demo video.
-- **ElevenLabs** voiced the demo video.
+- **ElevenLabs** voiced the demo video and the published morning report's voice note, a one-time recording for that night.
 
 ## Issues we reported upstream
 
