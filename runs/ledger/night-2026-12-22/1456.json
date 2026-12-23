@@ -1,0 +1,174 @@
+{
+  "issue": 1456,
+  "title": "Comparison functions (e.g. isAfter()) not working with timezone dates",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test cannot pass even once the bug is fixed. dayjs.tz('2021-01-03 21:00:00', 'Europe/Berlin') is 20:00Z, but '2021-01-03T20:00:00+01:00' is 19:00Z, so `before.isSame(plainBefore)`, `after.isSame(plainAfter)` and `plainAfter.isAfter(before)` are false whatever the bug does. The test also drops the issue's 'DD.MM.YYYY HH:mm' format argument and input string, and it asserts cross-object equalities that the issue never reports. Those equalities come from the reporter's inconsistent format() comments.",
+  "proofFile": "runs/proofs/night-2026-12-22/1456.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.8.34",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.34",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.34",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test cannot pass even once the bug is fixed. dayjs.tz('2021-01-03 21:00:00', 'Europe/Berlin') is 20:00Z, but '2021-01-03T20:00:00+01:00' is 19:00Z, so `before.isSame(plainBefore)`, `after.isSame(plainAfter)` and `plainAfter.isAfter(before)` are false whatever the bug does. The test also drops the issue's 'DD.MM.YYYY HH:mm' format argument and input string, and it asserts cross-object equalities that the issue never reports. Those equalities come from the reporter's inconsistent format() comments.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The test cannot pass even once the bug is fixed. dayjs.tz('2021-01-03 21:00:00', 'Europe/Berlin') is 20:00Z, but '2021-01-03T20:00:00+01:00' is 19:00Z, so `before.isSame(plainBefore)`, `after.isSame(plainAfter)` and `plainAfter.isAfter(before)` are false whatever the bug does. The test also drops the issue's 'DD.MM.YYYY HH:mm' format argument and input string, and it asserts cross-object equalities that the issue never reports. Those equalities come from the reporter's inconsistent format() comments."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.34",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz dates compare correctly with isAfter in Europe/Berlin",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz dates compare correctly with isAfter in Europe/Berlin",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 324,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/324",
+      "headSha": "ba48b34d5987a0da2ea413fe2a03a3d0d9fb6602",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.333658,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T21:08:46.290Z",
+  "updatedAt": "2026-12-22T21:08:46.290Z"
+}

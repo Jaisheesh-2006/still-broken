@@ -1,0 +1,91 @@
+{
+  "issue": 1137,
+  "title": "relativeTime outputs wrong amount of months",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/1137.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.3",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact thresholds config, plugins and dayjs.duration(m, 'month').humanize() calls for all four listed inputs (36, 37, 38, 9999), and asserts the values the reporter expects rather than the buggy output. The clock is frozen, so the result does not depend on today's date, and parsing the leading number checks only the reported month count."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.3",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "humanize reports the exact number of months above 36",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n    37,\n+   37,\n+   9855\n-   38,\n-   9999\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "humanize reports the exact number of months above 36",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    36,\n    37,\n    38,\n+   9992\n-   9999\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.187666,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:22:07.128Z",
+  "updatedAt": "2026-12-21T19:22:07.128Z"
+}

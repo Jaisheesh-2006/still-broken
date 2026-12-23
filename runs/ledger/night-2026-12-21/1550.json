@@ -1,0 +1,106 @@
+{
+  "issue": 1550,
+  "title": "isoWeek overwrites year?",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1550.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test is faithful: it calls the reported API with the reported input, dayjs('21', 'YY').isoWeek(n), and checks all three weeks against the start and end dates from the issue's table, with nothing tied to the clock or machine. The report itself looks mistaken, though: the parsed date, Jan 1 2021, falls in ISO week 53 of 2020, and the setter (which, from my knowledge of the source rather than a run here, adds (n - isoWeek()) * 7 days, as moment.js does) moves within ISO year 2020, so June 1 2020 is the correct ISO result and the reporter needs a date inside ISO year 2021."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "isoWeek(n) keeps the year 2021 set by dayjs(\"21\", \"YY\")",
+          "kind": "assertion",
+          "message": "start of week 22\n+ actual - expected\n\n+ 'May 25, 2020'\n- 'May 31, 2021'\n       ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "isoWeek(n) keeps the year 2021 set by dayjs(\"21\", \"YY\")",
+          "kind": "assertion",
+          "message": "start of week 22\n+ actual - expected\n\n+ 'May 25, 2020'\n- 'May 31, 2021'\n       ^\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 239,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/239",
+      "headSha": "3ebd206861aa6467a7556f910a779fb36e236d34",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.237176,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T01:07:21.267Z",
+  "updatedAt": "2026-12-22T01:07:21.267Z"
+}

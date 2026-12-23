@@ -1,0 +1,117 @@
+{
+  "issue": 1318,
+  "title": "Parsing issue with timezone since 1.10.2",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1318.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.10.2",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test parses the exact input from the issue, '20170719T112552+0000', and checks what the issue expects: a valid date of 2017-07-19 (month index 6), taken from the issue's v1.9.8 output. It leaves out the hour, so it gives the same result in Etc/GMT+7 whether the +0000 offset is applied or ignored, and it fails on the isValid assertion while the bug produces an Invalid Date."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.2",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses a compact ISO string with a +0000 offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses a compact ISO string with a +0000 offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 352,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/352",
+      "headSha": "6c1ab578c464cf984a309183a53a60fa9af1fe46",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 381,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/381"
+      },
+      "attempts": 1,
+      "costUsd": 0.070404,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.17968800000000001,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:53:11.055Z",
+  "updatedAt": "2026-12-23T05:10:57.018Z"
+}

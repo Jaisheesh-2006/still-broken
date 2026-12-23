@@ -1,0 +1,190 @@
+{
+  "issue": 917,
+  "title": "ISO8601 dates with timezones not parsed properly in Safari",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue reports only `dayjs(\"2020-05-25T11:53:47-0400\").format(...)`, with output in the reporter's local -04:00 zone. The test adds a second input, `2020-05-25T11:53:47-04`, that the issue never mentions, and it formats through the utc plugin's `utcOffset(-240)`, a different API, so the extra input could fail because Node can't parse it, which has nothing to do with the reported bug.",
+  "proofFile": "runs/proofs/night-2026-12-21/917.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.27",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.27",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.27",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+4",
+      "tzOffsetMinutes": 240,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+4"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue reports only `dayjs(\"2020-05-25T11:53:47-0400\").format(...)`, with output in the reporter's local -04:00 zone. The test adds a second input, `2020-05-25T11:53:47-04`, that the issue never mentions, and it formats through the utc plugin's `utcOffset(-240)`, a different API, so the extra input could fail because Node can't parse it, which has nothing to do with the reported bug.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue reports only `dayjs(\"2020-05-25T11:53:47-0400\").format(...)`, with output in the reporter's local -04:00 zone. The test adds a second input, `2020-05-25T11:53:47-04`, that the issue never mentions, and it formats through the utc plugin's `utcOffset(-240)`, a different API, so the extra input could fail because Node can't parse it, which has nothing to do with the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.27",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "ISO8601 dates with an explicit -04 offset keep that offset (issue 917)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'Monday, May 25, 2020 - 11:53',\n+   'Monday, May 25, 2020 - 07:53'\n-   'Monday, May 25, 2020 - 11:53'\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "ISO8601 dates with an explicit -04 offset keep that offset (issue 917)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'Monday, May 25, 2020 - 11:53',\n+   'Invalid Date'\n-   'Monday, May 25, 2020 - 11:53'\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.27",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+4",
+      "tzOffsetMinutes": 240,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+4"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 191,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/191",
+      "headSha": "8f8913bb67844d336f79a27d5ea51d87fc566c9f",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.458057,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T21:55:16.005Z",
+  "updatedAt": "2026-12-21T21:55:16.005Z"
+}

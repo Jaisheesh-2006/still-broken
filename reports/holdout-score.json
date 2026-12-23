@@ -1,0 +1,135 @@
+{
+  "nightId": "night-2026-12-21",
+  "score": {
+    "scored": 15,
+    "correct": 12,
+    "accuracy": 0.8,
+    "unanswered": 0,
+    "confusion": {
+      "still_broken": {
+        "still_broken": 4,
+        "already_fixed": 0,
+        "duplicate": 0,
+        "could_not_reproduce": 1,
+        "none": 0
+      },
+      "already_fixed": {
+        "still_broken": 0,
+        "already_fixed": 5,
+        "duplicate": 0,
+        "could_not_reproduce": 0,
+        "none": 0
+      },
+      "duplicate": {
+        "still_broken": 2,
+        "already_fixed": 0,
+        "duplicate": 0,
+        "could_not_reproduce": 0,
+        "none": 0
+      },
+      "could_not_reproduce": {
+        "still_broken": 0,
+        "already_fixed": 0,
+        "duplicate": 0,
+        "could_not_reproduce": 3,
+        "none": 0
+      }
+    },
+    "fixVersion": {
+      "checked": 5,
+      "matched": 5
+    },
+    "issues": [
+      {
+        "issue": 1001,
+        "expected": "still_broken",
+        "actual": "still_broken",
+        "correct": true
+      },
+      {
+        "issue": 1241,
+        "expected": "could_not_reproduce",
+        "actual": "could_not_reproduce",
+        "correct": true
+      },
+      {
+        "issue": 1258,
+        "expected": "already_fixed",
+        "actual": "already_fixed",
+        "correct": true
+      },
+      {
+        "issue": 1274,
+        "expected": "already_fixed",
+        "actual": "already_fixed",
+        "correct": true
+      },
+      {
+        "issue": 1285,
+        "expected": "still_broken",
+        "actual": "could_not_reproduce",
+        "correct": false
+      },
+      {
+        "issue": 1530,
+        "expected": "already_fixed",
+        "actual": "already_fixed",
+        "correct": true
+      },
+      {
+        "issue": 1623,
+        "expected": "could_not_reproduce",
+        "actual": "could_not_reproduce",
+        "correct": true
+      },
+      {
+        "issue": 1653,
+        "expected": "still_broken",
+        "actual": "still_broken",
+        "correct": true
+      },
+      {
+        "issue": 2249,
+        "expected": "duplicate",
+        "actual": "still_broken",
+        "correct": false
+      },
+      {
+        "issue": 2298,
+        "expected": "still_broken",
+        "actual": "still_broken",
+        "correct": true
+      },
+      {
+        "issue": 2358,
+        "expected": "already_fixed",
+        "actual": "already_fixed",
+        "correct": true
+      },
+      {
+        "issue": 2436,
+        "expected": "could_not_reproduce",
+        "actual": "could_not_reproduce",
+        "correct": true
+      },
+      {
+        "issue": 2546,
+        "expected": "still_broken",
+        "actual": "still_broken",
+        "correct": true
+      },
+      {
+        "issue": 2901,
+        "expected": "duplicate",
+        "actual": "still_broken",
+        "correct": false
+      },
+      {
+        "issue": 3123,
+        "expected": "already_fixed",
+        "actual": "already_fixed",
+        "correct": true
+      }
+    ]
+  }
+}

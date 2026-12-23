@@ -1,0 +1,106 @@
+{
+  "issue": 1436,
+  "title": "Behavior question, Timezone. First parameter in tz() already wrote timezone? 關於時區的行為問題",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1436.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the exact `dayjs.tz` calls and inputs from the issue. Its expected values are the moment-timezone outputs the issue quotes as the reference: 00:00-04:00 for the -0400 input and 12:00-04:00 for the +0800 input, not dayjs's buggy 04:00 and 16:00. It also includes the issue's no-offset control case, uses a fixed zone and no clock, so it fails on an assertion while dayjs ignores the written offset. The reporter does say dayjs may do this on purpose, but honouring an offset written in the input is a reasonable expectation that moment already meets, so the report is not clearly mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours an offset written in the input string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-03-31T04:00:00-04:00'\n- '2021-03-31T00:00:00-04:00'\n               ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours an offset written in the input string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-03-31T04:00:00-04:00'\n- '2021-03-31T00:00:00-04:00'\n               ^\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 361,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/361",
+      "headSha": "153939e698fe918ff6703141934998c18ab9540d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.191882,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:20:11.610Z",
+  "updatedAt": "2026-12-22T23:20:11.610Z"
+}

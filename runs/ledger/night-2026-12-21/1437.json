@@ -1,0 +1,141 @@
+{
+  "issue": 1437,
+  "title": "Timezone startOf DST off-by-one",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1437.test.cjs",
+  "tz": "Australia/Melbourne",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's two `dayjs.tz(...).startOf('day')` calls in Australia/Melbourne and uses the expected values the issue gives. On 2021-04-15 it checks only the local date and time, '2021-04-15T00:00:00'. That still catches the reported 2021-04-14T23:00 output, and it leaves out the issue's '+11:00' offset, which would be wrong after DST ends (it should be +10:00). The rest of the report is right, so this is not a mistaken report."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Australia/Melbourne",
+      "tzOffsetMinutes": -660,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "timezone startOf day is correct around Australia/Melbourne DST end",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-04-14T23:00:00'\n- '2021-04-15T00:00:00'\n            ^\n"
+        }
+      ],
+      "zone": "Australia/Melbourne"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Australia/Melbourne",
+      "tzOffsetMinutes": -660,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Australia/Melbourne"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by 71bed155edf32bff24379930ac684fc783538d8f"
+    }
+  ],
+  "commit": "71bed155edf32bff24379930ac684fc783538d8f",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 219,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/219",
+      "headSha": "50f6b772da396eb18849b28a7350f38c519dc91e",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.179283,
+  "sameFixAs": 1180,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:44:08.550Z",
+  "updatedAt": "2026-12-22T04:30:32.572Z"
+}

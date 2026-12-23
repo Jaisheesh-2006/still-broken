@@ -12,7 +12,7 @@ import {
   issueWorkflowCeiling,
 } from '../../src/workflow/issue_workflow.js';
 import { STEP_IDS } from '../../src/workflow/steps.js';
-import { readRecord } from '../../src/tools/ledger.js';
+import { mistakenReportReason, readRecord } from '../../src/tools/ledger.js';
 import { compareVersions } from '../../src/tools/versions.js';
 import { describeRetryReason } from '../../src/agents/reproducer.js';
 import {
@@ -241,6 +241,40 @@ test('a weak test then a good one: one retry, the reason passed to attempt 2, th
   const attempts = record.runs.filter((r) => r.kind === 'attempt');
   assert.deepEqual(attempts.map((a) => a.attempt), [1, 2]);
   assert.ok(Math.abs(record.costUsd - 0.45) < 1e-9, String(record.costUsd));
+});
+
+test('a test that crashes, then a good one: the second Reproducer prompt holds the error message', async (t) => {
+  const message = 'dayjs(...).utc(...).toObject is not a function';
+  const env = await setup(t, { reproducer: [{ kind: 'crash' }, { kind: 'good' }], crashMessage: message });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.equal(output.status, 'succeeded');
+  const [judge1, judge2] = c.of('judge');
+  assert.equal(judge1.retry, true);
+  assert.match(judge1.reason, /^weak_test:crashed_latest:/);
+  assert.deepEqual(judge1.crashErrors, [message]);
+  assert.deepEqual(judge2.crashErrors, []);
+  const [first, second, ...rest] = env.calls['runTirion:reproducer'].map((call) => call.prompt);
+  assert.equal(rest.length, 0);
+  assert.ok(!first.includes('Crash error:'));
+  const block = second.slice(second.indexOf('<retry_reason>\n'), second.indexOf('\n</retry_reason>'));
+  assert.ok(block.endsWith(`\nCrash error: ${message}`), block);
+  assert.ok(second.includes('- Your last test crashed.'));
+  assert.equal((await env.record()).verdict, 'still_broken');
+});
+
+test('the Sceptic\'s mistakenReport flag reaches the ledger record; the verdict stays still_broken', async (t) => {
+  const reason = 'Faithful, but true is the correct result.';
+  const env = await setup(t, { sceptic: [{ mistakenReport: true, veto: false, reason }] });
+  const output = await env.runner.run({ root: env.root, tools: env.tools });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(env.count('runTirion:reproducer'), 1, 'the flag is no reason to retry');
+  const record = await env.record();
+  assert.equal(record.verdict, 'still_broken');
+  assert.equal(record.reason, 'fails_today');
+  const attempts = record.runs.filter((r) => r.kind === 'attempt');
+  assert.deepEqual(attempts.map((a) => a.sceptic), [{ skipped: false, mistakenReport: true, veto: false, reason }]);
+  assert.equal(mistakenReportReason(record), reason);
 });
 
 test('veto then veto → could_not_reproduce', async (t) => {

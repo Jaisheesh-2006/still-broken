@@ -1,0 +1,43 @@
+2026-12-22T14:49:32Z  -  night_start  issues 929,1272,2266; hours 1; budget $100.0000; spent $0.0000; drain at 2026-12-22T15:16:27.743Z (headroom 33 min)  $0.0000
+2026-12-22T14:49:35Z  -  leftovers  found 0, killed 0, failed 0; worktrees none  $0.0000
+2026-12-22T14:49:35Z  #929  issue_start  start  $0.0000
+2026-12-22T14:49:36Z  #929  scout  ready 1.8.28 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-22T14:50:28Z  #929  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0204
+2026-12-22T14:50:29Z  #929  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:50:29Z  #929  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:50:29Z  #929  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:50:30Z  #929  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:51:20Z  #929  sceptic  no veto: The test uses the issue's API (strict customParseFormat with 'YYYY-MM-DD HH:mm:ss ZZ') and expects isValid() to be true, as the issue does. It covers both of the reporter's inputs and the two offsets the issue also lists as broken (+0600 and -0200). Under the harness's UTC zone those last t… [requests 1] [attempt 1, pass 1/2]  $0.1311
+2026-12-22T14:51:20Z  #929  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:51:20Z  #929  publish  none gate_off [attempt 1]  $0.0000
+2026-12-22T14:51:20Z  #929  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-22T14:51:21Z  #929  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-22T14:51:21Z  #1272  issue_start  start  $0.0000
+2026-12-22T14:51:21Z  #1272  scout  ready 1.9.7 (issue_text), latest 1.11.23, zones America/New_York,UTC [attempt 1]  $0.0000
+2026-12-22T14:51:55Z  -  night_start  issues 929,1272,2266; hours 1; budget $100.0000; spent $0.1515; drain at 2026-12-22T15:18:50.259Z (headroom 33 min)  $0.0000
+2026-12-22T14:51:58Z  -  leftovers  found 0, killed 0, failed 0; worktrees none  $0.0000
+2026-12-22T14:51:58Z  #929  issue_skip  thread succeeded  $0.0000
+2026-12-22T14:51:58Z  #1272  issue_start  resume from reproducer  $0.0000
+2026-12-22T14:52:40Z  #1272  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0497
+2026-12-22T14:52:41Z  #1272  check_test  ok latest passed (America/New_York passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:52:41Z  #1272  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:52:41Z  #1272  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:52:44Z  #1272  examiner  reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:53:45Z  #1272  sceptic  no veto: The test calls the same API as the issue, daysInMonth() after tz() and after tz('America/New_York'), on an April 2020 date. It expects 30 in both cases, which is the issue's correct output and the real length of April. It uses April 15 at noon instead of April 1 at midnight, but the issue's… [requests 2] [attempt 1, pass 1/2]  $0.1609
+2026-12-22T14:53:45Z  #1272  judge  already_fixed fixed_by_version [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:53:45Z  #1272  publish  none gate_off [attempt 1]  $0.0000
+2026-12-22T14:53:45Z  #1272  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-22T14:53:46Z  #1272  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-22T14:53:46Z  #2266  issue_start  start  $0.0000
+2026-12-22T14:53:46Z  #2266  scout  ready 1.11.7 (issue_text), latest 1.11.23, zones Europe/Dublin,Etc/GMT-3,UTC [attempt 1]  $0.0000
+2026-12-22T14:54:21Z  #2266  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0473
+2026-12-22T14:54:23Z  #2266  check_test  ok latest passed (Europe/Dublin passed, Etc/GMT-3 passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:54:23Z  #2266  open_pr  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:54:23Z  #2266  sonar_gate  skipped gate_off [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:54:31Z  #2266  examiner  reported failed_assertion, latest passed, fix 1.11.12, zone Etc/GMT-3 [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:55:16Z  #2266  sceptic  no veto: The test uses the issue's API and steps: it calls tz('Europe/Dublin') and then minute(0). It pins the issue's initial instant, 2023-03-23T10:23:09Z, instead of reading the clock, so it does not depend on today's date. It checks the initial output against the issue and then asserts the repor… [requests 1] [attempt 1, pass 1/2]  $0.1272
+2026-12-22T14:55:16Z  #2266  judge  already_fixed fixed_by_version [attempt 1, pass 1/2]  $0.0000
+2026-12-22T14:55:16Z  #2266  publish  none gate_off [attempt 1]  $0.0000
+2026-12-22T14:55:16Z  #2266  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-22T14:55:16Z  #2266  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-22T14:55:16Z  -  night_stop  night plug-2026-12-22b stopped (done): 2 done, 1 skipped, 0 failed, 0 paused, 0 not started; Tirion $0.5366 of $100.0000  $0.0000

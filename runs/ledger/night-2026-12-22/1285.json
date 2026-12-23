@@ -1,0 +1,126 @@
+{
+  "issue": 1285,
+  "title": "Parsing with format object parameter doesn't work",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+  "proofFile": "runs/proofs/night-2026-12-22/1285.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test uses the issue's call and its expected result, but it depends on German month data that differs between dayjs versions. Some cached builds spell the short month 'Dez' and others 'Dez.' (src/locale/de.js monthsShort), so on newer versions '8. Dez 2020 15:22' fails to parse even with the plain string format. The test would then fail on fromString.isValid() whether or not the options-object bug is fixed, a reason unrelated to the reported bug.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The test uses the issue's call and its expected result, but it depends on German month data that differs between dayjs versions. Some cached builds spell the short month 'Dez' and others 'Dez.' (src/locale/de.js monthsShort), so on newer versions '8. Dez 2020 15:22' fails to parse even with the plain string format. The test would then fail on fromString.isValid() whether or not the options-object bug is fixed, a reason unrelated to the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses with the format given in an options object",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses with the format given in an options object",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses with the format given in an options object",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.38179399999999997,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:36:04.063Z",
+  "updatedAt": "2026-12-22T18:36:04.063Z"
+}

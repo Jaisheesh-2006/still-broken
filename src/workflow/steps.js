@@ -249,7 +249,14 @@ function toPlainJson(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function clip(text, max = 300) {
+/**
+ * Text as one log line shows it: whitespace collapsed to single spaces, trimmed, cut to `max` characters plus '…'. Pure.
+ * @param {unknown} text  null and undefined count as ''.
+ * @param {number} [max=300]
+ * @returns {string}
+ * @example clip('a\n b')  // → 'a b'
+ */
+export function clip(text, max = 300) {
   const line = String(text ?? '').replace(/\s+/g, ' ').trim();
   return line.length > max ? `${line.slice(0, max)}…` : line;
 }
@@ -388,9 +395,9 @@ async function isNonEmptyFile(file) {
  *   2. When it was 'reused' (attempt 2, or a rerun after a crash), tools.resetWorktree({ dir, run? }) first; not
  *      'clean' → 'no_proof', reason 'worktree_dirty:<its reason>'.
  *   3. tools.buildReproducerPrompt({ issue: scout.issue, reportedVersion, latestVersion, retryReason, tz, zones,
- *      notFoundValues, sonarFindings, lintFindings, lesson: scout.lesson ?? null }), where retryReason = judge.reason on attempt 2, else null; zones =
- *      scout.zones (or [tz] when missing); notFoundValues = judge.notFound, sonarFindings = judge.sonarFindings and
- *      lintFindings = judge.lintFindings on attempt 2 when each is an array, else [].
+ *      notFoundValues, sonarFindings, lintFindings, crashErrors, lesson: scout.lesson ?? null }), where retryReason = judge.reason on attempt 2, else null; zones =
+ *      scout.zones (or [tz] when missing); notFoundValues = judge.notFound, sonarFindings = judge.sonarFindings,
+ *      lintFindings = judge.lintFindings and crashErrors = judge.crashErrors on attempt 2 when each is an array, else [].
  *   4. tools.runTirion({ role: 'reproducer', issue, nightId, cwd: dir, prompt, model: reproducerModel, providerProfile,
  *      timeoutSec: reproducerTimeoutSec, maxRequests: reproducerMaxRequests, costCapUsd, tirionExe, signal }), plus,
  *      with config.guardHook, hooksConfig = hooksConfigFor({ role: 'reproducer', issue, worktree: dir, logFile:
@@ -455,10 +462,11 @@ export async function reproducerStep(args, deps, ctx) {
   const notFoundValues = Array.isArray(judge?.notFound) ? judge.notFound : [];
   const sonarFindings = Array.isArray(judge?.sonarFindings) ? judge.sonarFindings : [];
   const lintFindings = Array.isArray(judge?.lintFindings) ? judge.lintFindings : [];
+  const crashErrors = Array.isArray(judge?.crashErrors) ? judge.crashErrors : [];
   const prompt = tools.buildReproducerPrompt({
     issue: scout.issue, reportedVersion: scout.reportedVersion, latestVersion: scout.latestVersion, retryReason, tz: scout.tz,
     zones: Array.isArray(scout.zones) && scout.zones.length > 0 ? scout.zones : [scout.tz], notFoundValues, sonarFindings,
-    lintFindings, lesson: isPlainObject(scout.lesson) ? toPlainJson(scout.lesson) : null,
+    lintFindings, crashErrors, lesson: isPlainObject(scout.lesson) ? toPlainJson(scout.lesson) : null,
   });
   const hooks = config.guardHook ? {
     hooksConfig: hooksConfigFor({
@@ -931,24 +939,25 @@ export async function examinerStep(args, deps) {
  * providerProfile, timeoutSec: scepticTimeoutSec, maxRequests: scepticMaxRequests, costCapUsd, tirionExe, signal })
  * and tools.parseScepticResult. When that gives no valid answer (timeout, failed, schema_invalid), the same call is made
  * once more (SCEPTIC_TRIES 2, same session; not when signal is already aborted). Still no valid answer → outcome is
- * the last call's, veto false, reason 'sceptic_<outcome>:<reason>'. A failure is never a veto (#1137 lost its retry to
+ * the last call's, veto false, mistakenReport false, reason 'sceptic_<outcome>:<reason>'. A failure is never a veto (#1137 lost its retry to
  * one) and never a pass: the judge sees the outcome and ends the issue as could_not_reproduce 'sceptic_failed'.
  * @param {{ issue: number, scout: object, rep: object, exam: object, check?: object|null }} args  exam: examinerStep's
  *   output, same attempt; check: checkTestStep's output.
  * @param {ReturnType<typeof createStepDeps>} deps
  * @param {{ signal?: AbortSignal }} [ctx]
  * @returns {Promise<{ attempt: number, skipped: boolean, outcome: 'ok'|'timeout'|'failed'|'schema_invalid'|'skipped',
- *   veto: boolean, reason: string, costUsd: number, modelRequests: number|null, summary: string }>}
- *   skipped: outcome 'skipped', veto false, reason 'not_needed:<decideVerdict reason>', costUsd 0. costUsd and
+ *   mistakenReport: boolean, veto: boolean, reason: string, costUsd: number, modelRequests: number|null, summary: string }>}
+ *   mistakenReport: the Sceptic's answer, true only for a valid answer that says so; it changes neither the veto nor the summary.
+ *   skipped: outcome 'skipped', mistakenReport false, veto false, reason 'not_needed:<decideVerdict reason>', costUsd 0. costUsd and
  *   modelRequests are summed over the calls made (modelRequests null when no call reported any).
  *   summary: 'skipped <reason>', 'veto: <reason>', 'no veto: <reason>' or 'no answer: <reason>' (both calls failed;
  *   reason clipped to 300 characters), then requestsTag(modelRequests) for a Tirion call.
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; exam missing or of another attempt.
  * @example await scepticStep({ issue: 929, scout, rep, exam }, deps, { signal })
- *   // → { attempt: 1, skipped: false, outcome: 'ok', veto: false, reason: 'Faithful to the report.', costUsd: 0.05, ... }
- * @example // latest crashed → { skipped: true, outcome: 'skipped', veto: false, reason: 'not_needed:crashed_latest', costUsd: 0, ... }
+ *   // → { attempt: 1, skipped: false, outcome: 'ok', mistakenReport: false, veto: false, reason: 'Faithful to the report.', costUsd: 0.05, ... }
+ * @example // latest crashed → { skipped: true, outcome: 'skipped', mistakenReport: false, veto: false, reason: 'not_needed:crashed_latest', costUsd: 0, ... }
  * @example // the first call fails, the second answers → as if only the second had run, with both calls' cost
- * @example // Tirion timed out twice → { outcome: 'timeout', veto: false, reason: 'sceptic_timeout:exit_143', summary: 'no answer: sceptic_timeout:exit_143', ... }
+ * @example // Tirion timed out twice → { outcome: 'timeout', mistakenReport: false, veto: false, reason: 'sceptic_timeout:exit_143', summary: 'no answer: sceptic_timeout:exit_143', ... }
  */
 export async function scepticStep(args, deps, ctx) {
   const { issue, scout, rep } = args ?? {};
@@ -963,7 +972,10 @@ export async function scepticStep(args, deps, ctx) {
   });
   if (!pre.final || pre.verdict === 'duplicate') {
     const reason = `not_needed:${pre.reason}`;
-    return { attempt, skipped: true, outcome: 'skipped', veto: false, reason, costUsd: 0, modelRequests: null, summary: `skipped ${reason}` };
+    return {
+      attempt, skipped: true, outcome: 'skipped', mistakenReport: false, veto: false, reason, costUsd: 0, modelRequests: null,
+      summary: `skipped ${reason}`,
+    };
   }
   const cwd = path.join(config.workRoot, `issue-${issue}-sceptic`);
   await mkdir(cwd, { recursive: true });
@@ -994,7 +1006,7 @@ export async function scepticStep(args, deps, ctx) {
   let verb = 'no answer';
   if (answered) verb = veto ? 'veto' : 'no veto';
   return {
-    attempt, skipped: false, outcome: parsed.outcome, veto, reason, ...spent,
+    attempt, skipped: false, outcome: parsed.outcome, mistakenReport: answered && parsed.mistakenReport === true, veto, reason, ...spent,
     summary: `${verb}: ${clip(reason)}${requestsTag(spent.modelRequests)}`,
   };
 }
@@ -1010,6 +1022,21 @@ function notFoundOf(check) {
     .map((entry) => entry.value)
     .filter((value) => ['string', 'boolean'].includes(typeof value) || Number.isFinite(value));
   return [...new Set(values)];
+}
+
+/**
+ * The distinct error messages of this attempt's crashed runs: today's version first (every zone), then the reported version.
+ * A failed assertion in a crashed run is not a crash error.
+ */
+function crashErrorsOf(check, exam) {
+  const latest = [...(Array.isArray(check?.latestRuns) ? check.latestRuns : []), check?.latest, exam?.latest];
+  const reported = [exam?.reported, ...(Array.isArray(exam?.zoneRuns) ? exam.zoneRuns : [])];
+  const messages = [...latest, ...reported]
+    .filter((run) => isPlainObject(run) && run.outcome === 'crashed')
+    .flatMap((run) => (Array.isArray(run.failures) ? run.failures : []))
+    .filter((failure) => failure?.kind !== 'assertion' && isText(failure?.message))
+    .map((failure) => failure.message);
+  return [...new Set(messages)];
 }
 
 /**
@@ -1035,13 +1062,19 @@ function notFoundOf(check) {
  *   retry = not final. verdict = decideVerdict's verdict when final, else null.
  *   totalCostUsd = prev.totalCostUsd (when prev is attempt - 1) + rep.costUsd + this attempt's sceptic costUsd.
  *   runs = prev.runs (same rule) + this attempt's { kind: 'attempt', attempt, proof: rep.outcome, reason, retry,
- *     sceptic: { skipped, veto, reason }|null } + its repro runs (reported, latest; or check_test's latest run for a
+ *     sceptic: { skipped, mistakenReport, veto, reason }|null } (mistakenReport true only when the Sceptic's output has it true; it
+ *     never changes the verdict, the reason or the retry) + its repro runs (reported, latest; or check_test's latest run for a
  *     weak test) + { kind: 'fix_search', attempt, ...fixSearch } when one ran. Every entry is plain JSON.
  *   notFound = when this attempt's check_test is not ok and its reasons include 'expected_not_in_issue': the distinct
  *     `value`s of its `checked` entries with found false, in order (strings, finite numbers and booleans only); else [].
  *     reproducerStep shows them to the Reproducer on the retry.
  *   sonarFindings = for a 'sonar_rejected' cause, the gate's findings (else []); reproducerStep shows them too.
  *   lintFindings = for the 'weak_test:fork_lint' cause, open_pr's lintFindings (else []); reproducerStep shows them.
+ *   crashErrors = the distinct failures[].message (as recorded, blank ones left out) of this attempt's runs with outcome
+ *     'crashed', whatever the reason is, also when the crash is not the cause (e.g. a veto): first the runs on today's version
+ *     (check_test's latestRuns in order, or its latest), then those on the reported version (the Examiner's reported, then its
+ *     zoneRuns). A failure of kind 'assertion' is not a crash error. [] when no run crashed, or a crash left no message (a
+ *     timeout, a file that does not load). reproducerStep shows them to the Reproducer on the retry.
  *   tz = the Examiner's zone when the verdict used its runs, else null. pr = { number, url, headSha, outcome } of this
  *   attempt's ready, published PR (null when there is none or the gate is off); gate = { outcome, reason, rules,
  *   issueCount } of this attempt's sonar_gate (null when it did not run). runs also get, after the attempt entry,
@@ -1051,8 +1084,8 @@ function notFoundOf(check) {
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, verdict: string|null, reason: string,
  *   fixVersion: string|null, duplicateOf: number|null, proofFile: string|null, totalCostUsd: number, runs: object[],
- *   notFound: Array<string|number|boolean>, sonarFindings: object[], lintFindings: object[], tz: string|null, pr: object|null,
- *   gate: object|null, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
+ *   notFound: Array<string|number|boolean>, sonarFindings: object[], lintFindings: object[], crashErrors: string[],
+ *   tz: string|null, pr: object|null, gate: object|null, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
  * @example // open_pr { ready: false, outcome: 'lint_failed', lintFindings: [{ rule: 'no-unused-vars', line: 4, message: '...' }] }
  *   // → { attempt: 1, retry: true, reason: 'weak_test:fork_lint', lintFindings: [{ rule: 'no-unused-vars', line: 4, ... }], ... }
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; the Examiner output or the Sceptic
@@ -1066,6 +1099,8 @@ function notFoundOf(check) {
  * @example // weak test on attempt 1 → { attempt: 1, retry: true, final: false, verdict: null, reason: 'weak_test:no_expected_from_issue', ... }
  * @example // #1137: check { ok: false, reasons: ['expected_not_in_issue', 'no_expected_from_issue'], checked: [{ method: 'equal', value: '37 months', found: false }] }
  *   // → { attempt: 1, retry: true, reason: 'weak_test:expected_not_in_issue,no_expected_from_issue', notFound: ['37 months'], ... }
+ * @example // #1234: check { ok: false, reasons: ['crashed_latest:error', 'no_expected_from_issue'], latest: { outcome: 'crashed', failures: [{ name: 't', kind: 'error', message: 'x.toObject is not a function' }], ... } }
+ *   // → { attempt: 1, retry: true, reason: 'weak_test:crashed_latest:error,no_expected_from_issue', crashErrors: ['x.toObject is not a function'], ... }
  * @example // veto on attempt 2 → { attempt: 2, retry: false, final: true, verdict: 'could_not_reproduce', reason: 'sceptic_veto:Expected value is made up.', ... }
  */
 export async function judgeStep(args, deps) {
@@ -1105,7 +1140,9 @@ export async function judgeStep(args, deps) {
     ...(Array.isArray(earlier?.runs) ? earlier.runs : []),
     {
       kind: 'attempt', attempt, proof: rep.outcome, reason, retry,
-      sceptic: sceptic ? { skipped: sceptic.skipped, veto: sceptic.veto, reason: sceptic.reason } : null,
+      sceptic: sceptic ? {
+        skipped: sceptic.skipped, mistakenReport: sceptic.mistakenReport === true, veto: sceptic.veto, reason: sceptic.reason,
+      } : null,
     },
     ...(gate ? [{ kind: 'gate', attempt, outcome: gate.outcome, reason: gate.reason, rules: Array.isArray(gate.rules) ? gate.rules : [] }] : []),
     ...repro.filter(isPlainObject),
@@ -1122,6 +1159,7 @@ export async function judgeStep(args, deps) {
     proofFile: rep.outcome === 'written' ? rep.proofFile : null,
     sonarFindings: cause?.startsWith('sonar_rejected:') && Array.isArray(gate?.findings) ? gate.findings : [],
     lintFindings: cause === 'weak_test:fork_lint' && Array.isArray(pr?.lintFindings) ? pr.lintFindings : [],
+    crashErrors: crashErrorsOf(check, exam),
     tz: useRuns && typeof exam.tz === 'string' ? exam.tz : null,
     pr: pr?.ready && isPositiveInt(pr.number) ? { number: pr.number, url: pr.url, headSha: pr.headSha, outcome: pr.outcome } : null,
     gate: gate ? { outcome: gate.outcome, reason: gate.reason, rules: Array.isArray(gate.rules) ? gate.rules : [], issueCount: gate.issueCount ?? 0 } : null,

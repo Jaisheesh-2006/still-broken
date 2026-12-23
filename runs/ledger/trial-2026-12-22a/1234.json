@@ -1,0 +1,121 @@
+{
+  "issue": 1234,
+  "title": "UTC object conversion",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/1234.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:crashed_latest:error,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "slash date with Z gives the same utc() object as the dash date",
+          "kind": "error",
+          "message": "slash.toObject is not a function"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact two inputs and the same .utc() call. It asserts that the slash date has no NaN values and matches the dash date the issue says works, so it fails on an assertion while the bug is present and doesn't depend on the clock, zone or network. The slash form isn't strict ISO 8601, but expecting it to parse is a reasonable request rather than a clear misreading of correct output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "slash date with Z converts to utc values like the dash date",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "slash date with Z converts to utc values like the dash date",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.234604,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T19:32:50.132Z",
+  "updatedAt": "2026-12-21T19:32:50.132Z"
+}

@@ -1,0 +1,106 @@
+{
+  "issue": 1556,
+  "title": "Timezone plugin doesn't consider the timezone from the date param",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1556.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test makes the same dayjs.tz('2021-06-28T00:00:00+02:00', 'Europe/Berlin').format() call as the issue and expects '2021-06-28T00:00:00+02:00', the value the issue gives as the expected (MomentJS) output, not the buggy '2021-06-27T22:00:00+02:00'. It sets no zone or clock, installs nothing, and only fails while the offset in the string is ignored. That expectation is correct, because +02:00 is Berlin's offset in June, so the string names midnight in Berlin."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours the offset written in the date string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-06-27T22:00:00+02:00'\n- '2021-06-28T00:00:00+02:00'\n            ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours the offset written in the date string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-06-27T22:00:00+02:00'\n- '2021-06-28T00:00:00+02:00'\n            ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 369,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/369",
+      "headSha": "9eb259dd6154582163ea16248ea71e4b04a388ce",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.179016,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:49:43.621Z",
+  "updatedAt": "2026-12-22T23:49:43.621Z"
+}

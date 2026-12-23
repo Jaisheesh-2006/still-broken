@@ -1,0 +1,18 @@
+2026-12-22T01:36:41Z  -  dup_start  pairs 1237-596,1383-1154,1526-1251,1595-1545 (2 linked); 0 issues without readable links; budget $100.0000  $0.0000
+2026-12-22T01:36:41Z  #1237  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-22T01:37:09Z  #1237  dup_sceptic  same bug: Both failures come from building the Date with the multi-argument `new Date(year, monthIndex, ...)` constructor, which turns years 0–99 into 1900–1999. #596 hits it in core `dayjs()` string parsing, and #1237 hits it in customParseFormat's own Date construction (the dayjs source wasn't in … [requests 3] [attempt 1]  $0.1602
+2026-12-22T01:37:09Z  #1237  dup_clerk  duplicate of #596 [attempt 1]  $0.0000
+2026-12-22T01:37:09Z  #1237  dup_end  succeeded  $0.0000
+2026-12-22T01:37:10Z  #1383  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-22T01:37:40Z  #1383  dup_sceptic  same bug: Both failures come from the timezone plugin's offsetName: the `z` token asks Intl.DateTimeFormat('en-US', {timeZoneName: 'short'}) for the zone name, and en-US has no short names outside US zones, so you get 'GMT+5:30' for Asia/Kolkata and 'GMT+2' for Europe/Berlin while `zzz` (long) works… [requests 5] [attempt 1]  $0.1819
+2026-12-22T01:37:41Z  #1383  dup_clerk  duplicate of #1154 [attempt 1]  $0.0000
+2026-12-22T01:37:41Z  #1383  dup_end  succeeded  $0.0000
+2026-12-22T01:37:41Z  #1526  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-22T01:37:57Z  #1526  dup_sceptic  different: In #1251, the year-less string '12/30' doesn't match dayjs's ISO regex, so it falls through to native `new Date('12/30')`, and that sets the year to 2001. In #1526, `isSame` wraps its argument with `dayjs(undefined)`, which returns the current time, so today counts as the same day as unde… [requests 1] [attempt 1]  $0.1242
+2026-12-22T01:37:57Z  #1526  dup_clerk  different from #1251 [attempt 1]  $0.0000
+2026-12-22T01:37:58Z  #1526  dup_end  succeeded  $0.0000
+2026-12-22T01:37:58Z  #1595  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-22T01:38:25Z  #1595  dup_sceptic  different: #1545 throws because the custom 'ss' threshold label has no entry in the en relativeTime locale, so the plugin calls an undefined format ('v is not a function'). #1595 does not throw: its 'm' threshold has no unit, so it reuses the 10-second diff, and 10 is at most r:89, so the plugin pic… [requests 1] [attempt 1]  $0.1571
+2026-12-22T01:38:25Z  #1595  dup_clerk  different from #1545 [attempt 1]  $0.0000
+2026-12-22T01:38:25Z  #1595  dup_end  succeeded  $0.0000
+2026-12-22T01:38:25Z  -  dup_stop  done: 4 of 4 pairs  $0.0000

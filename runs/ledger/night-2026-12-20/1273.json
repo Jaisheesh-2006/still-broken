@@ -1,8 +1,8 @@
 {
   "issue": 1273,
   "title": "DayJS Timezone Does Not Accept UTC (Zulu) Timestamp as Argument ",
-  "verdict": "still_broken",
-  "reason": "fails_today",
+  "verdict": "duplicate",
+  "reason": "same_bug",
   "proofFile": "runs/proofs/night-2026-12-20/1273.test.cjs",
   "tz": "America/New_York",
   "versions": {
@@ -78,11 +78,18 @@
       "kind": "level",
       "level": "version",
       "note": "version level: commit bisect not built, so no fixing commit is named"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 1265,
+      "same": true,
+      "reason": "In both failures, `d.tz` in the timezone plugin turns the string into an instant with `d.utc(input, parseFormat)` and then reads that UTC clock time as local time in the target zone. Any offset in the string is thrown away, so `+09:00` (#1265) and `Z` (#1273) are both ignored, and one change to `d.tz` (honouring an explicit offset or `Z` in the input) would fix both.",
+      "latest": "1.11.23"
     }
   ],
   "commit": null,
   "failingLine": null,
-  "duplicateOf": null,
+  "duplicateOf": 1265,
   "gate": {
     "mode": "sonar",
     "testPr": {
@@ -102,6 +109,9 @@
     "publish": "left_open"
   },
   "nightId": "night-2026-12-20",
-  "costUsd": 0.161505,
-  "updatedAt": "2026-12-20T22:50:47.235Z"
+  "costUsd": 0.350573,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-20T22:50:47.235Z",
+  "updatedAt": "2026-12-22T01:36:31.027Z"
 }

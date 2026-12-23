@@ -1,0 +1,214 @@
+{
+  "issue": 1573,
+  "title": "startOf/endOf misbehave with timezone plugin enabled",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1573.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": "1.11.2"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's exact input, dayjs.tz('2020-11-02T00:00:00', 'Europe/Berlin').startOf('month'). It asserts the issue's expected output, 2020-10-31T23:00:00.000Z, and 1604185200000 is that same instant in milliseconds. The clock is frozen, so the result doesn't depend on the date. The 'while DST is on' wording in the test name is wrong, since that date is in CET, but that is naming and not a reason to veto. The expected value is correct for Berlin midnight on 1 November, so the report is not mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "startOf(\"month\") on a Europe/Berlin tz date keeps the timezone while DST is on",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-11-01T00:00:00.000Z'\n- '2020-10-31T23:00:00.000Z'\n         ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.1",
+      "firstGood": "1.11.2",
+      "probes": [
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.3",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.0",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 331,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/331",
+      "headSha": "54346191a5cfe51352ef3c6c90d7d370729c145c",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.34472200000000003,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T21:49:05.071Z",
+  "updatedAt": "2026-12-22T21:49:05.071Z"
+}

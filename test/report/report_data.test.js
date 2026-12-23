@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REPORT_VERDICTS, parseNightLog, plainReason, replyFor, reportData, shortCommit } from '../../src/report/report_data.js';
+import { MORNING_PASSES, REPORT_VERDICTS, parseNightLog, plainReason, replyFor, reportData, shortCommit } from '../../src/report/report_data.js';
 
 const NIGHT = 'night-2026-12-21';
 const SHA = '1a2b3c4d5e'.repeat(4);
@@ -224,6 +224,71 @@ test('reportData rounds the cost to 4 decimals', () => {
   assert.equal(data({ logText }).costUsd, 0.3);
 });
 
+// ---------- reportData: the cost of the night and its morning passes ----------
+
+const nightCostLog = [
+  line('2026-12-21T01:00:00Z', 1, 'judge', 'ok', 1.5),
+  line('2026-12-21T02:00:00Z', 2, 'judge', 'ok', 0.25),
+].join('\n');
+const passLog = (step, ...costs) => costs.map((c, i) => line(`2026-12-22T07:0${i}:00Z`, 1, step, 'ok', c)).join('\n');
+
+test('MORNING_PASSES: dup, fix and bisect in their run order, frozen', () => {
+  assert.deepEqual([...MORNING_PASSES], ['dup', 'fix', 'bisect']);
+  assert.ok(Object.isFrozen(MORNING_PASSES));
+});
+
+test('reportData costs: the night and each pass log, and their total; costUsd stays the night alone', () => {
+  const passLogs = { dup: passLog('duplicate_check', 0.1, 0.2), fix: passLog('fixer', 2, 0.5), bisect: passLog('bisect', 0.0125) };
+  const d = data({ logText: nightCostLog, passLogs });
+  assert.equal(d.costUsd, 1.75);
+  assert.deepEqual(d.costs, { night: 1.75, dup: 0.3, fix: 2.5, bisect: 0.0125, total: 4.5625 });
+  assert.deepEqual(JSON.parse(JSON.stringify(d.costs)), d.costs, 'plain JSON');
+});
+
+test('reportData costs: a pass log that is missing counts $0', () => {
+  const d = data({ logText: nightCostLog, passLogs: { fix: passLog('fixer', 0.75) } });
+  assert.deepEqual(d.costs, { night: 1.75, dup: 0, fix: 0.75, bisect: 0, total: 2.5 });
+  assert.equal(d.costUsd, 1.75);
+});
+
+test('reportData costs: no pass logs at all (passLogs {} or left out) is the night alone', () => {
+  for (const over of [{}, { passLogs: {} }, { passLogs: undefined }]) {
+    const d = data({ logText: nightCostLog, ...over });
+    assert.deepEqual(d.costs, { night: 1.75, dup: 0, fix: 0, bisect: 0, total: 1.75 }, JSON.stringify(over));
+  }
+  assert.deepEqual(data().costs, { night: 0, dup: 0, fix: 0, bisect: 0, total: 0 }, 'an empty night');
+});
+
+test('reportData costs: a pass log that is not a string counts as \'\', never an error', () => {
+  const passLogs = { dup: 5, fix: null, bisect: { text: passLog('bisect', 9) } };
+  const d = data({ logText: nightCostLog, passLogs });
+  assert.deepEqual(d.costs, { night: 1.75, dup: 0, fix: 0, bisect: 0, total: 1.75 });
+  const mixed = data({ logText: nightCostLog, passLogs: { dup: ['x'], fix: passLog('fixer', 1) } });
+  assert.deepEqual(mixed.costs, { night: 1.75, dup: 0, fix: 1, bisect: 0, total: 2.75 });
+});
+
+test('reportData costs: unreadable lines of a pass log are skipped; the readable ones still count', () => {
+  const fix = [passLog('fixer', 0.4), 'not a log line', '', 'garbage  #x  y  $1.0000', passLog('fixer', 0.1)].join('\n');
+  const d = data({ logText: nightCostLog, passLogs: { fix } });
+  assert.equal(d.costs.fix, 0.5);
+  assert.equal(d.costs.total, 2.25);
+  assert.equal(d.costUsd, 1.75);
+});
+
+test('reportData costs: each pass and the total are rounded to 4 decimals', () => {
+  const d = data({ logText: passLog('judge', 0.1, 0.2), passLogs: { dup: passLog('duplicate_check', 0.1, 0.2), fix: passLog('fixer', 0.1, 0.2) } });
+  assert.equal(d.costs.night, 0.3);
+  assert.equal(d.costs.dup, 0.3);
+  assert.equal(d.costs.fix, 0.3);
+  assert.equal(d.costs.total, 0.9);
+});
+
+test('reportData costs: a pass log names no issue of the night', () => {
+  const d = data({ logText: line('2026-12-21T01:00:00Z', 1, 'judge', 'ok'), passLogs: { fix: line('2026-12-22T07:00:00Z', 77, 'fixer', 'changed', 0.2) } });
+  assert.equal(d.issuesChecked, 1);
+  assert.deepEqual(byIssue(d.perIssue), [1]);
+});
+
 // ---------- reportData: issues and verdicts ----------
 
 const nightLog = (...issues) => issues.map((n, i) => line(`2026-12-21T01:0${i}:00Z`, n, 'judge', 'ok')).join('\n');
@@ -265,6 +330,43 @@ test('reportData closeNow and confirmed hold the views of their verdict, by issu
   assert.deepEqual(byIssue(d.confirmed), [20, 40]);
   assert.deepEqual(byIssue(d.perIssue), [10, 20, 30, 40]);
   assert.equal(d.closeNow[0].title, 'T10');
+});
+
+// ---------- reportData: needsHuman ----------
+
+const attemptRun = (attempt, sceptic) => ({ kind: 'attempt', attempt, proof: 'written', reason: 'fails_today', retry: false, sceptic });
+const answer = (mistakenReport, reason) => ({ skipped: false, mistakenReport, veto: false, reason });
+
+test('reportData needsHuman lists the flagged confirmed issues by issue; they stay confirmed and counted', () => {
+  const records = [
+    record({ issue: 40, title: 'T40', verdict: 'still_broken', runs: [attemptRun(1, answer(true, ' The issue misreads it. '))] }),
+    record({ issue: 20, title: 'T20', verdict: 'still_broken', runs: [attemptRun(1, answer(false, 'x')), attemptRun(2, answer(true, 'true is correct.'))] }),
+    record({ issue: 30, title: 'T30', verdict: 'still_broken', runs: [attemptRun(1, answer(false, 'Faithful.'))] }),
+  ];
+  const d = data({ logText: nightLog(40, 30, 20), records });
+  const urlOf = (issue) => d.confirmed.find((view) => view.issue === issue).url;
+  assert.deepEqual(d.needsHuman, [
+    { issue: 20, title: 'T20', url: urlOf(20), reason: 'true is correct.' },
+    { issue: 40, title: 'T40', url: urlOf(40), reason: 'The issue misreads it.' },
+  ]);
+  assert.match(d.needsHuman[0].url, /\/20$/);
+  assert.deepEqual(byIssue(d.confirmed), [20, 30, 40]);
+  assert.equal(d.verdictCounts.still_broken, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(d)), d);
+});
+
+test('reportData needsHuman leaves out other verdicts, old records, undecided flags and issues the night did not touch', () => {
+  const flag = [attemptRun(1, answer(true, 'Misread.'))];
+  const records = [
+    record({ issue: 1, verdict: 'already_fixed', runs: flag }),
+    record({ issue: 2, verdict: 'could_not_reproduce', runs: flag }),
+    record({ issue: 3, verdict: null, runs: flag }),
+    record({ issue: 4, verdict: 'still_broken', runs: [attemptRun(1, { skipped: false, veto: false, reason: 'Faithful.' })] }),
+    record({ issue: 5, verdict: 'still_broken', runs: [...flag, attemptRun(2, answer(false, 'Faithful.'))] }),
+    record({ issue: 77, verdict: 'still_broken', runs: flag }),
+  ];
+  assert.deepEqual(data({ logText: nightLog(1, 2, 3, 4, 5, 6), records }).needsHuman, []);
+  assert.deepEqual(data().needsHuman, []);
 });
 
 test('reportData views carry the record facts and the code-written reply', () => {
@@ -396,6 +498,54 @@ test('reportData counts fix PRs: opened, waiting, rejected', () => {
   assert.equal(d.fixes.opened, 2);
   assert.equal(d.fixes.waiting, 2);
   assert.equal(d.fixes.rejected, 2);
+});
+
+test('reportData fixConditions: the fix\'s failed gate conditions, as { metric, actual, threshold }', () => {
+  const conditions = [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }];
+  const fixed = record({ issue: 2298, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'gate_failed', reason: 'sonar_gate_error', pr: { number: 267, url: 'https://github.com/f/d/pull/267' }, attempts: 3, costUsd: 0.9, conditions } } });
+  const d = data({ logText: nightLog(2298), records: [fixed] });
+  assert.deepEqual(d.perIssue[0].fixConditions, conditions);
+  assert.equal(d.perIssue[0].fixOutcome, 'gate_failed');
+  assert.equal(d.perIssue[0].fixReason, 'sonar_gate_error');
+  assert.deepEqual(d.confirmed[0].fixConditions, conditions, 'the confirmed view has them too');
+});
+
+test('reportData fixConditions: non-string actual or threshold is null; an entry without a metric is dropped', () => {
+  const conditions = [
+    { metric: 'new_coverage', actual: 0, threshold: 80 },
+    { metric: '', actual: '1', threshold: '0' },
+    { actual: '1', threshold: '0' },
+    { metric: 5, actual: '1', threshold: '0' },
+    null,
+    { metric: 'new_violations', actual: '2', extra: 'x' },
+  ];
+  const rec = record({ issue: 3, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'gate_failed', reason: 'sonar_gate_error', pr: null, conditions } } });
+  const d = data({ logText: nightLog(3), records: [rec] });
+  assert.deepEqual(d.perIssue[0].fixConditions, [
+    { metric: 'new_coverage', actual: null, threshold: null },
+    { metric: 'new_violations', actual: '2', threshold: null },
+  ]);
+});
+
+test('reportData fixConditions: [] without gate.fix, without conditions, or with conditions not an array', () => {
+  const records = [
+    record({ issue: 1, verdict: 'still_broken', gate: { mode: 'sonar' } }),
+    record({ issue: 2, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'opened', reason: null, pr: null } } }),
+    record({ issue: 3, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'gate_failed', reason: 'ci_failed', conditions: 'new_coverage' } } }),
+    record({ issue: 4, verdict: 'already_fixed', gate: null }),
+    record({ issue: 5, verdict: 'still_broken', gate: { mode: 'sonar', fix: { outcome: 'gate_failed', reason: 'sonar_gate_error', conditions: [] } } }),
+  ];
+  const d = data({ logText: nightLog(1, 2, 3, 4, 5, 6), records });
+  for (const view of d.perIssue) assert.deepEqual(view.fixConditions, [], `#${view.issue}`);
+});
+
+test('reportData fixConditions: an issue with another night\'s waiting fix PR has none', () => {
+  const d = data({
+    logText: nightLog(4),
+    records: [record({ issue: 4, verdict: 'still_broken', gate: { mode: 'sonar' } })],
+    waitingFixes: { 4: { nightId: 'night-2026-12-20', number: 130, url: 'https://github.com/f/d/pull/130' } },
+  });
+  assert.deepEqual(d.perIssue[0].fixConditions, []);
 });
 
 test('reportData tells a fix that timed out from one that was rejected', () => {

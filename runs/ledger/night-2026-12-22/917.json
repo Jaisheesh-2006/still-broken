@@ -1,0 +1,152 @@
+{
+  "issue": 917,
+  "title": "ISO8601 dates with timezones not parsed properly in Safari",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue is a Safari-only parsing failure ('Invalid Date'), but the test checks the local wall-clock time '11:53'. That value is only correct in the reporter's GMT-4 zone. In UTC, a correct parse of '-0400' formats as '15:53', so the test fails in the verdict run because of time-zone conversion, not because of the reported parsing bug. A faithful test would check that the date is valid, or compare against a UTC or offset-independent value.",
+  "proofFile": "runs/proofs/night-2026-12-22/917.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.27",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "ISO8601 dates with an explicit -04 timezone keep that offset (issue 917)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1590422027000,\n+   NaN\n-   1590422027000\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue is a Safari-only parsing failure ('Invalid Date'), but the test checks the local wall-clock time '11:53'. That value is only correct in the reporter's GMT-4 zone. In UTC, a correct parse of '-0400' formats as '15:53', so the test fails in the verdict run because of time-zone conversion, not because of the reported parsing bug. A faithful test would check that the date is valid, or compare against a UTC or offset-independent value.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue is a Safari-only parsing failure ('Invalid Date'), but the test checks the local wall-clock time '11:53'. That value is only correct in the reporter's GMT-4 zone. In UTC, a correct parse of '-0400' formats as '15:53', so the test fails in the verdict run because of time-zone conversion, not because of the reported parsing bug. A faithful test would check that the date is valid, or compare against a UTC or offset-independent value."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.27",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "ISO8601 date with explicit -0400 timezone formats correctly (issue 917)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Monday, May 25, 2020 - 15:53'\n- 'Monday, May 25, 2020 - 11:53'\n                           ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "ISO8601 date with explicit -0400 timezone formats correctly (issue 917)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Monday, May 25, 2020 - 15:53'\n- 'Monday, May 25, 2020 - 11:53'\n                           ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.27",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+4",
+      "tzOffsetMinutes": 240,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+4"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 308,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/308",
+      "headSha": "918be7f8bde19fe3943700a646e1302fbba0cd74",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.309458,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T19:39:21.432Z",
+  "updatedAt": "2026-12-22T19:39:21.432Z"
+}

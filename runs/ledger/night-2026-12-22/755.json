@@ -1,0 +1,117 @@
+{
+  "issue": 755,
+  "title": "Inconsistent behavior of .diff() with \"month\" unit",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/755.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.18",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact inputs and asserts the issue's expectation: the two partial month diffs add up to the whole-range diff of 1, so it fails on the assertion with the reported 0.971 sum. The expectation is sound, because a correct month-fraction diff gives 13/29 + 15/29 = 1, the whole-range assertion matches the issue's own correct output, and the test does not depend on the clock, the machine or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.18",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in months is additive across a split date range",
+          "kind": "assertion",
+          "message": "expected sum 1, got 0.971078976640712"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in months is additive across a split date range",
+          "kind": "assertion",
+          "message": "expected sum 1, got 0.971078976640712"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 333,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/333",
+      "headSha": "b24710493bcdb7e79c20e6c1cd9016eaa17e11da",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 371,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/371"
+      },
+      "attempts": 1,
+      "costUsd": 0.144634,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.181653,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T21:55:25.199Z",
+  "updatedAt": "2026-12-23T04:40:29.078Z"
+}

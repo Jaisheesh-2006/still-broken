@@ -1,0 +1,146 @@
+{
+  "issue": 1442,
+  "title": "$& in compressed min.js conflicting with regex",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1442.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.6"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test reads the method source that `require('dayjs')` loads, which is the minified build containing the `$set` line. It checks that passing that source through `String.replace` leaves it unchanged and that it does not contain the `$&&` the issue quotes, so it fails on the reported version and passes once the build emits `$ &&` or renames the variable. The dump in values_not_in_issue is only the runtime source being checked, not an invented expected value, and nothing depends on the clock, machine or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs source survives String.replace, no \"$&&\" (should be \"$ &&\")",
+          "kind": "assertion",
+          "message": "the \"$&\" in \"else $&& this.$d[$](l)\" was expanded\n+ actual - expected\n... Skipped lines\n\n  'function d(t){this.$L=D(t.locale,null,!0),this.parse(t)}\\n' +\n    'function(t){this.$d=function(t){var e=t.date,n=t.utc;if(null===e)return new Date(NaN);if(g.u(e))return new Date;if(e instanceof Date)return new Date(e);if(\"string\"==typeof e&&!/Z$/i.test(e)){var r=e.match(h);if(r){var i=r[2]-1||0,s=(r[7]||\"0\").substring(0,3);return n?new Date(Date.UTC(r[1],i,r[3]||1,r[4]||0,r[5]||0,r[6]||0,s)):new Date(r[1"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.5",
+      "firstGood": "1.11.6",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: ends_differ:v1.11.5 fixed"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 220,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/220",
+      "headSha": "c6fe46602e1f9f728aff1f68ca858ab2cc0335f1",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.221177,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:46:41.918Z",
+  "updatedAt": "2026-12-22T04:30:37.778Z"
+}

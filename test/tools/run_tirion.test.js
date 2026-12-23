@@ -28,7 +28,8 @@ const NIGHT = 'night-2026-12-21';
 
 const SCHEMA = {
   type: 'object',
-  properties: { veto: { type: 'boolean' }, reason: { type: 'string' } },
+  // The recorded Sceptic answers also hold mistakenReport; the short answers written in these tests leave it out.
+  properties: { veto: { type: 'boolean' }, reason: { type: 'string' }, mistakenReport: { type: 'boolean' } },
   required: ['veto', 'reason'],
   additionalProperties: false,
 };
@@ -722,7 +723,7 @@ test('the contract example: the recorded Sceptic probe with a schema is ok', asy
   const result = await runTirion(await baseInput(t, runner, { schema: SCHEMA }));
   assert.deepEqual(result, {
     outcome: 'ok',
-    output: { veto: false, reason: 'probe ok' },
+    output: { reason: 'probe ok', mistakenReport: false, veto: false },
     costUsd: 0.072196,
     modelRequests: 1,
     exitCode: 0,
@@ -762,7 +763,7 @@ test('the answer can be in a ```json fence inside final_text', async (t) => {
   const runner = fakeRunner(completed(await readFixture('sceptic-veto.json')));
   const result = await runTirion(await baseInput(t, runner, { schema: SCHEMA }));
   assert.equal(result.outcome, 'ok');
-  assert.deepEqual(result.output, { veto: true, reason: '  The expected value 2018-01-01 is not in the issue.  ' });
+  assert.deepEqual(result.output, { reason: '  The expected value 2018-01-01 is not in the issue.  ', mistakenReport: false, veto: true });
 });
 
 test('the answer can be the outermost {...} inside prose', async (t) => {

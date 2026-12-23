@@ -1,0 +1,146 @@
+{
+  "issue": 1515,
+  "title": "dayjs('2020-10-01').add(dayjs.duration(1, 'months')) not returns dayjs('2020-11-01')",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1515.test.cjs",
+  "tz": "Etc/GMT-9",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": "1.11.9"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and API, dayjs('2020-10-01').add(dayjs.duration(1, 'months')), and asserts the issue's expected 2020-11-01. It therefore fails on an assertion while the buggy 30-day conversion yields 2020-10-31, uses only fixed dates, and the expectation of calendar-month addition is reasonable."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "adding a one month duration moves to the same day next month",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-10-31'\n- '2020-11-01'\n         ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.8",
+      "firstGood": "1.11.9",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": true
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "failed_assertion",
+          "saved": true
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": true
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "failed_assertion",
+          "saved": true
+        },
+        {
+          "version": "1.11.8",
+          "outcome": "failed_assertion",
+          "saved": true
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by 3b1060f92183ab3a3c49289c2d87fbdd34c1eacc"
+    }
+  ],
+  "commit": "3b1060f92183ab3a3c49289c2d87fbdd34c1eacc",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 157,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/157",
+      "headSha": "8ae9c29e6cf643c5a04c2d07d85846d4d98199fc",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.014960000000000001,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:51:34.255Z",
+  "updatedAt": "2026-12-22T04:30:56.714Z"
+}

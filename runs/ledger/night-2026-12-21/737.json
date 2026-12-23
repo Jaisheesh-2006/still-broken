@@ -1,0 +1,116 @@
+{
+  "issue": 737,
+  "title": "customParseFormat plugin set random values when parsing invalid date",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/737.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.17",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the same API (dayjs with customParseFormat, non-strict), the same two inputs and format as the issue, and asserts isValid() === false for both, which matches what the reporter expects (moment's result). It fails on an assertion while the bug is present and does not depend on the clock, machine or network. Non-strict dayjs parsing deliberately lets out-of-range values roll over, so you could read the report as asking for strict mode. That is a design argument, not a misread of correct output, and I'm not sure enough to call the report mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.17",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "customParseFormat marks out-of-range dates from the issue as invalid",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "customParseFormat marks out-of-range dates from the issue as invalid",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 185,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/185",
+      "headSha": "9ac79fb8339d5b0928bce1e3d6f8bdd50be888aa",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 246,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/246"
+      },
+      "attempts": 2,
+      "costUsd": 0.245835
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.183507,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T21:25:09.402Z",
+  "updatedAt": "2026-12-22T08:43:07.996Z"
+}

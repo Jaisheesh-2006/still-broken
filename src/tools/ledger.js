@@ -287,6 +287,24 @@ export async function newestRecord(input) {
   return newest;
 }
 
+/**
+ * Why the Sceptic thinks a confirmed bug's report is itself mistaken: the behaviour the issue expects is wrong. Pure. The Fixer
+ * skips such an issue, and the morning report lists it for a human; the verdict stays still_broken.
+ * @param {object|null|undefined} record  A ledger record.
+ * @returns {string|null}  The Sceptic's reason (trimmed; 'no reason recorded' when it is blank or not a string) when the record's
+ *   verdict is 'still_broken' and its deciding attempt, the last of its runs with kind 'attempt', has sceptic.mistakenReport
+ *   exactly true. Else null: another verdict, no attempt, no Sceptic answer, or a record from before the flag existed.
+ * @example mistakenReportReason({ issue: 878, verdict: 'still_broken', runs: [{ kind: 'attempt', attempt: 1, sceptic: { skipped: false, mistakenReport: true, veto: false, reason: 'true is the correct result.' } }] })
+ *   // → 'true is the correct result.'
+ * @example mistakenReportReason({ issue: 596, verdict: 'still_broken', runs: [{ kind: 'attempt', attempt: 1, sceptic: { skipped: false, veto: false, reason: 'Faithful.' } }] })  // → null
+ */
+export function mistakenReportReason(record) {
+  if (record?.verdict !== 'still_broken' || !Array.isArray(record.runs)) return null;
+  const sceptic = record.runs.findLast((run) => run?.kind === 'attempt')?.sceptic;
+  if (sceptic?.mistakenReport !== true) return null;
+  return (isString(sceptic.reason) && sceptic.reason.trim()) || 'no reason recorded';
+}
+
 /** The gate.fix outcomes of a fix PR that waits for a human. */
 const WAITING_FIX = new Set(['opened', 'updated']);
 

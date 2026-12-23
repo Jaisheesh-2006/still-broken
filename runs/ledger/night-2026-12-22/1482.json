@@ -1,0 +1,158 @@
+{
+  "issue": 1482,
+  "title": "Wrong loading of plugins/locale breaks the app.",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue expects only that format('dddd, MMM Do, YYYY') works without an error after extend(advancedFormat) and then locale(en). The test also asserts typeof en.ordinal === 'function', which is the reporter's suggested fix rather than the reported behaviour, and it runs first. So the test would fail on that line if dayjs fixed the bug another way, such as a fallback in the plugin, and it never reaches the check of the behaviour the issue reports.",
+  "proofFile": "runs/proofs/night-2026-12-22/1482.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": "1.11.6"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue expects only that format('dddd, MMM Do, YYYY') works without an error after extend(advancedFormat) and then locale(en). The test also asserts typeof en.ordinal === 'function', which is the reporter's suggested fix rather than the reported behaviour, and it runs first. So the test would fail on that line if dayjs fixed the bug another way, such as a fallback in the plugin, and it never reaches the check of the behaviour the issue reports.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue expects only that format('dddd, MMM Do, YYYY') works without an error after extend(advancedFormat) and then locale(en). The test also asserts typeof en.ordinal === 'function', which is the reporter's suggested fix rather than the reported behaviour, and it runs first. So the test would fail on that line if dayjs fixed the bug another way, such as a fallback in the plugin, and it never reaches the check of the behaviour the issue reports."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "en locale has an ordinal function and Do formats without error (issue 1482)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'undefined'\n- 'function'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.5",
+      "firstGood": "1.11.6",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.14",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 326,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/326",
+      "headSha": "2f7db02ee635950b7905aff1e8dc377aa1b69240",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.260327,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T21:22:23.152Z",
+  "updatedAt": "2026-12-22T21:22:23.152Z"
+}

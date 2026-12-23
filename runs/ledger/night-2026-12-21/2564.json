@@ -1,0 +1,141 @@
+{
+  "issue": 2564,
+  "title": ".add(1, 'month) also changes the day, not just the month",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/2564.test.cjs",
+  "tz": "Etc/GMT+3",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": "1.11.12"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the same plugins, setDefault('UTC'), input '2024-01-15', add(1, 'month') call and toISOString() as the issue, and asserts the issue's expected '2024-02-15T00:00:00.000Z', so the reported '2024-02-01' would fail the assertion. The input is a fixed date and UTC has no DST, so the result does not depend on the clock, and adding one month to 15 January should give 15 February, so the report's expectation is correct."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add(1, month) on a dayjs.tz date keeps the day of the month",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2024-02-01T00:00:00.000Z'\n- '2024-02-15T00:00:00.000Z'\n           ^\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.11",
+      "firstGood": "1.11.12",
+      "probes": [
+        {
+          "version": "1.11.16",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.13",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by d0e6738a66e1b65d3706aad2f9168ebb43d4f887"
+    }
+  ],
+  "commit": "d0e6738a66e1b65d3706aad2f9168ebb43d4f887",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 165,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/165",
+      "headSha": "922df6202bc587e54ecbed65dcb183a190847e5d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.145412,
+  "sameFixAs": 2266,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T20:18:17.835Z",
+  "updatedAt": "2026-12-22T04:32:45.392Z"
+}

@@ -1,0 +1,141 @@
+{
+  "issue": 1462,
+  "title": "tz() wrong when timezone is the same",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1462.test.cjs",
+  "tz": "Europe/Madrid",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's own inputs and expected values: it asserts the +01:00 offset the reporter expects for the January date, not the buggy +02:00, and also checks the June case. Because the bug depends on the local offset at the moment the plugin loads, the January case fails in summer and the June case fails in winter. So the test fails on an assertion whenever the bug is present, whatever today's date, and passes once it is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Madrid",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz() to the same timezone keeps the offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-06-01T00:00:00+01:00'\n- '2021-06-01T00:00:00+02:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Madrid"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Madrid",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Madrid"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 363,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/363",
+      "headSha": "02c63152e822c81f47edba2f8d3173277ddb26c0",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.19269,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:27:52.457Z",
+  "updatedAt": "2026-12-22T23:27:52.457Z"
+}

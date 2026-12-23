@@ -1,0 +1,113 @@
+{
+  "issue": 1273,
+  "title": "DayJS Timezone Does Not Accept UTC (Zulu) Timestamp as Argument ",
+  "verdict": "duplicate",
+  "reason": "same_bug",
+  "proofFile": "runs/proofs/night-2026-12-22/1273.test.cjs",
+  "tz": "America/New_York",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test calls the same API with the same input as the issue, `dayjs.tz('2020-12-14 19:58:00.000Z', 'America/New_York').format()`. It expects `2020-12-14T14:58:00-05:00`, the moment-timezone output the reporter gives as the expected result, and that value is correct because 19:58 UTC is 14:58 in New York in December (-05:00). It does not depend on the clock, the network or the machine, so while the bug is present it fails on the assertion with the reported `2020-12-14T19:58:00-05:00`."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours the Z suffix of a UTC timestamp",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-14T19:58:00-05:00'\n- '2020-12-14T14:58:00-05:00'\n               ^\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz honours the Z suffix of a UTC timestamp",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-14T19:58:00-05:00'\n- '2020-12-14T14:58:00-05:00'\n               ^\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 1265,
+      "same": true,
+      "reason": "Both failures have the same cause in the timezone plugin's dayjs.tz(string, zone): it reads the parsed instant as wall-clock time in the target zone and ignores the explicit UTC offset in the string. #1265's '+09:00' and #1273's 'Z' suffix are both dropped this way, so one change to dayjs.tz that honours an offset in the input fixes both. This is inferred from the dayjs 1.9.x timezone plugin; I could not find the plugin source in this worktree to confirm it.",
+      "latest": "1.11.23"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": 1265,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 350,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/350",
+      "headSha": "922eb50103c41b01658e74afb2d2275161c05b2c",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.325203,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:48:01.150Z",
+  "updatedAt": "2026-12-23T04:37:31.942Z"
+}

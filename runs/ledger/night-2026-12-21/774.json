@@ -1,0 +1,116 @@
+{
+  "issue": 774,
+  "title": "String \"cat-1\" is a valid date",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/774.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.19",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test calls the same API with the same input as the issue (`dayjs('cat-1').isValid()`) and asserts the expected value the issue gives (`false`), so it fails on an assertion while the bug is present and passes once it is fixed. It does not depend on the date, the clock or the network: the only engine-dependent part is the native `Date` fallback, which is the bug being reported."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.19",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs('cat-1').isValid() should return false",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs('cat-1').isValid() should return false",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 187,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/187",
+      "headSha": "d029f5fe64838a76479e5f1e3f79134583657da8",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 247,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/247"
+      },
+      "attempts": 2,
+      "costUsd": 0.133654
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.165109,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T21:33:18.653Z",
+  "updatedAt": "2026-12-22T08:48:04.182Z"
+}

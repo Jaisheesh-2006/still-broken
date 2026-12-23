@@ -1,0 +1,170 @@
+{
+  "issue": 1530,
+  "title": "objectSupport and utc plugins conflict",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1530.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": "1.11.6"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test makes the issue's own call, dayjs.utc(dayjs('2021-02-28 19:40:10')), and checks that it keeps the same instant as the local parse, which is the issue's rule (it compares with moment.utc(moment(time))). The issue expected 18:40Z because the reporter's machine was one hour ahead of UTC; with the harness in UTC the same rule gives 2021-02-28T19:40:10.000Z, and the bug's output (2021-06-11T00:00:00.000Z) fails both the toISOString and the UTC format assertions."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "objectSupport does not conflict with the utc constructor",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2026-12-21T00:00:00.000Z'\n- '2021-02-28T19:40:10.000Z'\n      ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.5",
+      "firstGood": "1.11.6",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by c9370ea96bf420439ee7eaa4146e8ed643160312"
+    }
+  ],
+  "commit": "c9370ea96bf420439ee7eaa4146e8ed643160312",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 172,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/172",
+      "headSha": "b3d2941853726b68c00941b1cb488f5101693528",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.238608,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T20:41:06.505Z",
+  "updatedAt": "2026-12-22T04:31:16.010Z"
+}

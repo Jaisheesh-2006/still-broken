@@ -1,8 +1,8 @@
 {
   "issue": 1237,
   "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
-  "verdict": "still_broken",
-  "reason": "fails_today",
+  "verdict": "duplicate",
+  "reason": "same_bug",
   "proofFile": "runs/proofs/night-2026-12-20/1237.test.cjs",
   "tz": "UTC",
   "versions": {
@@ -78,11 +78,18 @@
       "kind": "level",
       "level": "version",
       "note": "version level: commit bisect not built, so no fixing commit is named"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 596,
+      "same": true,
+      "reason": "Both reports fail for the same reason: dayjs's core parseDate matches the ISO string with REGEX_PARSE and builds the date with `new Date(year, month, ...)`, which turns years 0–99 into 1900–1999. #596's '0001-01-01' becomes 1901, and #1237's '0001-01-01'/'0000-01-01' (the format argument has no effect without the customParseFormat plugin) become 1901/1900. One fix to that constructor call, for example calling setFullYear, would fix both.",
+      "latest": "1.11.23"
     }
   ],
   "commit": null,
   "failingLine": null,
-  "duplicateOf": null,
+  "duplicateOf": 596,
   "gate": {
     "mode": "sonar",
     "testPr": {
@@ -102,6 +109,9 @@
     "publish": "left_open"
   },
   "nightId": "night-2026-12-20",
-  "costUsd": 0.134742,
-  "updatedAt": "2026-12-20T20:00:43.477Z"
+  "costUsd": 0.261112,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-20T20:00:43.477Z",
+  "updatedAt": "2026-12-22T01:35:58.293Z"
 }

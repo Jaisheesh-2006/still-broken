@@ -1,0 +1,224 @@
+{
+  "issue": 1180,
+  "title": "dayjs().tz(timezone) uses current timezone offset instead of date timezone offset",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:Mocking January before dayjs.extend(timezone) fixes the earlier clock dependence, and the expected value matches the issue, but the test now builds the date with dayjs.tz('2020-08-01', 'Europe/Paris') where the issue calls dayjs('2020-08-01', 'Europe/Paris').tz('Europe/Paris'). dayjs.tz() is a separate parsing API with its own offset logic that the issue never reports, so the result could change for a reason unrelated to this bug; keep the mock order and restore the issue's exact call.",
+  "proofFile": "runs/proofs/trial-2026-12-21j/1180.test.cjs",
+  "tz": "Europe/Paris",
+  "versions": {
+    "reported": "1.9.4",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The input and expected value match the issue, but dayjs 1.9.4's timezone plugin reads the current UTC offset once, inside dayjs.extend() (`localUtcOffset = d().utcOffset()`), and the test extends the plugin at module load, before it mocks the date to January. The result therefore depends on the real date: in Europe/Paris it fails when run in winter but passes on the buggy version when run in summer, so the clock must be mocked before dayjs.extend(timezone) is called.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "The input and expected value match the issue, but dayjs 1.9.4's timezone plugin reads the current UTC offset once, inside dayjs.extend() (`localUtcOffset = d().utcOffset()`), and the test extends the plugin at module load, before it mocks the date to January. The result therefore depends on the real date: in Europe/Paris it fails when run in winter but passes on the buggy version when run in summer, so the clock must be mocked before dayjs.extend(timezone) is called."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz() keeps the offset of the date itself when run in winter",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-08-01T00:00:00+01:00'\n- '2020-08-01T00:00:00+02:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.4",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.8",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:Mocking January before dayjs.extend(timezone) fixes the earlier clock dependence, and the expected value matches the issue, but the test now builds the date with dayjs.tz('2020-08-01', 'Europe/Paris') where the issue calls dayjs('2020-08-01', 'Europe/Paris').tz('Europe/Paris'). dayjs.tz() is a separate parsing API with its own offset logic that the issue never reports, so the result could change for a reason unrelated to this bug; keep the mock order and restore the issue's exact call.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": true,
+        "reason": "Mocking January before dayjs.extend(timezone) fixes the earlier clock dependence, and the expected value matches the issue, but the test now builds the date with dayjs.tz('2020-08-01', 'Europe/Paris') where the issue calls dayjs('2020-08-01', 'Europe/Paris').tz('Europe/Paris'). dayjs.tz() is a separate parsing API with its own offset logic that the issue never reports, so the result could change for a reason unrelated to this bug; keep the mock order and restore the issue's exact call."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz() keeps the offset of the date itself when the plugin is loaded in winter",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-08-01T00:00:00+01:00'\n- '2020-08-01T00:00:00+02:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Paris",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Paris"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.4",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.8",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 130,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/130",
+      "headSha": "0e81aed319893bb77cc9d64b61fbaa2dab445a60",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "trial-2026-12-21j",
+  "costUsd": 0.5254719999999999,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T16:47:45.099Z",
+  "updatedAt": "2026-12-21T16:47:45.099Z"
+}

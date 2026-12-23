@@ -1,0 +1,116 @@
+{
+  "issue": 1653,
+  "title": "wrong behavior of  isoWeekday()",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1653.test.cjs",
+  "tz": "Etc/GMT-3",
+  "versions": {
+    "reported": "1.10.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test calls isoWeekday() on the same invalid input the issue uses ('random srting') and expects NaN, which is the result the issue asks for. It fails on that assertion while isoWeekday() returns 7, and passes once fixed. The extra day() NaN check only repeats the baseline the issue itself states. The expectation is reasonable: day() already gives NaN for an invalid date, and returning 7 is a fallback artefact, not correct output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "isoWeekday() of an invalid date is NaN, like day()",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "isoWeekday() of an invalid date is NaN, like day()",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 174,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/174",
+      "headSha": "907566edeee0225347b56d87e4ac4749b47abbe3",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 264,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/264"
+      },
+      "attempts": 1,
+      "costUsd": 0.042685
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.163685,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T20:49:19.697Z",
+  "updatedAt": "2026-12-22T10:00:16.383Z"
+}

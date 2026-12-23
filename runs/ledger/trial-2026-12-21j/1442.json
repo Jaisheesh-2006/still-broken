@@ -1,0 +1,145 @@
+{
+  "issue": 1442,
+  "title": "$& in compressed min.js conflicting with regex",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-21j/1442.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.6"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test reads the source of the shipped minified functions, including the prototype method that contains the issue's `else $&& this.$d[$](l)`. It asserts that `$&` is not expanded when that source is used as a String.replace replacement and that the issue's own `$&&` sequence is absent, so it should fail on an assertion while the bug is present and pass once it is gone. The values not in the issue are only the package's own source used as a round-trip check of the same `$&` rule, and nothing depends on the clock, machine or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "minified dayjs is safe in String.replace: no \"$&\" such as \"else $&& this.$d[$](l)\"",
+          "kind": "assertion",
+          "message": "source was altered by \"$&\" expansion\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.5",
+      "firstGood": "1.11.6",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 132,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/132",
+      "headSha": "21248ddad5fcf1682595b98200386dc2cc8127c1",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "trial-2026-12-21j",
+  "costUsd": 0.239421,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T16:55:37.840Z",
+  "updatedAt": "2026-12-21T16:55:37.840Z"
+}

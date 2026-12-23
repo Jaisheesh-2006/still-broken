@@ -1,0 +1,168 @@
+{
+  "issue": 1492,
+  "title": "Bug with Strict Parsing of ISO Dates with CustomParseFormat Plugin",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1492.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test strict-parses the issue's exact input and format and expects isValid() to be true, as the issue does. Its two extra offsets (+0530, -0500) are not in the issue but use the same API and the same expectation. They recreate under the UTC harness the mismatch between the input's offset and the local zone that most likely makes the issue's +0000 input fail for the reporter, so a failure would come from the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parse with YYYY-MM-DDTHH:mm:ss.SSSZZ is valid for any ISO offset",
+          "kind": "assertion",
+          "message": "2021-04-28T05:30:00.000+0530\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parse with YYYY-MM-DDTHH:mm:ss.SSSZZ is valid for any ISO offset",
+          "kind": "assertion",
+          "message": "2021-04-28T05:30:00.000+0530\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 229,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/229",
+      "headSha": "86daf3e1d094f9c2850680748739276dbd12ca87",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "gate_failed",
+      "reason": "sonar_gate_error",
+      "pr": {
+        "number": 259,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/259"
+      },
+      "attempts": 3,
+      "costUsd": 0.514844
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.378042,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:28:55.309Z",
+  "updatedAt": "2026-12-22T09:40:19.784Z"
+}

@@ -1,0 +1,135 @@
+{
+  "issue": 2266,
+  "title": "Setting minute make hour invalid",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/plug-2026-12-22b/2266.test.cjs",
+  "tz": "Etc/GMT-3",
+  "versions": {
+    "reported": "1.11.7",
+    "latest": "1.11.23",
+    "fix": "1.11.12"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's API and steps: it calls tz('Europe/Dublin') and then minute(0). It pins the issue's initial instant, 2023-03-23T10:23:09Z, instead of reading the clock, so it does not depend on today's date. It checks the initial output against the issue and then asserts the reporter's expected '2023-03-23T10:00:09+00:00Z', not the buggy 07:00 result, so in Etc/GMT-3 it should fail on that assertion while the bug is present. The expectation is also correct, because Dublin is on GMT (+00:00) on 23 March 2023 and changing the minute should leave the hour alone."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "minute(0) in a time zone changes only the minute",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2023-03-23T07:00:09+00:00Z'\n- '2023-03-23T10:00:09+00:00Z'\n              ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.7",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Dublin",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Dublin"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.11",
+      "firstGood": "1.11.12",
+      "probes": [
+        {
+          "version": "1.11.15",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.13",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "plug-2026-12-22b",
+  "costUsd": 0.174514,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T14:55:16.609Z",
+  "updatedAt": "2026-12-22T14:55:16.609Z"
+}

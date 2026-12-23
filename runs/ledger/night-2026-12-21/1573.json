@@ -1,0 +1,190 @@
+{
+  "issue": 1573,
+  "title": "startOf/endOf misbehave with timezone plugin enabled",
+  "verdict": "could_not_reproduce",
+  "reason": "passes_on_both",
+  "proofFile": "runs/proofs/night-2026-12-21/1573.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test checks the right input and takes its expected instant, 2020-10-31T23:00:00.000Z, from the issue, but it first asserts toDate('s'), an internal workaround argument and not the reported bug. As far as I recall the utc plugin, toDate('s') re-reads the Berlin wall-clock time in the machine's own time zone, so in the UTC run it would give 2020-11-01T00:00:00.000Z and fail even on a fixed dayjs; I couldn't run this because dayjs isn't installed in this worktree. The test can fail for a reason unrelated to the bug, so only the toDate() assertion should stay.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The test checks the right input and takes its expected instant, 2020-10-31T23:00:00.000Z, from the issue, but it first asserts toDate('s'), an internal workaround argument and not the reported bug. As far as I recall the utc plugin, toDate('s') re-reads the Berlin wall-clock time in the machine's own time zone, so in the UTC run it would give 2020-11-01T00:00:00.000Z and fail even on a fixed dayjs; I couldn't run this because dayjs isn't installed in this worktree. The test can fail for a reason unrelated to the bug, so only the toDate() assertion should stay."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "startOf(\"month\") on a Europe/Berlin tz date gives the same instant as toDate(\"s\")",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 2020-11-01T00:00:00.000Z\n- 2020-10-31T23:00:00.000Z\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "startOf(\"month\") on a Europe/Berlin tz date gives the same instant as toDate(\"s\")",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 2020-11-01T00:00:00.000Z\n- 2020-10-31T23:00:00.000Z\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": false,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 241,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/241",
+      "headSha": "b15bef2288267c309266685faafe4f6ed1e8426a",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.283657,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T01:16:21.808Z",
+  "updatedAt": "2026-12-22T01:16:21.808Z"
+}

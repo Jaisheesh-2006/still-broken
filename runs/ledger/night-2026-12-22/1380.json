@@ -1,0 +1,146 @@
+{
+  "issue": 1380,
+  "title": "Different TZ offset on different machines for startOf('day') and ZZ format",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1380.test.cjs",
+  "tz": "America/New_York",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.2"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's own input through the same calls, startOf('day') and the ZZ format. It expects the right EDT values: midnight at 04:00Z, '-0400', and a re-parse giving back 19:14Z. Those values come from the issue's correct output and its stated expectations, not from the buggy -0500/05:00Z output. Both broken cases are covered, nothing extra is asserted, and the input is fixed. The reporter's expectation is right, because New York was still on EDT (-4) on 2020-10-25."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "startOf day and ZZ use the America/New_York offset on any system zone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-10-25T05:00:00.000Z'\n- '2020-10-25T04:00:00.000Z'\n               ^\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.1",
+      "firstGood": "1.11.2",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.0",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 355,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/355",
+      "headSha": "e141fe02ea76b424d4f09ec2b40ae3cdc00cc118",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.216397,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:01:06.247Z",
+  "updatedAt": "2026-12-22T23:01:06.247Z"
+}

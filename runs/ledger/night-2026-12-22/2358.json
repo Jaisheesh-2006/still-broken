@@ -1,0 +1,141 @@
+{
+  "issue": 2358,
+  "title": "dayjs('2020-12', 'YYYY-ww').format('YYYY-ww') not equal to '2020-12'",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/2358.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.11.8",
+    "latest": "1.11.23",
+    "fix": "1.11.13"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's own plugins, input and format: the strict call from the report body and the non-strict call from the title. It expects the round-trip value '2020-12' that the issue says should come back, and does not depend on the clock, so it fails on an assertion while week tokens don't round-trip. The expectation could be argued to be unsupported, because customParseFormat may not parse 'ww', but asking for a format/parse round-trip is a reasonable request rather than a misread of correct output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.8",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"2020-12\", \"YYYY-ww\").format(\"YYYY-ww\") round-trips",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.12",
+      "firstGood": "1.11.13",
+      "probes": [
+        {
+          "version": "1.11.15",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.13",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 297,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/297",
+      "headSha": "98700fdc178516c961a752295068f93d1581293b",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.18140499999999998,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:50:53.771Z",
+  "updatedAt": "2026-12-22T18:50:53.771Z"
+}

@@ -1,0 +1,207 @@
+{
+  "issue": 1151,
+  "title": "tz bug in IE11 browser",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The main case matches the issue: same input, same .tz('Europe/Berlin') call, and the expected '2020/08/04 14:17' is copied from the issue. The utcOffset 120 assertion follows from the issue's own 12:17Z to 14:17 rule. But the test also checks a second input the issue never mentions, dayjs.utc(...).tz(...), plus a valueOf check, so it could fail for reasons unrelated to the reported bug. The reporter's expected value is correct, because Berlin is UTC+2 in August.",
+  "proofFile": "runs/proofs/night-2026-12-21/1151.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.9.1",
+    "latest": "1.11.23",
+    "fix": "1.11.2"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.1",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.1",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The main case matches the issue: same input, same .tz('Europe/Berlin') call, and the expected '2020/08/04 14:17' is copied from the issue. The utcOffset 120 assertion follows from the issue's own 12:17Z to 14:17 rule. But the test also checks a second input the issue never mentions, dayjs.utc(...).tz(...), plus a valueOf check, so it could fail for reasons unrelated to the reported bug. The reporter's expected value is correct, because Berlin is UTC+2 in August.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The main case matches the issue: same input, same .tz('Europe/Berlin') call, and the expected '2020/08/04 14:17' is copied from the issue. The utcOffset 120 assertion follows from the issue's own 12:17Z to 14:17 rule. But the test also checks a second input the issue never mentions, dayjs.utc(...).tz(...), plus a valueOf check, so it could fail for reasons unrelated to the reported bug. The reporter's expected value is correct, because Berlin is UTC+2 in August."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.1",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz Europe/Berlin gives 14:17 and a +2h offset for 2020-08-04T12:17:00Z",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n60 !== 120\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.1",
+      "firstGood": "1.11.2",
+      "probes": [
+        {
+          "version": "1.11.3",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.0",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 194,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/194",
+      "headSha": "e92a0046cf616fbbe0bff5fea66201190c3b0cbd",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.28613,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T22:10:17.872Z",
+  "updatedAt": "2026-12-21T22:10:17.872Z"
+}

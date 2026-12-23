@@ -1,0 +1,91 @@
+{
+  "issue": 878,
+  "title": "UTC compare returns wrong result",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/878.test.cjs",
+  "tz": "Etc/GMT-8",
+  "versions": {
+    "reported": "1.8.24",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test uses the issue's exact inputs, API chain and expected value (false), and the extra typeof checks are harmless, so it is faithful. However, the expectation itself is wrong: in GMT+8, 15:00 local is 07:00Z, plus 1 hour is 08:00Z, which really is after 09:00 local (01:00Z), so true is correct; the reporter compared the displayed wall-clock times instead of the instants."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.24",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 878: isAfter after utc().add(1, \"hour\") returns false",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "Etc/GMT-8"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 878: isAfter after utc().add(1, \"hour\") returns false",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "Etc/GMT-8"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.208465,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T19:31:56.187Z",
+  "updatedAt": "2026-12-21T19:31:56.187Z"
+}

@@ -1,0 +1,106 @@
+{
+  "issue": 2298,
+  "title": "Date before 0001-01-01 is not properly parsed",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/2298.test.cjs",
+  "tz": "America/Toronto",
+  "versions": {
+    "reported": "1.11.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's own code: the same plugins, the same default zone, and dayjs.tz(dayjs('0001-01-01T00:00:00.000Z')). It asserts the issue's expected toISOString() value. That value is correct, because a non-string input to dayjs.tz should keep the same instant. The result doesn't depend on the clock, the network or the machine."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Toronto",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz keeps the instant for a date in year 0001",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '0001-01-01T00:15:28.000Z'\n- '0001-01-01T00:00:00.000Z'\n                 ^\n"
+        }
+      ],
+      "zone": "America/Toronto"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Toronto",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz keeps the instant for a date in year 0001",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '-000029-12-20T19:00:00.000Z'\n- '0001-01-01T00:00:00.000Z'\n"
+        }
+      ],
+      "zone": "America/Toronto"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 296,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/296",
+      "headSha": "b76d790f681f2037b82fe71b4f1cefd96a37a1d3",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.16773500000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:48:26.184Z",
+  "updatedAt": "2026-12-22T18:48:26.184Z"
+}

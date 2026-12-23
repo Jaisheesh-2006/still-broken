@@ -1,0 +1,10 @@
+2026-12-22T01:35:41Z  -  dup_start  pairs 1237-596,1273-1265 (2 linked); 0 issues without readable links; budget $100.0000  $0.0000
+2026-12-22T01:35:41Z  #1237  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-22T01:35:57Z  #1237  dup_sceptic  same bug: Both reports fail for the same reason: dayjs's core parseDate matches the ISO string with REGEX_PARSE and builds the date with `new Date(year, month, ...)`, which turns years 0–99 into 1900–1999. #596's '0001-01-01' becomes 1901, and #1237's '0001-01-01'/'0000-01-01' (the format argument h… [requests 1] [attempt 1]  $0.1264
+2026-12-22T01:35:58Z  #1237  dup_clerk  duplicate of #596 [attempt 1]  $0.0000
+2026-12-22T01:35:58Z  #1237  dup_end  succeeded  $0.0000
+2026-12-22T01:35:59Z  #1273  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-22T01:36:30Z  #1273  dup_sceptic  same bug: In both failures, `d.tz` in the timezone plugin turns the string into an instant with `d.utc(input, parseFormat)` and then reads that UTC clock time as local time in the target zone. Any offset in the string is thrown away, so `+09:00` (#1265) and `Z` (#1273) are both ignored, and one chan… [requests 5] [attempt 1]  $0.1891
+2026-12-22T01:36:31Z  #1273  dup_clerk  duplicate of #1265 [attempt 1]  $0.0000
+2026-12-22T01:36:31Z  #1273  dup_end  succeeded  $0.0000
+2026-12-22T01:36:31Z  -  dup_stop  done: 2 of 2 pairs  $0.0000

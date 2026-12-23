@@ -1,0 +1,124 @@
+{
+  "issue": 1515,
+  "title": "dayjs('2020-10-01').add(dayjs.duration(1, 'months')) not returns dayjs('2020-11-01')",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-22a/1515.test.cjs",
+  "tz": "Etc/GMT-9",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": "1.11.9"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the exact input and API from the issue, dayjs('2020-10-01').add(dayjs.duration(1, 'months')), and asserts the issue's expected date 2020-11-01, so it fails with 2020-10-31 while the bug is present and passes once fixed. It uses fixed dates with no dependence on the clock or network, and the expectation is correct because adding one calendar month should land on the same day of the next month."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "adding a one month duration moves to the same day next month",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-10-31'\n- '2020-11-01'\n         ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.8",
+      "firstGood": "1.11.9",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.15571600000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:25:34.578Z",
+  "updatedAt": "2026-12-21T19:25:34.578Z"
+}

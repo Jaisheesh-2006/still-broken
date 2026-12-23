@@ -1,5 +1,13 @@
+import { mistakenReportReason } from '../tools/ledger.js';
+
 /** The verdict classes the report counts; 'no_verdict' is an issue the night touched without a final verdict. */
 export const REPORT_VERDICTS = Object.freeze(['already_fixed', 'still_broken', 'duplicate', 'could_not_reproduce', 'no_verdict']);
+
+/**
+ * The morning passes whose cost the report shows, in their run order: runs/<nightId>-<pass>.log of the duplicate check, the
+ * Fixer and the bisect (morning_pass.js's pass names).
+ */
+export const MORNING_PASSES = Object.freeze(['dup', 'fix', 'bisect']);
 
 const LINE = /^(\S+) {2}(#\d+|-) {2}(\S+) {2}(.*) {2}\$(\d+\.\d{4})$/;
 const UPSTREAM = 'https://github.com/iamkun/dayjs/issues';
@@ -100,6 +108,15 @@ export function replyFor(record) {
   }
 }
 
+const nullableText = (v) => (typeof v === 'string' ? v : null);
+
+/** A fix record's failed gate conditions, { metric, actual, threshold }; entries without a metric are dropped. */
+function conditionsOf(fix) {
+  if (!isObject(fix) || !Array.isArray(fix.conditions)) return [];
+  return fix.conditions.filter((c) => isObject(c) && typeof c.metric === 'string' && c.metric !== '')
+    .map((c) => ({ metric: c.metric, actual: nullableText(c.actual), threshold: nullableText(c.threshold) }));
+}
+
 /** waiting: another night's fix PR for the issue, shown only when this night confirmed the bug and has no fix result itself. */
 function issueView(record, waiting) {
   const gate = isObject(record.gate) ? record.gate : {};
@@ -117,6 +134,7 @@ function issueView(record, waiting) {
     fixPr: isObject(fixPr) ? { number: fixPr.number ?? null, url: fixPr.url ?? null } : null, fixFrom: other?.nightId ?? null,
     fixOutcome: isObject(gate.fix) ? String(gate.fix.outcome ?? '') : null,
     fixReason: isObject(gate.fix) && typeof gate.fix.reason === 'string' ? gate.fix.reason : null,
+    fixConditions: conditionsOf(gate.fix),
     recheckOf: typeof record.recheckOf === 'string' ? record.recheckOf : null,
     costUsd: typeof record.costUsd === 'number' ? record.costUsd : 0,
     reply: replyFor(record),
@@ -140,6 +158,9 @@ const round4 = (n) => Math.round(n * 10_000) / 10_000;
  *   number, for issues without a final record (the workflow failed, so the Clerk never wrote one).
  * @param {string} [input.refusalsText='']  runs/refusals/<nightId>.jsonl: one JSON object per blocked edit.
  * @param {{ dev: object|null, holdout: object|null }|null} [input.score=null]  scoreNight's result.
+ * @param {Partial<Record<'dup'|'fix'|'bisect', string>>} [input.passLogs={}]  The text of each morning pass's log
+ *   (runs/<nightId>-<pass>.log, MORNING_PASSES). A missing entry, or one that is not a string, counts as '' (no pass run:
+ *   $0, never an error).
  * @param {Record<string, { nightId: string, number: number, url: string|null }>} [input.waitingFixes={}]  Per issue number, the
  *   fix PR another night opened that still waits (ledger.js's waitingFixPr). Used only for an issue whose record is
  *   still_broken and has no gate.fix of its own: its view then has fixPr = that PR's { number, url } and fixFrom = that night;
@@ -150,8 +171,13 @@ const round4 = (n) => Math.round(n * 10_000) / 10_000;
  *     issuesChecked (issues in the log), verdictCounts: { already_fixed, still_broken, duplicate,
  *     could_not_reproduce, no_verdict },
  *     closeNow: issue views with verdict already_fixed, by issue; confirmed: still_broken views, by issue;
+ *     needsHuman: [{ issue, title, url, reason }] by issue: the confirmed issues whose report the Sceptic flagged as mistaken
+ *       (ledger.js's mistakenReportReason of the record, which is the reason). They stay in confirmed and in the counts;
  *     perIssue: every issue's view, by issue (view: issue, title, url, verdict, reason, versions, commit, sameFixAs, duplicateOf, tz,
- *       proofFile, testPr, gate, gateMode, merge, fixPr, fixFrom, fixOutcome, fixReason, recheckOf, costUsd, reply = replyFor(record));
+ *       proofFile, testPr, gate, gateMode, merge, fixPr, fixFrom, fixOutcome, fixReason, fixConditions, recheckOf, costUsd,
+ *       reply = replyFor(record); fixConditions: gate.fix.conditions, the fix's failed SonarQube gate conditions, as
+ *       [{ metric, actual, threshold }] (actual and threshold null when not strings; entries without a non-empty string
+ *       metric dropped; [] when there are none or the record has no gate.fix));
  *     accuracy: { dev: score.dev ?? null, holdout: score.holdout ?? null },
  *     sonar: { testsGated (records with a gate run whose outcome is not 'skipped'), rejectedTests (gate runs with
  *       outcome 'failed', over every attempt; 'passed', 'skipped' and 'timeout' are not rejections), rejectedRules
@@ -170,7 +196,10 @@ const round4 = (n) => Math.round(n * 10_000) / 10_000;
  *     alreadyKnew: { checked (records with a failingLine and gate.alreadyKnew set), knew (alreadyKnew true),
  *       notChecked (confirmed bugs without that) },
  *     coverage: { prs (records with gate.coverage.change a number), change (their sum, 2 decimals) },
- *     costUsd (sum of the log's cost column, 4 decimals), restarts (night_start lines - 1, at least 0),
+ *     costUsd (sum of the night log's cost column, 4 decimals: the night alone),
+ *     costs: { night (= costUsd), dup, fix, bisect (each the sum of the cost column of passLogs[<pass>], 4 decimals; 0
+ *       without one), total (the sum of the four, 4 decimals) },
+ *     restarts (night_start lines - 1, at least 0),
  *     honesty: { vetoes: [{ issue, attempt, reason }] (runs of kind 'attempt' with sceptic.veto true),
  *       gateTimeouts: [{ issue, attempt }] (the gate runs counted in sonar.timeouts),
  *       notRun: [{ issue, note }] (the note of an already_fixed record's runs of kind 'level' with level
@@ -182,7 +211,7 @@ const round4 = (n) => Math.round(n * 10_000) / 10_000;
  *   // → { nightId: 'night-2026-12-21', issuesChecked: 2, verdictCounts: { already_fixed: 1, still_broken: 1, ... }, closeNow: [{ issue: 1272, ... }], ... }
  */
 export function reportData(input) {
-  const { nightId, logText, records, states = {}, refusalsText = '', score = null, waitingFixes = {} } = input ?? {};
+  const { nightId, logText, records, states = {}, refusalsText = '', score = null, waitingFixes = {}, passLogs = {} } = input ?? {};
   if (typeof logText !== 'string') throw new TypeError('logText must be a string');
   if (!Array.isArray(records)) throw new TypeError('records must be an array');
   const { lines, unreadable } = parseNightLog(logText);
@@ -223,12 +252,22 @@ export function reportData(input) {
   const stop = [...lines].reverse().find((l) => l.step === 'night_stop') ?? null;
   const startedAt = lines[0]?.at ?? null;
   const endedAt = lines.at(-1)?.at ?? null;
+  const logCost = (text) => parseNightLog(text).lines.reduce((sum, l) => sum + l.costUsd, 0);
+  const nightCost = lines.reduce((sum, l) => sum + l.costUsd, 0);
+  const passCosts = Object.fromEntries(MORNING_PASSES.map((pass) => [pass, logCost(typeof passLogs?.[pass] === 'string' ? passLogs[pass] : '')]));
+  const costs = {
+    night: round4(nightCost), ...Object.fromEntries(Object.entries(passCosts).map(([k, v]) => [k, round4(v)])),
+    total: round4(nightCost + Object.values(passCosts).reduce((sum, v) => sum + v, 0)),
+  };
   const hours = startedAt && endedAt ? Math.round(((Date.parse(endedAt) - Date.parse(startedAt)) / 3_600_000) * 100) / 100 : 0;
 
   return {
     nightId: nightId ?? null, startedAt, endedAt, finished: stop !== null, stopLine: stop?.result ?? null,
     hours: Number.isFinite(hours) ? hours : 0, issuesChecked: touched.length, verdictCounts,
-    closeNow: views.filter((v) => v.verdict === 'already_fixed'), confirmed, perIssue: views,
+    closeNow: views.filter((v) => v.verdict === 'already_fixed'), confirmed,
+    needsHuman: confirmed.map(({ issue, title, url }) => ({ issue, title, url, reason: mistakenReportReason(byIssue.get(issue)) }))
+      .filter((v) => v.reason !== null),
+    perIssue: views,
     accuracy: { dev: score?.dev ?? null, holdout: score?.holdout ?? null },
     sonar: {
       testsGated: nightRecords.filter((r) => runsOf(r).some((run) => run.kind === 'gate' && run.outcome !== 'skipped')).length,
@@ -260,7 +299,7 @@ export function reportData(input) {
       prs: coverageRecords.length,
       change: Math.round(coverageRecords.reduce((sum, r) => sum + r.gate.coverage.change, 0) * 100) / 100,
     },
-    costUsd: round4(lines.reduce((sum, l) => sum + l.costUsd, 0)), restarts: Math.max(0, starts - 1),
+    costUsd: costs.night, costs, restarts: Math.max(0, starts - 1),
     honesty: {
       vetoes: nightRecords.flatMap((r) => runsOf(r).filter((run) => run.kind === 'attempt' && run.sceptic?.veto === true)
         .map((run) => ({ issue: r.issue, attempt: run.attempt ?? null, reason: String(run.sceptic.reason ?? '') }))),

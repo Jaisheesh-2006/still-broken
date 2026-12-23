@@ -1,0 +1,136 @@
+{
+  "issue": 1541,
+  "title": "[Question] Class Dayjs defined in source and type definition but 'new Dayjs()' throws",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue reports two failing forms, `new dayjs.Dayjs()` and `new dayjs()`, but the test checks only the first. Its assertion is also weak: it only checks that the exact message 'dayjs.Dayjs is not a constructor' is absent, so any other error would make it pass even though the expected behaviour (a usable Dayjs instance) never happened. The report itself is mistaken: dayjs never exports a `Dayjs` constructor at runtime (the class is internal and only declared in the types), and the supported way to build an instance is `dayjs()`, so this is a usage question rather than a bug.",
+  "proofFile": "runs/proofs/night-2026-12-21/1541.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "new dayjs.Dayjs() does not fail with \"dayjs.Dayjs is not a constructor\"",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'dayjs.Dayjs is not a constructor'"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue reports two failing forms, `new dayjs.Dayjs()` and `new dayjs()`, but the test checks only the first. Its assertion is also weak: it only checks that the exact message 'dayjs.Dayjs is not a constructor' is absent, so any other error would make it pass even though the expected behaviour (a usable Dayjs instance) never happened. The report itself is mistaken: dayjs never exports a `Dayjs` constructor at runtime (the class is internal and only declared in the types), and the supported way to build an instance is `dayjs()`, so this is a usage question rather than a bug.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": true,
+        "reason": "The issue reports two failing forms, `new dayjs.Dayjs()` and `new dayjs()`, but the test checks only the first. Its assertion is also weak: it only checks that the exact message 'dayjs.Dayjs is not a constructor' is absent, so any other error would make it pass even though the expected behaviour (a usable Dayjs instance) never happened. The report itself is mistaken: dayjs never exports a `Dayjs` constructor at runtime (the class is internal and only declared in the types), and the supported way to build an instance is `dayjs()`, so this is a usage question rather than a bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "new dayjs.Dayjs() does not fail with \"dayjs.Dayjs is not a constructor\"",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'dayjs.Dayjs is not a constructor'"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "new dayjs.Dayjs() does not fail with \"dayjs.Dayjs is not a constructor\"",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'dayjs.Dayjs is not a constructor'"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 236,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/236",
+      "headSha": "8d7b1b7b8ed5a38b4de273763da91c39e82dc34a",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.24147,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:57:23.074Z",
+  "updatedAt": "2026-12-22T00:57:23.074Z"
+}

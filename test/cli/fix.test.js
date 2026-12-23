@@ -228,6 +228,44 @@ for (const code of [0, 1, 2]) {
   });
 }
 
+test('--retry-failed reaches runFixes as retryFailed: true; without it retryFailed is false', async () => {
+  const on = harness();
+  const result = await fixCommand({ ...on.input, argv: [...ARGV, '--retry-failed'] });
+  assert.equal(result.exitCode, 0);
+  assert.equal(on.runs.length, 1);
+  assert.equal(on.runs[0].retryFailed, true);
+
+  const off = harness();
+  await fixCommand({ ...off.input, argv: ARGV });
+  assert.equal(off.runs[0].retryFailed, false, 'false, not left out');
+});
+
+test('--retry-failed goes with --no-hook, in any order', async () => {
+  for (const argv of [[...ARGV, '--retry-failed', '--no-hook'], ['--no-hook', '--retry-failed', ...ARGV], ['--retry-failed', ...ARGV]]) {
+    const h = harness();
+    const result = await fixCommand({ ...h.input, argv });
+    assert.equal(result.exitCode, 0, JSON.stringify(argv));
+    assert.equal(h.runs[0].retryFailed, true, JSON.stringify(argv));
+    assert.equal(h.runs[0].nightId, 'night-2026-12-20');
+    assert.equal(h.runs[0].config.guardHook, !argv.includes('--no-hook'), JSON.stringify(argv));
+  }
+});
+
+test('--retry-failed without --night-id, or with a value, is a usage error and runs nothing', async () => {
+  for (const argv of [['--retry-failed'], [...ARGV, '--retry-failed', 'yes'], [...ARGV, '--retry-failed=true']]) {
+    const h = harness();
+    const result = await fixCommand({ ...h.input, argv });
+    assert.deepEqual(result, { exitCode: 2, result: null }, JSON.stringify(argv));
+    assert.equal(h.runs.length, 0);
+  }
+});
+
+test('the usage names --retry-failed', async () => {
+  const h = harness();
+  await fixCommand({ ...h.input, argv: [] });
+  assert.match(h.all(), /--retry-failed/);
+});
+
 test('the budget stop result passes through with exit code 0', async () => {
   const fix = { exitCode: 0, reason: 'budget', issues: [929, 933], results: [{ issue: 929, status: 'succeeded' }], costUsd: 5.1 };
   const h = harness({ run: async () => fix });

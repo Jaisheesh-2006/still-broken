@@ -1,0 +1,116 @@
+{
+  "issue": 1373,
+  "title": "Parsing meridiem characters in strings doesn't work.",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1373.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test makes the same call as the issue: dayjs('2019/9/2 오후 3:30:00', 'YYYY/M/D A h:mm:ss', 'ko', true). It then asserts the result the issue expects, an afternoon hour (hour >= 12, which the ko meridiem quoted in the issue calls 오후), and it does not depend on the clock or the network. The expectation itself is right, because 오후 means PM in Korean, so 3:30 should become 15:30."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "parsing 오후 with A in strict ko mode gives an afternoon hour",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "parsing 오후 with A in strict ko mode gives an afternoon hour",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 211,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/211",
+      "headSha": "11e1f78ca9bf405ecce9e7db780602cbc6dbd184",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 256,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/256"
+      },
+      "attempts": 1,
+      "costUsd": 0.063699
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.182765,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:14:34.875Z",
+  "updatedAt": "2026-12-22T09:25:00.260Z"
+}

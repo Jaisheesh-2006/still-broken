@@ -389,6 +389,76 @@ test('the Duplicates section sits between the confirmed bugs and the numbers, wi
   for (const out of [md, html]) assert.ok(out.slice(out.indexOf('Honesty')).includes('Duplicate check of #6 and #5 not done: timeout:exit_143'));
 });
 
+// ---------- needs a human look ----------
+
+const HUMAN_NOTE = 'The test fails today, but the Sceptic thinks the report itself is mistaken. The Fixer leaves these alone.';
+const flaggedRecord = (issue, reason, over = {}) => record({
+  issue, verdict: 'still_broken',
+  runs: [{ kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false, sceptic: { skipped: false, mistakenReport: true, veto: false, reason } }],
+  ...over,
+});
+
+test('the Needs a human look section sits between the confirmed bugs and the duplicates, one line per flagged issue', () => {
+  const recs = [
+    flaggedRecord(878, 'true is the correct result.', { title: 'Same or before' }),
+    flaggedRecord(12, 'The issue misreads the output.', { title: 'Another' }),
+    record({ issue: 2, title: 'Plain bug', verdict: 'still_broken' }),
+    record({ issue: 5, title: 'Twin bug', verdict: 'duplicate', duplicateOf: 2 }),
+  ];
+  const d = buildBare(recs, { log: withLog([878, 12, 2, 5]) });
+  const { md, html } = bothRenders(d);
+  assert.ok(ascending(indexOfAll(md, [/^## Confirmed bugs$/m, /^## Needs a human look$/m, /^## Duplicates/m, /^## The numbers/m])), md);
+  assert.ok(ascending(indexOfAll(html, [/>Confirmed bugs/, />Needs a human look/, />Duplicates/, />The numbers/])));
+
+  const lines = section(md, '## Needs a human look', '## Duplicates').split('\n').filter(Boolean);
+  const urlOf = (issue) => d.confirmed.find((view) => view.issue === issue).url;
+  assert.deepEqual(lines, [
+    '## Needs a human look', HUMAN_NOTE,
+    `- [#12](${urlOf(12)}) Another: The issue misreads the output.`,
+    `- [#878](${urlOf(878)}) Same or before: true is the correct result.`,
+  ]);
+  const page = section(html, '>Needs a human look', '>Duplicates');
+  assert.ok(page.includes(HUMAN_NOTE));
+  for (const text of ['#12', 'Another', 'The issue misreads the output.', '#878', 'Same or before', 'true is the correct result.', `<a href="${urlOf(878)}"`]) {
+    assert.ok(page.includes(text), text);
+  }
+  assert.ok(!page.includes('Plain bug'));
+
+  for (const confirmed of [section(md, '## Confirmed bugs', '## Needs a human look'), section(html, '>Confirmed bugs', '>Needs a human look')]) {
+    for (const title of ['Same or before', 'Another', 'Plain bug']) assert.ok(confirmed.includes(title), `${title} stays in the confirmed bugs`);
+  }
+  assert.ok(defaultIntro(d).includes('3 still broken'));
+});
+
+test('without a flagged issue, or without data.needsHuman, there is no Needs a human look section', () => {
+  const d = build();
+  assert.deepEqual(d.needsHuman, []);
+  const { needsHuman, ...older } = d;
+  assert.ok(needsHuman);
+  for (const [name, input] of Object.entries({ empty: d, missing: older })) {
+    const { md, html } = bothRenders(input);
+    for (const out of [md, html]) {
+      assert.ok(!out.includes('Needs a human look'), name);
+      assert.ok(!out.includes(HUMAN_NOTE), name);
+    }
+  }
+  assert.deepEqual(bothRenders(older), bothRenders(d));
+});
+
+test('the Needs a human look section escapes titles and reasons', () => {
+  const recs = [flaggedRecord(878, '<img src=x onerror=alert(1)> | b\nsecond reason line', { title: '<script>alert(1)</script> | a\nsecond title line' })];
+  const { md, html } = bothRenders(buildBare(recs, { log: withLog([878]) }));
+  const lines = section(md, '## Needs a human look', '## The numbers').split('\n').filter(Boolean);
+  assert.equal(lines.length, 3, 'the heading, the note and one line for the issue');
+  assert.ok(lines[2].includes('second title line') && lines[2].includes('second reason line'), lines[2]);
+  assert.ok(!/(?<!\\)\|/.test(lines[2]), lines[2]);
+  assert.ok(!/(?<!\\)<(script|\/script|img)/.test(lines[2]), lines[2]);
+  const page = section(html, '>Needs a human look', '>The numbers');
+  assert.ok(!/<script|<img/i.test(page));
+  assert.ok(page.includes('&lt;script&gt;'));
+  assert.ok(page.includes('&lt;img src=x'));
+});
+
 test('without a compared pair there is no Duplicate check row, and without a duplicate no Duplicates section', () => {
   const { md, html } = bothRenders(build());
   assert.ok(!md.includes('Duplicate check') && !html.includes('Duplicate check'));
@@ -523,6 +593,181 @@ test('render is tolerant of a sparse hand-built data object (null and missing vi
     try { out = render({ data, words: { intro: null, replies: null } }); } catch (error) { out = error instanceof TypeError ? 'type-error' : null; }
     assert.equal(typeof out, 'string');
   }
+});
+
+// ---------- the cost rows ----------
+
+const costLine = (at, step, cost) => `${at}  #1  ${step}  ok  $${cost.toFixed(4)}`;
+const COST_LABELS = ['Cost of the night', 'Cost of the duplicate check', 'Cost of the Fixer', 'Cost of the bisect', 'Total cost'];
+
+/** The text of the HTML row that holds `label`: from the label to the end of its row. */
+const htmlRowOf = (html, label) => {
+  const at = html.indexOf(label);
+  if (at < 0) return null;
+  const end = html.indexOf('</tr>', at);
+  return html.slice(at, end < 0 ? at + 200 : end);
+};
+
+function costData() {
+  const passLogs = {
+    dup: costLine('2026-12-22T07:00:00Z', 'duplicate_check', 0.5),
+    fix: [costLine('2026-12-22T08:00:00Z', 'fixer', 2), costLine('2026-12-22T08:10:00Z', 'fixer', 1.25)].join('\n'),
+    bisect: costLine('2026-12-22T09:00:00Z', 'bisect', 0.1),
+  };
+  const log = bareLog([costLine('2026-12-21T01:30:00Z', 'judge', 20.12), line('2026-12-21T02:00:00Z', null, 'night_stop', 'all_done')]);
+  return buildBare([record({ issue: 1, verdict: 'still_broken', gate: { mode: 'sonar' } })], { log, passLogs });
+}
+
+test('the numbers show the cost as five rows: the night, each morning pass and the total', () => {
+  const d = costData();
+  assert.ok(d.costs, 'reportData gives costs');
+  const { md, html } = bothRenders(d);
+  const expected = { 'Cost of the night': '$20.14', 'Cost of the duplicate check': '$0.50', 'Cost of the Fixer': '$3.25', 'Cost of the bisect': '$0.10', 'Total cost': '$23.99' };
+  for (const [label, value] of Object.entries(expected)) {
+    assert.equal(rowValue(md, label), value, `markdown ${label}`);
+    const row = htmlRowOf(html, label);
+    assert.ok(row && row.includes(value), `html ${label}: ${row}`);
+  }
+  const numbers = md.slice(md.indexOf('## The numbers'), md.indexOf('## Per issue'));
+  assert.ok(ascending(indexOfAll(numbers, COST_LABELS.map((l) => new RegExp(`\\| ${l} `)))), 'the five rows in order, in The numbers');
+  assert.ok(ascending(COST_LABELS.map((l) => html.indexOf(l))), 'the same order in the HTML');
+});
+
+test('a night without morning passes shows them as $0.00, and the total is the night', () => {
+  const { md, html } = bothRenders(build());
+  const expected = { 'Cost of the night': '$0.05', 'Cost of the duplicate check': '$0.00', 'Cost of the Fixer': '$0.00', 'Cost of the bisect': '$0.00', 'Total cost': '$0.05' };
+  for (const [label, value] of Object.entries(expected)) {
+    assert.equal(rowValue(md, label), value, label);
+    assert.ok(htmlRowOf(html, label)?.includes(value), label);
+  }
+});
+
+test('report data without costs: the night is data.costUsd, the passes $0.00, the total the night\'s', () => {
+  const { costs, ...d } = costData();
+  assert.ok(costs);
+  const { md, html } = bothRenders(d);
+  const expected = { 'Cost of the night': '$20.14', 'Cost of the duplicate check': '$0.00', 'Cost of the Fixer': '$0.00', 'Cost of the bisect': '$0.00', 'Total cost': '$20.14' };
+  for (const [label, value] of Object.entries(expected)) {
+    assert.equal(rowValue(md, label), value, label);
+    assert.ok(htmlRowOf(html, label)?.includes(value), label);
+  }
+});
+
+test('the old single Cost row is gone', () => {
+  const { md } = bothRenders(costData());
+  const rows = md.split('\n').filter((l) => l.startsWith('|') && /\bcost\b/i.test(l));
+  assert.equal(rows.length, 5, rows.join('\n'));
+  assert.ok(!md.split('\n').some((l) => /^\|\s*Cost\s*\|/.test(l)));
+});
+
+// ---------- 'SonarQube already knew' ----------
+
+const KNEW_LABEL = 'SonarQube already knew (of bugs checked)';
+
+test('no \'SonarQube already knew\' row when no bug was checked', () => {
+  const unchecked = buildBare([record({ issue: 1, verdict: 'still_broken', gate: { mode: 'sonar' } })], { log: withLog([1]) });
+  assert.equal(unchecked.alreadyKnew.checked, 0);
+  for (const d of [unchecked, build()]) {
+    const { md, html } = bothRenders(d);
+    assert.ok(!md.includes('SonarQube already knew'), 'markdown');
+    assert.ok(!html.includes('SonarQube already knew'), 'html');
+  }
+});
+
+test('no \'SonarQube already knew\' row when data.alreadyKnew is missing', () => {
+  const { alreadyKnew, ...d } = build();
+  assert.ok(alreadyKnew);
+  const { md, html } = bothRenders(d);
+  assert.ok(!md.includes('SonarQube already knew') && !html.includes('SonarQube already knew'));
+  const zero = bothRenders({ ...build(), alreadyKnew: { checked: 0, knew: 0, notChecked: 2 } });
+  assert.ok(!zero.md.includes('SonarQube already knew') && !zero.html.includes('SonarQube already knew'));
+});
+
+test('the \'SonarQube already knew\' row with its numbers when a bug was checked', () => {
+  const recs = [
+    record({ issue: 1, verdict: 'still_broken', failingLine: 'src/a.js:3', gate: { mode: 'sonar', alreadyKnew: true } }),
+    record({ issue: 2, verdict: 'still_broken', failingLine: 'src/b.js:9', gate: { mode: 'sonar', alreadyKnew: false } }),
+    record({ issue: 3, verdict: 'still_broken', failingLine: 'src/c.js:1', gate: { mode: 'sonar', alreadyKnew: false } }),
+  ];
+  const d = buildBare(recs, { log: withLog([1, 2, 3]) });
+  assert.equal(d.alreadyKnew.checked, 3);
+  assert.equal(d.alreadyKnew.knew, 1);
+  const { md, html } = bothRenders(d);
+  const value = rowValue(md, KNEW_LABEL);
+  assert.ok(value, 'the markdown row');
+  assert.match(value, /\b1\b/, value);
+  assert.match(value, /\b3\b/, value);
+  assert.ok(value.indexOf('1') < value.indexOf('3'), `knew before checked: ${value}`);
+  const row = htmlRowOf(html, KNEW_LABEL);
+  assert.ok(row, 'the html row');
+  assert.match(row, /\b1\b/);
+  assert.match(row, /\b3\b/);
+  const numbers = md.slice(md.indexOf('## The numbers'), md.indexOf('## Per issue'));
+  assert.ok(numbers.includes(KNEW_LABEL), 'in The numbers');
+});
+
+// ---------- a fix rejected by the gate's conditions ----------
+
+const gateFailedFix = (conditions, reason = 'sonar_gate_error', outcome = 'gate_failed') => ({
+  mode: 'sonar', fix: { outcome, reason, pr: { number: 267, url: FIX_PR }, attempts: 3, costUsd: 0.9, conditions },
+});
+
+test('the honesty line of a gate_failed fix names its failed conditions, in both renderings', () => {
+  const recs = [record({ issue: 2298, verdict: 'still_broken', gate: gateFailedFix([{ metric: 'new_coverage', actual: '0.0', threshold: '80' }]) })];
+  const d = buildBare(recs, { log: withLog([2298]) });
+  assert.deepEqual(d.perIssue[0].fixConditions, [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }]);
+  const { md, html } = bothRenders(d);
+  const want = 'Fix for #2298 rejected: SonarQube gate failed: new_coverage 0.0 (needs 80)';
+  for (const out of [md.slice(md.indexOf('## Honesty')), html.slice(html.indexOf('Honesty'))]) {
+    assert.ok(out.includes(want), want);
+    assert.ok(!out.includes('Fix for #2298 rejected: gate_failed'), 'not the old wording');
+    assert.ok(!out.includes('Nothing to report.'));
+  }
+});
+
+test('several failed conditions are joined by \'; \', each worded as describeCondition', () => {
+  const conditions = [
+    { metric: 'new_coverage', actual: '0.0', threshold: '80' },
+    { metric: 'new_violations', actual: '2', threshold: null },
+    { metric: 'new_duplicated_lines_density', actual: null, threshold: '3' },
+  ];
+  const d = buildBare([record({ issue: 7, verdict: 'still_broken', gate: gateFailedFix(conditions) })], { log: withLog([7]) });
+  const { md, html } = bothRenders(d);
+  const want = 'Fix for #7 rejected: SonarQube gate failed: new_coverage 0.0 (needs 80); new_violations 2; new_duplicated_lines_density not computed (needs 3)';
+  assert.ok(md.includes(want), md.slice(md.indexOf('## Honesty')));
+  assert.ok(html.includes(want));
+});
+
+test('a gate_failed fix without conditions keeps the old wording', () => {
+  for (const conditions of [[], undefined]) {
+    const d = buildBare([record({ issue: 4, verdict: 'still_broken', gate: gateFailedFix(conditions, 'ci_failed') })], { log: withLog([4]) });
+    const { md, html } = bothRenders(d);
+    for (const out of [md.slice(md.indexOf('## Honesty')), html.slice(html.indexOf('Honesty'))]) {
+      assert.ok(out.includes('Fix for #4 rejected: gate_failed'), JSON.stringify(conditions));
+      assert.ok(!out.includes('SonarQube gate failed'), JSON.stringify(conditions));
+    }
+  }
+});
+
+test('a refused fix keeps its wording, even with conditions', () => {
+  const d = buildBare([record({ issue: 5, verdict: 'still_broken', gate: gateFailedFix([{ metric: 'new_coverage', actual: '0.0', threshold: '80' }], 'guard:config_file', 'refused') })], { log: withLog([5]) });
+  const { md, html } = bothRenders(d);
+  for (const out of [md, html]) {
+    assert.ok(out.includes('Fix for #5 rejected: refused'));
+    assert.ok(!out.includes('Fix for #5 rejected: SonarQube gate failed'));
+  }
+});
+
+test('the HTML escapes the conditions of a rejected fix', () => {
+  const conditions = [{ metric: '<script>alert(1)</script>', actual: '0&1', threshold: '"80"' }];
+  const d = buildBare([record({ issue: 8, verdict: 'still_broken', gate: gateFailedFix(conditions) })], { log: withLog([8]) });
+  const html = renderHtml({ data: d });
+  assert.ok(!html.includes('<script>'), 'no raw script tag');
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'the metric is escaped');
+  assert.ok(html.includes('0&amp;1'), 'the actual value is escaped');
+  assert.ok(html.includes('Fix for #8 rejected: SonarQube gate failed: &lt;script&gt;'));
+  const md = renderMarkdown({ data: d });
+  assert.ok(md.includes('Fix for #8 rejected: SonarQube gate failed:'));
 });
 
 test('renderMarkdown escapes pipes and angle brackets in reasons and words', () => {

@@ -64,7 +64,8 @@ const percent = (x) => (typeof x === 'number' ? `${(x * 100).toFixed(1)}%` : nul
  * @param {object} data  reportData's result.
  * @returns {Record<string, string>}  nightId, hours, issuesChecked, alreadyFixed, stillBroken, duplicates,
  *   couldNotReproduce, noVerdict, testsRejected, gateTimeouts, editsBlocked, fixesWaiting, rechecked, recheckResolved, cost
- *   ('$26.15'), restarts, devAccuracy and holdoutAccuracy ('60.0%'); a name without a value is left out (holdoutAccuracy
+ *   (the night alone, data.costUsd: '$26.15'), totalCost (the night and its morning passes, data.costs.total; left out
+ *   without data.costs), restarts, devAccuracy and holdoutAccuracy ('60.0%'); a name without a value is left out (holdoutAccuracy
  *   before the holdout is scored).
  */
 export function introPlaceholders(data) {
@@ -75,7 +76,8 @@ export function introPlaceholders(data) {
     ['noVerdict', c.no_verdict], ['testsRejected', data.sonar?.rejectedTests ?? 0], ['gateTimeouts', data.sonar?.timeouts ?? 0],
     ['editsBlocked', data.editsBlocked ?? 0], ['fixesWaiting', data.fixes?.waiting ?? 0], ['rechecked', data.rechecks?.checked ?? 0],
     ['recheckResolved', data.rechecks?.resolved ?? 0],
-    ['cost', typeof data.costUsd === 'number' ? `$${data.costUsd.toFixed(2)}` : null], ['restarts', data.restarts],
+    ['cost', typeof data.costUsd === 'number' ? `$${data.costUsd.toFixed(2)}` : null],
+    ['totalCost', typeof data.costs?.total === 'number' ? `$${data.costs.total.toFixed(2)}` : null], ['restarts', data.restarts],
     ['devAccuracy', percent(data.accuracy?.dev?.accuracy)], ['holdoutAccuracy', percent(data.accuracy?.holdout?.accuracy)],
   ]);
 }

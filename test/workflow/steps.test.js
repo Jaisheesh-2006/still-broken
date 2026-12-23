@@ -9,7 +9,7 @@ import path from 'node:path';
 import {
   MAX_ATTEMPTS, SCEPTIC_TRIES, DEFAULT_FORK_DIR, STEP_IDS, VERSION_LEVEL_NOTE, REAL_STEP_TOOLS,
   savedProofPath, nightProofPath, checkStepConfig, createStepDeps, scoutStep, reproducerStep, checkTestStep, probeFilePath,
-  examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep, proofLintFindings,
+  examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep, proofLintFindings, clip,
 } from '../../src/workflow/steps.js';
 import { runZones } from '../../src/tools/issue_zones.js';
 import { buildPrBody } from '../../src/tools/open_pr.js';
@@ -79,6 +79,17 @@ test('constants', () => {
   assert.equal(path.basename(DEFAULT_FORK_DIR), 'dayjs-nightshift');
   assert.equal(path.dirname(DEFAULT_FORK_DIR), path.dirname(PROJECT_ROOT));
   for (const fn of Object.values(REAL_STEP_TOOLS)) assert.equal(typeof fn, 'function');
+});
+
+test('clip: one line, trimmed, cut to max characters plus an ellipsis', () => {
+  assert.equal(clip('a\n b'), 'a b');
+  assert.equal(clip('  a \t b\r\n'), 'a b');
+  assert.equal(clip(null), '');
+  assert.equal(clip(undefined), '');
+  assert.equal(clip('x'.repeat(300)), 'x'.repeat(300));
+  assert.equal(clip('x'.repeat(301)), `${'x'.repeat(300)}…`);
+  assert.equal(clip('abcdef', 3), 'abc…');
+  assert.equal(clip('abc', 3), 'abc');
 });
 
 // ---------------------------------------------------------------------------
@@ -839,6 +850,42 @@ for (const [name, notFound] of [['missing', undefined], ['null', null], ['a stri
   });
 }
 
+const CRASH_CODE = 'weak_test:crashed_latest:error,no_expected_from_issue';
+
+test('reproducer: attempt 2 passes the judge\'s crashErrors on, shown in the retry prompt', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'crash' }, { kind: 'good' }] });
+  const scout = await scoutStep({ issue: 929 }, env.deps);
+  await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+  const crashErrors = ['x.toObject is not a function', 'second error'];
+  const judge = { attempt: 1, retry: true, final: false, reason: CRASH_CODE, crashErrors };
+  const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+  assert.equal(rep.attempt, 2);
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].crashErrors, crashErrors);
+  assert.ok(env.calls.runTirion[1].prompt.includes(
+    'Crash error: x.toObject is not a function\nCrash error: second error\n</retry_reason>',
+  ), env.calls.runTirion[1].prompt);
+});
+
+test('reproducer: attempt 1 passes crashErrors []', async (t) => {
+  const env = await setup(t);
+  await through(env, 'reproducer');
+  assert.deepEqual(env.calls.buildReproducerPrompt[0].crashErrors, []);
+  assert.ok(!env.calls.runTirion[0].prompt.includes('Crash error:'));
+});
+
+for (const [name, crashErrors] of [['missing (an older judge output)', undefined], ['null', null], ['a string', 'boom'], ['an object', { 0: 'boom' }]]) {
+  test(`reproducer: attempt 2 with judge.crashErrors ${name} passes crashErrors []`, async (t) => {
+    const env = await setup(t, { reproducer: [{ kind: 'crash' }, { kind: 'good' }] });
+    const scout = await scoutStep({ issue: 929 }, env.deps);
+    await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+    const judge = { attempt: 1, retry: true, final: false, reason: CRASH_CODE };
+    if (crashErrors !== undefined) judge.crashErrors = crashErrors;
+    const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+    assert.equal(rep.attempt, 2);
+    assert.deepEqual(env.calls.buildReproducerPrompt[1].crashErrors, []);
+  });
+}
+
 test('reproducer and sceptic: another night\'s config passes its own nightId to every Tirion call', async (t) => {
   const ids = [];
   for (const nightId of ['night-2026-12-20', 'night-2026-12-21']) {
@@ -1442,7 +1489,7 @@ test('sceptic: runs on a final verdict, read-only folder, its own model, only is
   const signal = new AbortController().signal;
   const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, { signal });
   assert.deepEqual(out, {
-    attempt: 1, skipped: false, outcome: 'ok', veto: false, reason: 'Faithful to the report.', costUsd: 0.05,
+    attempt: 1, skipped: false, outcome: 'ok', mistakenReport: false, veto: false, reason: 'Faithful to the report.', costUsd: 0.05,
     modelRequests: 1, summary: 'no veto: Faithful to the report. [requests 1]',
   });
   const call = env.calls['runTirion:sceptic'][0];
@@ -1527,6 +1574,52 @@ test('sceptic: a veto', async (t) => {
   assert.equal(out.outcome, 'ok');
   assert.equal(out.reason, 'Expected value is made up.');
   assert.equal(out.summary, 'veto: Expected value is made up. [requests 1]');
+});
+
+test('sceptic: mistakenReport is the valid answer\'s flag, and changes neither the veto nor the summary', async (t) => {
+  for (const veto of [false, true]) {
+    const outs = [];
+    for (const mistakenReport of [true, false]) {
+      const env = await setup(t, { sceptic: [{ mistakenReport, veto, reason: 'true is the correct result.' }] });
+      const { scout, rep, exam } = await through(env);
+      const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+      assert.equal(out.mistakenReport, mistakenReport);
+      assert.equal(out.veto, veto);
+      assert.equal(out.summary, `${veto ? 'veto' : 'no veto'}: true is the correct result. [requests 1]`);
+      plain(out);
+      outs.push(out);
+    }
+    assert.deepEqual({ ...outs[0], mistakenReport: false }, outs[1]);
+  }
+});
+
+test('sceptic: a failed review has mistakenReport false, whatever its unusable answer said', async (t) => {
+  const said = { mistakenReport: true, veto: false, reason: 'x' };
+  for (const answer of [
+    { outcome: 'timeout', output: said, reason: 'exit_143' },
+    { outcome: 'failed', output: said, reason: 'boom' },
+    { outcome: 'ok', output: { ...said, veto: 'no' } },
+    { outcome: 'ok', output: { ...said, mistakenReport: 'true' } },
+  ]) {
+    const env = await setup(t, { sceptic: [answer, answer] });
+    const { scout, rep, exam } = await through(env);
+    const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+    assert.notEqual(out.outcome, 'ok');
+    assert.equal(out.mistakenReport, false, JSON.stringify(answer));
+    assert.equal(out.veto, false);
+  }
+});
+
+test('sceptic: an answer without mistakenReport is not valid: asked once more, then the second answer\'s flag counts', async (t) => {
+  const env = await setup(t, {
+    sceptic: [{ outcome: 'ok', output: { veto: false, reason: 'Faithful.' } }, { mistakenReport: true, veto: false, reason: 'Misread.' }],
+  });
+  const { scout, rep, exam } = await through(env);
+  const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+  assert.equal(env.count('runTirion:sceptic'), 2);
+  assert.equal(out.outcome, 'ok');
+  assert.equal(out.mistakenReport, true);
+  assert.equal(out.reason, 'Misread.');
 });
 
 for (const [name, answer, outcome, reason] of [
@@ -1643,7 +1736,7 @@ test('sceptic: skipped when its answer cannot change the outcome (unsettled)', a
   const unsettled = { ...exam, latest: { ...exam.latest, outcome: 'passed' }, fixVersion: null };
   const out = await scepticStep({ issue: 929, scout, rep, exam: unsettled }, env.deps, {});
   assert.deepEqual(out, {
-    attempt: 1, skipped: true, outcome: 'skipped', veto: false, reason: 'not_needed:no_fix_version', costUsd: 0,
+    attempt: 1, skipped: true, outcome: 'skipped', mistakenReport: false, veto: false, reason: 'not_needed:no_fix_version', costUsd: 0,
     modelRequests: out.modelRequests, summary: 'skipped not_needed:no_fix_version',
   });
   assert.equal(env.count('runTirion:sceptic'), 0);
@@ -1730,8 +1823,8 @@ async function judgeWith(args, deps) {
   const defaults = reachesPr ? { pr: prOf(attempt), gate: gateOf(attempt) } : { pr: null, gate: null };
   return judgeStep({ ...defaults, ...args }, deps);
 }
-const scepticOf = (attempt, veto = false, reason = 'Faithful.') => ({
-  attempt, skipped: false, outcome: 'ok', veto, reason, costUsd: 0.05, modelRequests: 1, summary: 's',
+const scepticOf = (attempt, veto = false, reason = 'Faithful.', mistakenReport = false) => ({
+  attempt, skipped: false, outcome: 'ok', mistakenReport, veto, reason, costUsd: 0.05, modelRequests: 1, summary: 's',
 });
 
 async function judgeEnv(t) {
@@ -1754,7 +1847,10 @@ test('judge: still_broken on attempt 1 is final; runs and cost', async (t) => {
   assert.ok(Math.abs(out.totalCostUsd - 0.25) < 1e-9);
   // A skipped gate may or may not add a 'gate' run ("when the gate ran"): the other runs are checked without it.
   assert.deepEqual(out.runs.filter((r) => r.kind !== 'gate'), [
-    { kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false, sceptic: { skipped: false, veto: false, reason: 'Faithful.' } },
+    {
+      kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false,
+      sceptic: { skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.' },
+    },
     exam.reported,
     exam.latest,
   ]);
@@ -1762,6 +1858,7 @@ test('judge: still_broken on attempt 1 is final; runs and cost', async (t) => {
   assert.equal(out.tz, 'UTC', 'the Examiner\'s zone');
   assert.deepEqual(out.notFound, []);
   assert.deepEqual(out.sonarFindings, []);
+  assert.deepEqual(out.crashErrors, []);
   assert.equal(out.pr, null, 'gate off: no published PR');
   assert.ok(out.gate === null || out.gate.outcome === 'skipped', 'gate off: null or the skipped gate');
   plain(out);
@@ -1888,7 +1985,7 @@ test('judge: a skipped sceptic costs nothing and an unsettled final reason comes
   assert.equal(out.verdict, 'could_not_reproduce');
   assert.equal(out.reason, 'passes_on_both');
   assert.ok(Math.abs(out.totalCostUsd - 0.2) < 1e-9);
-  assert.deepEqual(out.runs[0].sceptic, { skipped: true, veto: false, reason: 'not_needed:passes_on_both' });
+  assert.deepEqual(out.runs[0].sceptic, { skipped: true, mistakenReport: false, veto: false, reason: 'not_needed:passes_on_both' });
 });
 
 test('judge: wiring bugs are TypeErrors', async (t) => {
@@ -1922,6 +2019,156 @@ test('judge: a Sceptic output from another attempt counts as missing (TypeError)
   );
 });
 
+// ---------- judgeStep: the mistaken-report flag ----------
+
+test('judge: mistakenReport is saved with the attempt and changes nothing else, with and without a veto', async (t) => {
+  const deps = await judgeEnv(t);
+  for (const attempt of [1, 2]) {
+    for (const veto of [false, true]) {
+      const judged = (flag) => judgeWith({
+        issue: 929, rep: repOf(attempt), check: checkOf(attempt), exam: examOf(attempt), sceptic: scepticOf(attempt, veto, 'Why.', flag), prev: null,
+      }, deps);
+      const [flagged, clear] = [await judged(true), await judged(false)];
+      const label = `attempt ${attempt} veto ${veto}`;
+      assert.deepEqual(flagged.runs[0].sceptic, { skipped: false, mistakenReport: true, veto, reason: 'Why.' }, label);
+      assert.deepEqual(clear.runs[0].sceptic, { skipped: false, mistakenReport: false, veto, reason: 'Why.' }, label);
+      assert.equal(flagged.verdict, veto ? (attempt === 1 ? null : 'could_not_reproduce') : 'still_broken', label);
+      assert.equal(flagged.reason, veto ? 'sceptic_veto:Why.' : 'fails_today', label);
+      assert.equal(flagged.retry, veto && attempt === 1, label);
+      const [first, ...rest] = flagged.runs;
+      const unflagged = { ...flagged, runs: [{ ...first, sceptic: { ...first.sceptic, mistakenReport: false } }, ...rest] };
+      assert.deepEqual(unflagged, clear, label);
+      plain(flagged);
+    }
+  }
+});
+
+test('judge: mistakenReport is saved as true only when the Sceptic\'s output has exactly true', async (t) => {
+  const deps = await judgeEnv(t);
+  for (const value of [undefined, null, 'true', 1, {}]) {
+    const sceptic = scepticOf(1);
+    if (value === undefined) delete sceptic.mistakenReport;
+    else sceptic.mistakenReport = value;
+    const out = await judgeWith({ issue: 929, rep: repOf(1), check: checkOf(1), exam: examOf(1), sceptic, prev: null }, deps);
+    assert.equal(out.runs[0].sceptic.mistakenReport, false, JSON.stringify(value));
+  }
+});
+
+// ---------- judgeStep: crashErrors ----------
+
+const crashRun = (attempt, version, messages, extra = {}) => ({
+  ...repro(attempt, version, 'crashed'), failures: messages.map((message) => ({ name: 't', kind: 'error', message })), ...extra,
+});
+const crashedCheck = (attempt, latest, extra = {}) => ({
+  ...checkOf(attempt, false, latest), reasons: ['crashed_latest:error', 'no_expected_from_issue'], ...extra,
+});
+const judgeCrash = (args, deps) => judgeWith({ issue: 929, exam: null, sceptic: null, prev: null, ...args }, deps);
+
+test('judge: crashErrors: the contract example (#1234): a crash on today\'s version', async (t) => {
+  const deps = await judgeEnv(t);
+  const latest = crashRun(1, LATEST, ['x.toObject is not a function']);
+  for (const check of [crashedCheck(1, latest), crashedCheck(1, latest, { latestRuns: [latest] })]) {
+    const out = await judgeCrash({ rep: repOf(1), check }, deps);
+    assert.equal(out.retry, true);
+    assert.equal(out.reason, 'weak_test:crashed_latest:error,no_expected_from_issue');
+    assert.deepEqual(out.crashErrors, ['x.toObject is not a function']);
+    plain(out);
+  }
+});
+
+test('judge: crashErrors: a crash on the reported version, and in another zone tried there', async (t) => {
+  const deps = await judgeEnv(t);
+  const reported = await judgeCrash({
+    rep: repOf(1), check: checkOf(1), exam: examOf(1, { reported: crashRun(1, REPORTED, ['old boom']) }), sceptic: scepticOf(1),
+  }, deps);
+  assert.deepEqual(reported.crashErrors, ['old boom']);
+  const zone = await judgeCrash({
+    rep: repOf(1), check: checkOf(1), exam: examOf(1, { zoneRuns: [crashRun(1, REPORTED, ['zone boom'], { zone: 'Asia/Tokyo' })] }), sceptic: scepticOf(1),
+  }, deps);
+  assert.equal(zone.verdict, 'still_broken', 'the crash is not the cause');
+  assert.deepEqual(zone.crashErrors, ['zone boom']);
+});
+
+test('judge: crashErrors: today\'s runs in order, then the reported run, then its other zones; each message once', async (t) => {
+  const deps = await judgeEnv(t);
+  const latest = repro(1, LATEST, 'failed_assertion');
+  const check = {
+    ...checkOf(1, true, latest),
+    latestRuns: [
+      crashRun(1, LATEST, ['today tokyo', 'shared'], { zone: 'Asia/Tokyo' }), crashRun(1, LATEST, ['today london'], { zone: 'Europe/London' }), latest,
+    ],
+  };
+  const exam = examOf(1, {
+    reported: crashRun(1, REPORTED, ['shared', 'reported']), zoneRuns: [crashRun(1, REPORTED, ['other zone', 'today london', 'other zone'])],
+  });
+  const out = await judgeCrash({ rep: repOf(1), check, exam, sceptic: scepticOf(1) }, deps);
+  assert.deepEqual(out.crashErrors, ['today tokyo', 'shared', 'today london', 'reported', 'other zone']);
+});
+
+test('judge: crashErrors: kept beside another cause: a veto, a SonarQube rejection, the fork\'s ESLint', async (t) => {
+  const deps = await judgeEnv(t);
+  const latest = repro(1, LATEST, 'failed_assertion');
+  const check = { ...checkOf(1, true, latest), latestRuns: [crashRun(1, LATEST, ['zone boom'], { zone: 'Asia/Tokyo' }), latest] };
+  const base = { rep: repOf(1), check };
+  const veto = await judgeCrash({ ...base, exam: examOf(1), sceptic: scepticOf(1, true, 'Made up.') }, deps);
+  assert.equal(veto.reason, 'sceptic_veto:Made up.');
+  assert.equal(veto.retry, true);
+  assert.deepEqual(veto.crashErrors, ['zone boom']);
+  const sonar = await judgeCrash({ ...base, pr: openedPrOf(1), gate: failedGateOf(1) }, deps);
+  assert.equal(sonar.reason, 'sonar_rejected:new_issues');
+  assert.deepEqual(sonar.crashErrors, ['zone boom']);
+  const lint = await judgeCrash({ ...base, pr: prOf(1, { ready: false, outcome: 'lint_failed', reason: 'fork_lint', lintFindings: [] }), gate: null }, deps);
+  assert.equal(lint.reason, 'weak_test:fork_lint');
+  assert.deepEqual(lint.crashErrors, ['zone boom']);
+});
+
+test('judge: crashErrors: assertion failures, and the failures of a run that did not crash, are left out', async (t) => {
+  const deps = await judgeEnv(t);
+  const mixed = crashRun(1, LATEST, ['boom']);
+  mixed.failures.unshift({ name: 'a', kind: 'assertion', message: '1 !== 2' });
+  const crashed = await judgeCrash({ rep: repOf(1), check: crashedCheck(1, mixed) }, deps);
+  assert.deepEqual(crashed.crashErrors, ['boom']);
+  const failed = { ...repro(1, LATEST, 'failed_assertion'), failures: [{ name: 'a', kind: 'assertion', message: '1 !== 2' }] };
+  const out = await judgeCrash({ rep: repOf(1), check: checkOf(1, true, failed), exam: examOf(1, { latest: failed }), sceptic: scepticOf(1) }, deps);
+  assert.deepEqual(out.crashErrors, []);
+});
+
+test('judge: crashErrors: [] when the crash left no message; a message is kept as recorded', async (t) => {
+  const deps = await judgeEnv(t);
+  for (const messages of [[], [''], [' \n\t ']]) {
+    const out = await judgeCrash({ rep: repOf(1), check: crashedCheck(1, crashRun(1, LATEST, messages)) }, deps);
+    assert.deepEqual(out.crashErrors, [], JSON.stringify(messages));
+    assert.equal(out.retry, true);
+  }
+  const long = `a\n  b ${'x'.repeat(400)}`;
+  const kept = await judgeCrash({ rep: repOf(1), check: crashedCheck(1, crashRun(1, LATEST, ['', long])) }, deps);
+  assert.deepEqual(kept.crashErrors, [long]);
+});
+
+test('judge: crashErrors: [] for no proof and for an unsafe proof, which never ran', async (t) => {
+  const deps = await judgeEnv(t);
+  const noProof = await judgeCrash({ rep: repOf(1, { outcome: 'no_proof', reason: 'exit_143', proofFile: null }), check: null }, deps);
+  assert.deepEqual(noProof.crashErrors, []);
+  const unsafe = { ...checkOf(1, false, null), reasons: ['unsafe_proof:require_not_allowed'], latestRuns: [] };
+  assert.deepEqual((await judgeCrash({ rep: repOf(1), check: unsafe }, deps)).crashErrors, []);
+});
+
+test('judge: crashErrors: an earlier attempt\'s outputs and errors are not used', async (t) => {
+  const deps = await judgeEnv(t);
+  const staleCheck = crashedCheck(1, crashRun(1, LATEST, ['old boom']));
+  const staleExam = examOf(1, { reported: crashRun(1, REPORTED, ['old exam boom']) });
+  const prev = await judgeCrash({ rep: repOf(1), check: staleCheck }, deps);
+  assert.deepEqual(prev.crashErrors, ['old boom']);
+  const noProof = await judgeCrash({
+    rep: repOf(2, { outcome: 'no_proof', reason: 'exit_143', proofFile: null }), check: staleCheck, exam: staleExam, prev,
+  }, deps);
+  assert.deepEqual(noProof.crashErrors, []);
+  const weak = await judgeCrash({ rep: repOf(2), check: checkOf(2, false), exam: staleExam, prev }, deps);
+  assert.deepEqual(weak.crashErrors, []);
+  const again = await judgeCrash({ rep: repOf(2), check: crashedCheck(2, crashRun(2, LATEST, ['new boom'])), exam: staleExam, prev }, deps);
+  assert.deepEqual(again.crashErrors, ['new boom']);
+});
+
 // ---------- judgeStep: the PR and the gate ----------
 
 test('judge: a test passed by SonarQube gives the verdict, with the PR, the gate, the zone and a gate run', async (t) => {
@@ -1938,7 +2185,10 @@ test('judge: a test passed by SonarQube gives the verdict, with the PR, the gate
   assert.deepEqual(out.gate, { outcome: 'passed', reason: 'ok', rules: [], issueCount: 0 });
   assert.deepEqual(out.sonarFindings, []);
   assert.deepEqual(out.runs, [
-    { kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false, sceptic: { skipped: false, veto: false, reason: 'Faithful.' } },
+    {
+      kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false,
+      sceptic: { skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.' },
+    },
     { kind: 'gate', attempt: 1, outcome: 'passed', reason: 'ok', rules: [] },
     exam.reported,
     exam.latest,

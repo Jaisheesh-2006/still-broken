@@ -1,0 +1,91 @@
+{
+  "issue": 929,
+  "title": "customParseFormat strict mode bug",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/plug-2026-12-22b/929.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.28",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's API (strict customParseFormat with 'YYYY-MM-DD HH:mm:ss ZZ') and expects isValid() to be true, as the issue does. It covers both of the reporter's inputs and the two offsets the issue also lists as broken (+0600 and -0200). Under the harness's UTC zone those last two still hit the reported mismatch with format(), so the test fails on an assertion while the bug is present and passes once it is fixed. It does not depend on the clock, the machine or the network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.28",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict customParseFormat accepts any ZZ offset",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict customParseFormat accepts any ZZ offset",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "plug-2026-12-22b",
+  "costUsd": 0.15144000000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T14:51:20.927Z",
+  "updatedAt": "2026-12-22T14:51:20.927Z"
+}

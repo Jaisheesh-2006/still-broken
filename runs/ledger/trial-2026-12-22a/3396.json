@@ -1,0 +1,91 @@
+{
+  "issue": 3396,
+  "title": "`utcOffset('+00:15')` applies a 15-hour offset",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/3396.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.11.23",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and API and asserts its stated expected output (15 and 2026-01-01T12:15:00+00:15). It also covers the '-00:15' case the issue lists as broken, with the directly mirrored values (-15 and 11:45:00-00:15), and its fixed UTC date means it fails only because minutes are treated as hours."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "utcOffset with a \"+00:15\" or \"-00:15\" string applies minutes, not hours",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n900 !== 15\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "utcOffset with a \"+00:15\" or \"-00:15\" string applies minutes, not hours",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n900 !== 15\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.169615,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:31:05.458Z",
+  "updatedAt": "2026-12-21T19:31:05.458Z"
+}

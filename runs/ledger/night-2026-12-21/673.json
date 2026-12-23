@@ -1,0 +1,146 @@
+{
+  "issue": 673,
+  "title": "dayjs().toDate() get different value in browser and node",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test does not reproduce the report. It swaps dayjs() for dayjs(new Date(76)), where 76 is taken from 'chrome 76'. It then asserts that the process time zone is GMT+08:00 with getHours() 8, which checks the zone the harness set rather than any dayjs behaviour, so in the UTC run it fails whatever dayjs does. The report itself is also mistaken: toDate() returns the same Date instant in Node and in the browser, and only the console display differs (Node prints the ISO/UTC form, Chrome prints local time).",
+  "proofFile": "runs/proofs/night-2026-12-21/673.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.16",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test does not reproduce the report. It swaps dayjs() for dayjs(new Date(76)), where 76 is taken from 'chrome 76'. It then asserts that the process time zone is GMT+08:00 with getHours() 8, which checks the zone the harness set rather than any dayjs behaviour, so in the UTC run it fails whatever dayjs does. The report itself is also mistaken: toDate() returns the same Date instant in Node and in the browser, and only the console display differs (Node prints the ISO/UTC form, Chrome prints local time).",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": true,
+        "reason": "The test does not reproduce the report. It swaps dayjs() for dayjs(new Date(76)), where 76 is taken from 'chrome 76'. It then asserts that the process time zone is GMT+08:00 with getHours() 8, which checks the zone the harness set rather than any dayjs behaviour, so in the UTC run it fails whatever dayjs does. The report itself is also mistaken: toDate() returns the same Date instant in Node and in the browser, and only the console display differs (Node prints the ISO/UTC form, Chrome prints local time)."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.16",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs().toDate() gives the local time of GMT+08:00, not the GMT time",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'GMT+00:00'\n- 'GMT+08:00'\n        ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs().toDate() gives the local time of GMT+08:00, not the GMT time",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'GMT+00:00'\n- 'GMT+08:00'\n        ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.16",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-8"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 184,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/184",
+      "headSha": "d5074b7e6cae0643f27b9111ccd0d69ff90956ab",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.24339699999999997,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T21:22:17.383Z",
+  "updatedAt": "2026-12-21T21:22:17.383Z"
+}

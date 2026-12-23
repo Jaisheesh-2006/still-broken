@@ -1,0 +1,153 @@
+{
+  "issue": 1496,
+  "title": "isDayjs() & moment",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test checks issue 1 (isDayjs on an instance from another copy, simulated by a copy of the fields with no prototype). It leaves out issue 2, which the issue also reports as broken: moment(dayjs('2021-05-21 11:22:33')).format('YYYY-MM-DD HH:mm:ss') should give 2021-05-21 11:22:33 but gives 2021-05-21 00:00:00.",
+  "proofFile": "runs/proofs/night-2026-12-22/1496.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.10"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test checks issue 1 (isDayjs on an instance from another copy, simulated by a copy of the fields with no prototype). It leaves out issue 2, which the issue also reports as broken: moment(dayjs('2021-05-21 11:22:33')).format('YYYY-MM-DD HH:mm:ss') should give 2021-05-21 11:22:33 but gives 2021-05-21 00:00:00.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The test checks issue 1 (isDayjs on an instance from another copy, simulated by a copy of the fields with no prototype). It leaves out issue 2, which the issue also reports as broken: moment(dayjs('2021-05-21 11:22:33')).format('YYYY-MM-DD HH:mm:ss') should give 2021-05-21 11:22:33 but gives 2021-05-21 00:00:00."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "isDayjs is true for a dayjs instance that is not of this copy of the Dayjs class",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.9",
+      "firstGood": "1.11.10",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.16",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 328,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/328",
+      "headSha": "4126e6674975a12893c8ca94b2537012136f8535",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.291794,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T21:32:10.573Z",
+  "updatedAt": "2026-12-22T21:32:10.573Z"
+}

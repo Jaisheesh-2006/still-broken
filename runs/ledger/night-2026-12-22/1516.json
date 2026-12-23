@@ -1,0 +1,106 @@
+{
+  "issue": 1516,
+  "title": "Duration.constructor()/toISOString() does not work properly with negative value ISO String",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1516.test.cjs",
+  "tz": "Etc/GMT-9",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test checks every string and object case from the issue's expected tests, plus the '-P6M3D' → '-P6M3D' case from the description, and uses the issue's own expected values for the same API, dayjs.duration().toISOString(). It doesn't depend on the clock, date, network or time zone, and the 'P-6M3D' case, which has two acceptable answers, is fairly covered by the equivalent months-negative object case. The expected output matches moment.js's signed-unit convention, so the report isn't mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Duration toISOString keeps mixed positive and negative units",
+          "kind": "assertion",
+          "message": "string -P6M-4D\n+ actual - expected\n\n+ '-P6M4D'\n- '-P6M-4D'\n       ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Duration toISOString keeps mixed positive and negative units",
+          "kind": "assertion",
+          "message": "string -P6M-4D\n+ actual - expected\n\n+ '-P6M4D'\n- '-P6M-4D'\n       ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 368,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/368",
+      "headSha": "334c755819fa6e7118b123946522ea84dbadbc88",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.200238,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:47:25.206Z",
+  "updatedAt": "2026-12-22T23:47:25.206Z"
+}

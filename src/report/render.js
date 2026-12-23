@@ -1,3 +1,4 @@
+import { describeCondition } from '../tools/sonar_gate.js';
 import { shortCommit } from './report_data.js';
 
 const VERDICT_TEXT = Object.freeze({
@@ -21,6 +22,26 @@ export function defaultIntro(data) {
     + `${c.no_verdict ?? 0} without a verdict.`;
 }
 
+/** The cost rows: the night, each morning pass and the total; report data from before costs shows the night alone. */
+function costRows(data) {
+  const c = data.costs ?? { night: data.costUsd, dup: 0, fix: 0, bisect: 0, total: data.costUsd };
+  return [
+    ['Cost of the night', money(c.night)], ['Cost of the duplicate check', money(c.dup)], ['Cost of the Fixer', money(c.fix)],
+    ['Cost of the bisect', money(c.bisect)], ['Total cost', money(c.total)],
+  ];
+}
+
+/** The honesty line of a fix that SonarQube or the CI rejected or did not confirm. */
+function fixLine(v) {
+  if (['sonar_timeout', 'ci_timeout'].includes(v.fixReason)) {
+    return `Fix for #${v.issue} not confirmed: ${v.fixReason === 'ci_timeout' ? 'the CI' : 'the SonarQube gate'} timed out`;
+  }
+  if (v.fixOutcome === 'gate_failed' && v.fixConditions?.length) {
+    return `Fix for #${v.issue} rejected: SonarQube gate failed: ${v.fixConditions.map(describeCondition).join('; ')}`;
+  }
+  return `Fix for #${v.issue} rejected: ${v.fixOutcome}`;
+}
+
 /** The sections of the report as plain data, shared by both renderers. */
 function sections(data, words) {
   const reply = (view) => words?.replies?.[String(view.issue)] ?? view.reply;
@@ -35,19 +56,16 @@ function sections(data, words) {
     ...(data.duplicateCheck?.pairs ? [['Duplicate check', `${data.duplicateCheck.pairs} pairs compared, ${data.duplicateCheck.same} the same bug`]] : []),
     ['Edits blocked by the guard hook', String(data.editsBlocked ?? 0)],
     ['Fixes waiting for approval', String(data.fixes?.waiting ?? 0)],
-    ['SonarQube already knew (of bugs checked)', `${data.alreadyKnew?.knew ?? 0} of ${data.alreadyKnew?.checked ?? 0}`
-      + ` (${data.alreadyKnew?.notChecked ?? 0} not checked: no failing line)`],
+    ...(data.alreadyKnew?.checked > 0 ? [['SonarQube already knew (of bugs checked)', `${data.alreadyKnew.knew ?? 0} of ${data.alreadyKnew.checked}`
+      + ` (${data.alreadyKnew.notChecked ?? 0} not checked: no failing line)`]] : []),
     ['Coverage change from merged tests', `${data.coverage?.change ?? 0} points over ${data.coverage?.prs ?? 0} PRs`],
-    ['Cost', money(data.costUsd)],
+    ...costRows(data),
     ['Restarts', String(data.restarts ?? 0)],
     ['Hours', String(data.hours ?? 0)],
   ];
   const honesty = [
     ...(data.honesty?.vetoes ?? []).map((v) => `Sceptic veto on #${v.issue} (attempt ${v.attempt}): ${v.reason}`),
-    ...(data.perIssue ?? []).filter((v) => v.fixOutcome === 'gate_failed' || v.fixOutcome === 'refused')
-      .map((v) => (['sonar_timeout', 'ci_timeout'].includes(v.fixReason)
-        ? `Fix for #${v.issue} not confirmed: ${v.fixReason === 'ci_timeout' ? 'the CI' : 'the SonarQube gate'} timed out`
-        : `Fix for #${v.issue} rejected: ${v.fixOutcome}`)),
+    ...(data.perIssue ?? []).filter((v) => v.fixOutcome === 'gate_failed' || v.fixOutcome === 'refused').map(fixLine),
     ...(data.honesty?.gateTimeouts ?? []).map((g) => `SonarQube gate timed out on #${g.issue} (attempt ${g.attempt}): the test was not judged`),
     ...(data.duplicateCheck?.notChecked ?? []).map((p) => `Duplicate check of #${p.issue} and #${p.with} not done: ${p.reason}`),
     ...(data.honesty?.notRun ?? []).map((n) => `Not run for #${n.issue}: ${n.note}`),
@@ -64,6 +82,9 @@ const UPSTREAM_COMMIT = 'https://github.com/iamkun/dayjs/commit/';
 /** 'same fix as #<n>' for the already-fixed line, or ''. */
 const sameFix = (v) => (v.sameFixAs ? `, same fix as #${v.sameFixAs}` : '');
 
+/** What the 'Needs a human look' section is about. */
+const NEEDS_HUMAN_NOTE = 'The test fails today, but the Sceptic thinks the report itself is mistaken. The Fixer leaves these alone.';
+
 /** ' (from <night>)' after a fix PR another night opened, or ''. */
 const fixFrom = (v) => (v.fixFrom ? ` (from ${v.fixFrom})` : '');
 
@@ -76,11 +97,17 @@ function prLink(pr) {
  * intro, '## Close these N issues now' (each already-fixed issue with its versions, the fixing commit (shortCommit, linked to
  * https://github.com/iamkun/dayjs/commit/<commit>) or '(version level)', ', same fix as #<n>' when sameFixAs is set, zone, test
  * PR and reply), '## Confirmed bugs' (each still-broken issue with its test PR, fix PR, followed by ' (from <fixFrom>)' when another
- * night opened it, and reply), '## Duplicates' (each
+ * night opened it, and reply), '## Needs a human look' (only when data.needsHuman, which may be missing, has an entry: the line
+ * 'The test fails today, but the Sceptic thinks the report itself is mistaken. The Fixer leaves these alone.', then one line per entry,
+ * '- [#<n>](<url>) <title>: <reason>'), '## Duplicates' (each
  * duplicate with its reply; only when there is one), '## The numbers' (a two-column table; 'Duplicate check': '<pairs> pairs
- * compared, <same> the same bug' when a pair was compared; 'SonarQube rejected agent tests' and 'SonarQube gate timed out (test not judged)' are separate rows, and a night
+ * compared, <same> the same bug' when a pair was compared; 'SonarQube already knew (of bugs checked)' only when
+ * data.alreadyKnew.checked is above 0 (the check is not computed yet: no record names a failing line); the cost as five rows,
+ * 'Cost of the night', 'Cost of the duplicate check', 'Cost of the Fixer', 'Cost of the bisect' and 'Total cost' (data.costs,
+ * '$<2 decimals>'; without data.costs the night is data.costUsd, the passes $0.00 and the total the night's); 'SonarQube rejected agent tests' and 'SonarQube gate timed out (test not judged)' are separate rows, and a night
  * with rechecks has 'Rechecked from <nights>': '<checked>, of which <resolved> resolved'), '## Per issue' (a table: issue, verdict, reported, latest, fix, zone, test PR, gate), '## Honesty'
- * (vetoes, rejected fixes ('Fix for #<n> rejected: <outcome>'; 'Fix for #<n> not confirmed: the SonarQube gate timed out'
+ * (vetoes, rejected fixes ('Fix for #<n> rejected: <outcome>'; for 'gate_failed' with fixConditions, 'Fix for #<n> rejected:
+ * SonarQube gate failed: <describeCondition of each, joined by '; '>', e.g. '... failed: new_coverage 0.0 (needs 80)'; 'Fix for #<n> not confirmed: the SonarQube gate timed out'
  * or '... the CI timed out' when fixReason is 'sonar_timeout' or 'ci_timeout'), gate timeouts ('SonarQube gate timed out on
  * #<n> (attempt <a>): the test was not judged'), pairs the duplicate check could not judge ('Duplicate check of #<n> and #<with> not done: <reason>'),
  * checks not run, workflows without a verdict; 'Nothing to report.' when empty). Issue
@@ -106,6 +133,10 @@ export function renderMarkdown(input) {
   for (const v of data.confirmed) {
     out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '', `Test PR: ${prLink(v.testPr)}. Fix PR: ${prLink(v.fixPr)}${fixFrom(v)}.`, '',
       `> ${text(s.reply(v))}`, '');
+  }
+  if (data.needsHuman?.length) {
+    out.push('## Needs a human look', '', NEEDS_HUMAN_NOTE, '');
+    out.push(...data.needsHuman.map((v) => `- [#${v.issue}](${v.url}) ${text(v.title)}: ${text(v.reason)}`), '');
   }
   if (data.duplicates?.length) out.push('## Duplicates', '');
   for (const v of data.duplicates ?? []) out.push(`### [#${v.issue}](${v.url}) ${text(v.title)}`, '', `> ${text(s.reply(v))}`, '');
@@ -154,6 +185,8 @@ export function renderHtml(input) {
       + `${v.commit ? ` by commit <code>${link(`${UPSTREAM_COMMIT}${v.commit}`, shortCommit(v.commit))}</code>` : ' (version level)'}${sameFix(v)}, zone ${escapeHtml(v.tz ?? 'UTC')}. Test PR: ${pr(v.testPr)}.`)),
     '<h2>Confirmed bugs</h2>',
     ...(data.confirmed.length ? data.confirmed.map((v) => issueCard(v, `Test PR: ${pr(v.testPr)}. Fix PR: ${pr(v.fixPr)}${escapeHtml(fixFrom(v))}.`)) : ['<p>None tonight.</p>']),
+    ...(data.needsHuman?.length ? ['<h2>Needs a human look</h2>', `<p>${NEEDS_HUMAN_NOTE}</p>`,
+      `<ul>${data.needsHuman.map((v) => `<li>${link(v.url, `#${v.issue}`)} ${escapeHtml(v.title)}: ${escapeHtml(v.reason)}</li>`).join('')}</ul>`] : []),
     ...(data.duplicates?.length ? ['<h2>Duplicates</h2>', ...data.duplicates.map((v) => issueCard(v, `Duplicate of ${escapeHtml(`#${v.duplicateOf}`)}.`))] : []),
     '<h2>The numbers</h2>', '<table>', ...s.numbers.map(([k, n]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(n)}</td></tr>`), '</table>',
     '<h2>Per issue</h2>', '<table>', '<tr><th>Issue</th><th>Verdict</th><th>Reported</th><th>Latest</th><th>Fix</th><th>Zone</th><th>Test PR</th><th>Gate</th></tr>',

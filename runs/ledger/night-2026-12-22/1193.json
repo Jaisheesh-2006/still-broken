@@ -1,0 +1,117 @@
+{
+  "issue": 1193,
+  "title": "CustomFormat with setDefault() Timezone does not work",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1193.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.9.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's own setup and API: dayjs.tz with customParseFormat and setDefault('Europe/Berlin'). It asserts the issue's expected 39394800 (1971-04-02 00:00 at UTC+1) for the broken call dayjs.tz('02.04.1971', 'DD.MM.YYYY'), and catches the RangeError so the test fails on an assertion rather than crashing; the two working cases also come straight from the issue."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(input, format) uses the default timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid time zone specified: DD.MM.YYYY'\n- 39394800\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(input, format) uses the default timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid time zone specified: DD.MM.YYYY'\n- 39394800\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 337,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/337",
+      "headSha": "076a4060d48ff2451143342914f6481d87cdb41e",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 374,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/374"
+      },
+      "attempts": 1,
+      "costUsd": 0.066808,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.185824,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:05:55.229Z",
+  "updatedAt": "2026-12-23T04:47:39.304Z"
+}

@@ -1,0 +1,106 @@
+{
+  "issue": 1392,
+  "title": ".weekYear() unexpectedly returns year (and not week)",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1392.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.3",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test calls the same API on the same input as the issue, and it asserts the reporter's expectation that `dayjs('2021-01-01').weekYear()` never returns the year 2021, so it faithfully tests the report. The report itself is mistaken: in dayjs, `weekYear()` returns the week-based year (2021 is correct here), while the week number comes from `week()`."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.3",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "weekYear() does not just return the calendar year 2021 for 2021-01-01",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2021"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "weekYear() does not just return the calendar year 2021 for 2021-01-01",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 2021"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 357,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/357",
+      "headSha": "e7630c4d3f3a683f34b01e3b526829e4b44a1692",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.18104199999999998,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:06:48.633Z",
+  "updatedAt": "2026-12-22T23:06:48.633Z"
+}

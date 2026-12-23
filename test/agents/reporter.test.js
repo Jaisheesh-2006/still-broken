@@ -133,8 +133,32 @@ test('introPlaceholders: the values of a night, as strings; an accuracy not scor
     rechecked: '0',
     recheckResolved: '0',
     cost: '$0.03',
+    totalCost: '$0.03',
     restarts: '0',
   });
+});
+
+test('introPlaceholders: totalCost is the night and its morning passes; cost stays the night alone', () => {
+  const data = reportData({
+    nightId: NIGHT,
+    logText,
+    records: [],
+    passLogs: {
+      dup: line('2026-12-22T07:00:00Z', 929, 'duplicate_check', 'same').replace('$0.0100', '$1.2500'),
+      fix: line('2026-12-22T08:00:00Z', 929, 'fixer', 'changed').replace('$0.0100', '$2.0000'),
+    },
+  });
+  const values = introPlaceholders(data);
+  assert.equal(values.cost, '$0.03');
+  assert.equal(values.totalCost, '$3.28');
+});
+
+test('introPlaceholders: totalCost is left out without data.costs', () => {
+  const { costs, ...data } = makeData();
+  assert.ok(costs, 'reportData gives costs');
+  const values = introPlaceholders(data);
+  assert.equal('totalCost' in values, false);
+  assert.equal(values.cost, '$0.03');
 });
 
 test('introPlaceholders: accuracies, timeouts, rejections and rechecks', () => {

@@ -1,0 +1,106 @@
+{
+  "issue": 1390,
+  "title": ".format('Y') returns timezone offset instead of ISO 8601 year",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1390.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test calls the same API and input as the issue (`dayjs().format('Y')`) and expects '2021', the year the issue expects. It freezes the clock to a date in 2021 so the result doesn't depend on today's date. On the buggy versions 'Y' falls through to the zone offset ('+0000' in UTC), so the test fails on the assertion and passes once 'Y' prints the year, which matches Moment's documented behaviour."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"Y\") returns the year instead of the timezone offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'+0000' !== '2021'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"Y\") returns the year instead of the timezone offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'Y' !== '2021'\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 356,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/356",
+      "headSha": "d2ce10180662ea769f0d23a28bb474cea7d5e429",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.167047,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:03:52.951Z",
+  "updatedAt": "2026-12-22T23:03:52.951Z"
+}

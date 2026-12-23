@@ -1,0 +1,10 @@
+2026-12-23T04:36:26Z  -  dup_start  pairs 1237-596,1273-1265 (2 linked); 0 issues without readable links; budget $100.0000  $0.0000
+2026-12-23T04:36:27Z  #1237  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-23T04:37:03Z  #1237  dup_sceptic  different: #596 fails in core dayjs's default ISO parser (parseDate in src/index.js), which passes the parsed year to `new Date(year, monthIndex, …)`, and that constructor maps years 0–99 to 1900–1999. #1237 fails in the customParseFormat plugin, which builds its own `new Date(y, M, d, …)` from the … [requests 3] [attempt 1]  $0.2094
+2026-12-23T04:37:03Z  #1237  dup_clerk  different from #596 [attempt 1]  $0.0000
+2026-12-23T04:37:03Z  #1237  dup_end  succeeded  $0.0000
+2026-12-23T04:37:04Z  #1273  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-23T04:37:31Z  #1273  dup_sceptic  same bug: Both failures have the same cause in the timezone plugin's dayjs.tz(string, zone): it reads the parsed instant as wall-clock time in the target zone and ignores the explicit UTC offset in the string. #1265's '+09:00' and #1273's 'Z' suffix are both dropped this way, so one change to dayjs.… [requests 3] [attempt 1]  $0.1609
+2026-12-23T04:37:32Z  #1273  dup_clerk  duplicate of #1265 [attempt 1]  $0.0000
+2026-12-23T04:37:32Z  #1273  dup_end  succeeded  $0.0000
+2026-12-23T04:37:32Z  -  dup_stop  done: 2 of 2 pairs  $0.0000

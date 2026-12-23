@@ -11,14 +11,14 @@ import { lintForkTest } from '../tools/fork_lint.js';
 import { forkTestPath, toForkTest } from '../tools/fork_test.js';
 import { guardDiff, parseUnifiedDiff } from '../tools/guard_diff.js';
 import { hooksConfigFor, refusalsFileFor } from '../tools/hook_guard.js';
-import { listRecords, newestRecord, nightLedgerDir, readRecord, waitingFixPr, writeRecord } from '../tools/ledger.js';
+import { listRecords, mistakenReportReason, newestRecord, nightLedgerDir, readRecord, waitingFixPr, writeRecord } from '../tools/ledger.js';
 import { ciState } from '../tools/merge_pr.js';
 import { buildPrBody, openPr } from '../tools/open_pr.js';
 import { runTirion } from '../tools/run_tirion.js';
-import { sonarGate } from '../tools/sonar_gate.js';
+import { failedConditions, sonarGate } from '../tools/sonar_gate.js';
 import { defaultRun, prepareWorktree, resetWorktree } from '../tools/worktree.js';
-import { runMorningPass } from './morning_pass.js';
-import { checkStepConfig, proofLintFindings } from './steps.js';
+import { MAX_PASS_RETRIES, runMorningPass } from './morning_pass.js';
+import { checkStepConfig, clip, proofLintFindings } from './steps.js';
 
 /** Fix attempts per issue: the first try and up to two retries (AGENTS.md: the Fixer gets up to two). */
 export const MAX_FIX_ATTEMPTS = 3;
@@ -55,7 +55,8 @@ function sameAttempt(content, attempt) {
  *   optional fixerModel (default reproducerModel), fixerTimeoutSec (900) and fixerMaxRequests (40), positive integers, and
  *   fixIssueCapUsd (default null: no cap), a positive finite number: what one issue's fix attempts may cost together.
  * @param {Partial<typeof REAL_FIX_TOOLS>} [deps.tools]  @param {() => number} [deps.now=Date.now]
- * @param {Function} [deps.run=defaultRun]  Process runner for git.  @param {(ms: number) => Promise<void>} [deps.sleep]
+ * @param {Function} [deps.run=defaultRun]  Process runner for git and for the fork's ESLint (it must write options.input to
+ *   stdin, as defaultRun does).  @param {(ms: number) => Promise<void>} [deps.sleep]
  * @param {() => ({ index: number, hash: string }|null)} [deps.chainHead]
  * @returns {{ config: object, tools: object, now: Function, run: Function, sleep: Function, chainHead: Function }}
  * @throws {TypeError} as checkStepConfig; 'the Fixer needs the gate' when config.gate is not true; a bad fixer field;
@@ -88,13 +89,17 @@ async function git(run, cwd, args) {
  *   1. The ledger record must have verdict 'still_broken' and a proofFile, else outcome 'no_fix' 'not_fixable'.
  *   2. `git fetch origin dev` in forkDir; tools.prepareWorktree; a reused worktree is reset (tools.resetWorktree);
  *      then `git checkout --detach --force origin/dev` in it. A failure → 'no_fix' 'worktree:<step>'.
- *   3. tools.runTirion({ role: 'fixer', issue, nightId, cwd, prompt: buildFixerPrompt({ issue: <title and body from
- *      tools.fetchIssue>, testSource, retryReason, findings, failedChecks } from the previous fix_judge), model:
+ *   3. tools.runTirion({ role: 'fixer', issue, nightId: config.nightId, or '<config.nightId>-r<retry>' on a retry thread (retry >
+ *      0), so a retry starts a fresh Tirion session instead of resuming the failed thread's conversation, cwd, prompt: buildFixerPrompt({ issue: <title and body from
+ *      tools.fetchIssue>, testSource, retryReason, findings, failedChecks, conditions } from the previous fix_judge; each
+ *      array [] when it is not one), model:
  *      fixerModel, ..., hooksConfig (with guardHook) }), so a forbidden edit is refused as it happens.
  *   4. `git add --intent-to-add --all` and `git diff --no-color HEAD`: parseUnifiedDiff, then guardDiff({ role:
  *      'fixer', changes, allowed: [] }). No change → 'no_fix' 'no_change'; violations → 'no_fix'
  *      'guard:<rules joined by ,>'; more than MAX_FIX_ADDED_LINES added lines → 'no_fix' 'too_large'; else 'changed'.
- * @param {{ issue: number, judge: object|null }} args  judge: the previous fix_judge output (retry true) or null.
+ * @param {{ issue: number, judge: object|null, retry?: number }} args  judge: the previous fix_judge output (retry true) or
+ *   null. retry: the morning pass's retry number (the workflow input's retry; 0, null or missing on the first thread), an
+ *   integer 0 to MAX_PASS_RETRIES.
  * @param {ReturnType<typeof createFixDeps>} deps
  * @param {{ signal?: AbortSignal }} [ctx]
  * @returns {Promise<{ attempt: number, outcome: 'changed'|'no_fix', reason: string|null, paths: string[],
@@ -102,11 +107,17 @@ async function git(run, cwd, args) {
  *   summary: string }>}  tz: the record's zone (record.tz when a non-empty string, else null) for a still_broken
  *   record with a proofFile; always null for 'not_fixable' (whatever the record holds); fix_pr runs the regression
  *   test in it.
- * @throws {TypeError} issue not a positive integer; judge given without retry true, or an attempt past MAX_FIX_ATTEMPTS.
+ * @throws {TypeError} issue not a positive integer; judge given without retry true, or an attempt past MAX_FIX_ATTEMPTS; retry
+ *   not an integer 0 to MAX_PASS_RETRIES ('retry must be an integer from 0 to 9').
+ * @example await fixerStep({ issue: 737, judge: null, retry: 1 }, deps)  // Tirion session 'issue-737-fixer-night-2026-12-21-r1'
  */
 export async function fixerStep(args, deps, ctx) {
-  const { issue, judge = null } = args ?? {};
+  const { issue, judge = null, retry = 0 } = args ?? {};
   checkIssueArg(issue);
+  const retryNumber = retry ?? 0;
+  if (!Number.isInteger(retryNumber) || retryNumber < 0 || retryNumber > MAX_PASS_RETRIES) {
+    throw new TypeError(`retry must be an integer from 0 to ${MAX_PASS_RETRIES}`);
+  }
   if (judge !== null && (!isPlainObject(judge) || judge.retry !== true)) throw new TypeError('judge must be null or ask for a retry');
   const attempt = judge === null ? 1 : judge.attempt + 1;
   if (!isPositiveInt(attempt) || attempt > MAX_FIX_ATTEMPTS) throw new TypeError(`attempt ${attempt} exceeds ${MAX_FIX_ATTEMPTS}`);
@@ -134,9 +145,11 @@ export async function fixerStep(args, deps, ctx) {
     issue: { number: issue, title: String(issueData?.issue?.title ?? record.title ?? ''), body: String(issueData?.issue?.body ?? '') },
     testSource, retryReason: judge?.reason ?? null,
     findings: Array.isArray(judge?.findings) ? judge.findings : [], failedChecks: Array.isArray(judge?.failedChecks) ? judge.failedChecks : [],
+    conditions: Array.isArray(judge?.conditions) ? judge.conditions : [],
   });
   const result = await tools.runTirion({
-    role: 'fixer', issue, nightId: config.nightId, cwd: prepared.dir, prompt, model: config.fixerModel,
+    role: 'fixer', issue, nightId: retryNumber > 0 ? `${config.nightId}-r${retryNumber}` : config.nightId, cwd: prepared.dir, prompt,
+    model: config.fixerModel,
     providerProfile: config.providerProfile, timeoutSec: config.fixerTimeoutSec, maxRequests: config.fixerMaxRequests,
     costCapUsd: config.costCapUsd, tirionExe: config.tirionExe, signal: ctx?.signal,
     ...(config.guardHook ? {
@@ -166,8 +179,10 @@ export async function fixerStep(args, deps, ctx) {
  * fix_pr (code): opens or updates the issue's fix PR (kind 'fix', nightId: config.nightId, the night whose confirmed
  * bugs are fixed, so branch nightshift/<nightId>/issue-<n>-fix): the changed
  * source files plus the regression test (tools.toForkTest of the proof with tz: fix.tz, the record's zone, so a zone
- * other than UTC is set by the test itself; then tools.lintForkTest with the fork's ESLint; the formatted text is written
- * into the worktree), so CI shows the test pass with the fix. The PR body says a human merges it.
+ * other than UTC is set by the test itself; then tools.lintForkTest({ text, path, forkDir, nodeExe, run: deps.run }) with the
+ * fork's ESLint, which reads the text on stdin: deps.run is createFixDeps' run, worktree.js's defaultRun unless replaced, and
+ * writes options.input to stdin; the formatted text is written into the worktree), so CI shows the test pass with the fix.
+ * The PR body says a human merges it.
  * @param {{ issue: number, fix: object }} args  fix: a fixer output with outcome 'changed'.
  * @param {ReturnType<typeof createFixDeps>} deps
  * @returns {Promise<{ attempt: number, ready: boolean, outcome: string, number: number|null, url: string|null,
@@ -214,29 +229,35 @@ export async function fixPrStep(args, deps) {
 /**
  * fix_gate (code): the fix passes only when SonarQube passes its PR (gate OK, no open issue, for the head commit) AND
  * the fork's CI passes on that commit (the regression test passes and nothing else breaks).
- *   tools.sonarGate(...) not 'passed' → ok false, reason 'sonar_<its reason>'. Then tools.ciState polled every
+ *   tools.sonarGate(...) not 'passed' → ok false, reason 'sonar_<its reason>', findings: its first 10 issues as { rule,
+ *   line, message }, conditions: failedConditions(its conditions), the gate's failed conditions { metric, actual, threshold }
+ *   (e.g. new_coverage '0.0' against '80': a failed condition has no issue, so findings alone said nothing; fork PRs #259,
+ *   #267). conditions is [] in every other result. Then tools.ciState polled every
  *   gateIntervalMs until not pending: 'failed' → reason 'ci_failed' with failedChecks (names of runs not success,
  *   neutral or skipped); still pending after mergeTimeoutMs → 'ci_timeout'; 'passed' → ok true, reason 'ok'.
  * @param {{ issue: number, pr: object }} args  pr: a ready fix_pr output.
  * @param {ReturnType<typeof createFixDeps>} deps
  * @returns {Promise<{ attempt: number, ok: boolean, reason: string, findings: object[], failedChecks: string[],
- *   summary: string }>}
+ *   conditions: Array<{ metric: string, actual: string|null, threshold: string|null }>, summary: string }>}
  * @throws {TypeError} issue not a positive integer; pr not ready. Tool errors pass through.
+ * @example // gate ERROR on new_coverage → { ok: false, reason: 'sonar_gate_error', findings: [],
+ *   //   conditions: [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }], summary: 'failed sonar_gate_error', ... }
  */
 export async function fixGateStep(args, deps) {
   const { issue, pr } = args ?? {};
   checkIssueArg(issue);
   if (!isPlainObject(pr) || pr.ready !== true || !isPositiveInt(pr.number)) throw new TypeError('pr must be a ready fix_pr output');
   const { config, tools, now, sleep } = deps;
-  const done = (ok, reason, findings = [], failedChecks = []) => ({
-    attempt: pr.attempt, ok, reason, findings, failedChecks, summary: ok ? 'passed' : `failed ${reason}`,
+  const done = (ok, reason, findings = [], failedChecks = [], conditions = []) => ({
+    attempt: pr.attempt, ok, reason, findings, failedChecks, conditions, summary: ok ? 'passed' : `failed ${reason}`,
   });
   const gate = await tools.sonarGate({
     projectKey: config.sonarProjectKey, pullRequest: pr.number, headSha: pr.headSha, token: config.sonarToken,
     fetch: config.fetch, now, sleep, timeoutMs: config.gateTimeoutMs, intervalMs: config.gateIntervalMs,
   });
   if (gate.outcome !== 'passed') {
-    return done(false, `sonar_${gate.reason}`, (gate.issues ?? []).slice(0, 10).map((i) => ({ rule: i.rule, line: i.line ?? null, message: i.message ?? '' })));
+    const findings = (gate.issues ?? []).slice(0, 10).map((i) => ({ rule: i.rule, line: i.line ?? null, message: i.message ?? '' }));
+    return done(false, `sonar_${gate.reason}`, findings, [], failedConditions(gate.conditions));
   }
   const started = now();
   const github = { token: config.token, fetch: config.fetch, forkRepo: config.forkRepo, sha: pr.headSha };
@@ -265,8 +286,9 @@ export async function fixGateStep(args, deps) {
  * @param {{ issue: number, fix: object, pr: object|null, gate: object|null, prev: object|null }} args
  * @param {{ config?: { fixIssueCapUsd?: number|null } }} [deps]  createFixDeps' result; without a cap nothing is capped.
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, outcome: string|null, reason: string|null,
- *   findings: object[], failedChecks: string[], pr: { number: number, url: string }|null, totalCostUsd: number,
- *   capped: boolean, summary: string }>}
+ *   findings: object[], failedChecks: string[], conditions: object[], pr: { number: number, url: string }|null,
+ *   totalCostUsd: number, capped: boolean, summary: string }>}  findings, failedChecks and conditions: this attempt's
+ *   fix_gate's (each [] when it is missing or not an array), so the Fixer's retry and the fix record get them.
  * @throws {TypeError} issue not a positive integer; fix without a valid attempt.
  */
 export async function fixJudgeStep(args, deps) {
@@ -296,14 +318,17 @@ export async function fixJudgeStep(args, deps) {
   }
   return {
     attempt, retry, final: !retry, outcome, reason: cause, findings: Array.isArray(gate?.findings) ? gate.findings : [],
-    failedChecks: Array.isArray(gate?.failedChecks) ? gate.failedChecks : [], pr: prView, totalCostUsd, capped,
+    failedChecks: Array.isArray(gate?.failedChecks) ? gate.failedChecks : [], conditions: Array.isArray(gate?.conditions) ? gate.conditions : [],
+    pr: prView, totalCostUsd, capped,
     summary: retry ? `retry ${cause}` : `${outcome}${cause ? ` ${cause}` : ''}${capNote}`,
   };
 }
 
 /**
  * fix_clerk (code): writes the fix result into the issue's ledger record as gate.fix = { outcome, reason, pr,
- * attempts, costUsd }, keeping every other field (and the rest of gate). A missing record is left alone.
+ * attempts, costUsd, conditions }, keeping every other field (and the rest of gate). A missing record is left alone.
+ * conditions: the final fix_judge's conditions, the last attempt's failed gate conditions ([] when it has none or they are
+ * not an array); the morning report shows them.
  * @param {{ issue: number, judge: object }} args  judge: a final fix_judge output.
  * @param {ReturnType<typeof createFixDeps>} deps
  * @returns {Promise<{ outcome: 'recorded'|'no_record', fix: object|null, summary: string }>}
@@ -318,6 +343,7 @@ export async function fixClerkStep(args, deps) {
   if (!record) return { outcome: 'no_record', fix: null, summary: 'no_record' };
   const fix = JSON.parse(JSON.stringify({
     outcome: judge.outcome, reason: judge.reason, pr: judge.pr, attempts: judge.attempt, costUsd: judge.totalCostUsd,
+    conditions: Array.isArray(judge.conditions) ? judge.conditions : [],
   }));
   await tools.writeRecord({ dir: config.ledgerDir, now, record: { ...record, gate: { ...(isPlainObject(record.gate) ? record.gate : {}), fix } } });
   return { outcome: 'recorded', fix, summary: `recorded fix ${fix.outcome}` };
@@ -329,7 +355,7 @@ const FIX_GATE = '{{nodes.fix_gate.content}}';
 const FIX_JUDGE = '{{nodes.fix_judge.content}}';
 
 const FIX_SPECS = Object.freeze({
-  fixer: { run: fixerStep, args: { issue: '{{input.issue}}', judge: FIX_JUDGE }, annotations: { idempotent: true, destructive: true, risk: 'medium' } },
+  fixer: { run: fixerStep, args: { issue: '{{input.issue}}', judge: FIX_JUDGE, retry: '{{input.retry}}' }, annotations: { idempotent: true, destructive: true, risk: 'medium' } },
   fix_pr: { run: fixPrStep, args: { issue: '{{input.issue}}', fix: FIX }, annotations: { idempotent: true, destructive: true, openWorld: true, risk: 'medium' } },
   fix_gate: { run: fixGateStep, args: { issue: '{{input.issue}}', pr: FIX_PR }, annotations: { idempotent: true, readOnly: true, openWorld: true, risk: 'low' } },
   fix_judge: {
@@ -417,29 +443,38 @@ export function fixCandidates(input) {
  * '<nightId>-fix')), one line per step attempt; its state `runs/state/<nightId>-fix.sqlite`. Stops cleanly at the
  * budget (budgetStop with budgetUsd), logging 'budget_stop'. Like the night, a restart keeps counting what the fix
  * pass already spent: spent starts at costFromLog(runs/<nightId>-fix.log), so costUsd and the budget are cumulative.
- * Two rules leave an issue out, asked in this order just before it would run; each is logged as 'fix_skip', status 'skipped',
+ * Three rules leave an issue out, asked in this order just before it would run; each is logged as 'fix_skip', status 'skipped',
  * and this night's record is not changed.
- * 1. Another night's fix PR already waits for a human (waitingFixPr({ ledgerRoot: <root>/runs/ledger, issue, exceptNight:
+ * 1. The Sceptic flagged the report itself as mistaken (ledger.js's mistakenReportReason of this night's record): there may be no
+ * bug to fix, so a human looks first. Result 'the Sceptic says the report is mistaken: <its reason, clipped to 300 characters by
+ * clip>'.
+ * 2. Another night's fix PR already waits for a human (waitingFixPr({ ledgerRoot: <root>/runs/ledger, issue, exceptNight:
  * nightId })): result 'fix PR #<number> from <that night> is already waiting', so one bug never gets two fix PRs.
- * 2. An issue whose newest record from any night (newestRecord({ ledgerRoot: <root>/runs/ledger, issue })) has a verdict other
+ * 3. An issue whose newest record from any night (newestRecord({ ledgerRoot: <root>/runs/ledger, issue })) has a verdict other
  * than 'still_broken' is not fixed: a later run found the proof wrong or the bug gone. Result
  * 'newest record (<its nightId, or manual>) says <verdict>'. A newest record without a verdict doesn't
  * count against it.
+ * With retryFailed, an issue whose newest fix thread failed runs again on a new thread, fix-<n>-retry-<k>, with input
+ * { issue, retry: k } (runMorningPass's retry rule: logged 'fix_retry', the failed thread and the runs/ files are left as they
+ * are, at most MAX_PASS_RETRIES per issue). The skip rules are asked first, so an issue skipped by them is not retried.
+ * Without it, a failed thread keeps its status and is not run again.
  * @param {object} input
  * @param {string} input.nightId  The night whose confirmed bugs are tried (at most 60 characters, so '<id>-fix' is a
  *   valid id).
  * @param {object} input.config  As createFixDeps's config (root absolute).
  * @param {number} input.budgetUsd  > 0.  @param {string} input.auditKey
+ * @param {boolean} [input.retryFailed=false]  Retry the issues whose fix thread failed (above).
  * @param {() => number} [input.now=Date.now]  @param {(line: string) => void} [input.print=console.log]
  * @param {object} [input.deps]  Replacements: tools, run, sleep, readText, takeLock, openAuditChain, appendLog,
  *   openStore, createOmega, createWorkflowCheckpointer, listRecords, newestRecord, waitingFixPr.
  * @returns {Promise<{ exitCode: 0|1|2, reason: 'done'|'budget'|'night_already_running', issues: number[],
  *   results: Array<{ issue: number, status: string }>, costUsd: number }>}  exitCode 1 when a fix thread failed (a
  *   skipped issue is no failure).
- * @throws {TypeError} for bad input (as createFixDeps; nightId; budgetUsd).
+ * @throws {TypeError} for bad input (as createFixDeps; nightId; budgetUsd; retryFailed not a boolean).
  */
 export async function runFixes(input) {
-  const { nightId, config, budgetUsd, auditKey, now = Date.now, print = console.log } = input ?? {};
+  const { nightId, config, budgetUsd, auditKey, now = Date.now, print = console.log, retryFailed = false } = input ?? {};
+  if (typeof retryFailed !== 'boolean') throw new TypeError('retryFailed must be a boolean');
   if (typeof nightId !== 'string' || nightId.length > 60) throw new TypeError(`invalid nightId: ${nightId}`);
   if (typeof budgetUsd !== 'number' || !Number.isFinite(budgetUsd) || budgetUsd <= 0) throw new TypeError('budgetUsd must be a positive finite number');
   const deps = { readText: (file) => readFile(file, 'utf8'), listRecords, newestRecord, waitingFixPr, ...input.deps };
@@ -457,8 +492,11 @@ export async function runFixes(input) {
     if (error.code !== 'ENOENT') throw error;
     logText = '';
   }
-  const issues = fixCandidates({ logText, records: await deps.listRecords({ dir: nightLedgerDir(ledgerDir, nightId) }) });
+  const records = await deps.listRecords({ dir: nightLedgerDir(ledgerDir, nightId) });
+  const issues = fixCandidates({ logText, records });
+  const mistaken = new Map(records.map((record) => [record?.issue, mistakenReportReason(record)]));
   const skip = async ({ issue }) => {
+    if (mistaken.get(issue)) return `the Sceptic says the report is mistaken: ${clip(mistaken.get(issue))}`;
     const waiting = await deps.waitingFixPr({ ledgerRoot: ledgerDir, issue, exceptNight: nightId });
     if (waiting) return `fix PR #${waiting.number} from ${waiting.nightId} is already waiting`;
     const newest = await deps.newestRecord({ ledgerRoot: ledgerDir, issue });
@@ -466,7 +504,7 @@ export async function runFixes(input) {
     return `newest record (${newest.nightId ?? 'manual'}) says ${newest.verdict}`;
   };
   const passed = await runMorningPass({
-    nightId, pass: 'fix', root, auditKey, workflow, budgetUsd, skip, now, print,
+    nightId, pass: 'fix', root, auditKey, workflow, budgetUsd, skip, now, print, retryFailed,
     items: issues.map((issue) => ({ threadId: `fix-${issue}`, issue, input: { issue } })),
     startLine: `issues ${issues.join(',') || 'none'}; budget $${budgetUsd.toFixed(4)}`,
     onAudit: (head) => { lastAudit = head; },

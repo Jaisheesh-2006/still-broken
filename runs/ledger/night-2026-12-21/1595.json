@@ -1,0 +1,113 @@
+{
+  "issue": 1595,
+  "title": "Cannot cutomize relativeTime formats.",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1595.test.cjs",
+  "tz": "Etc/GMT-2",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test uses the reporter's exact config and the expected output the issue states, 'in 10 seconds', with the clock frozen. It calls fromNow() rather than the issue's fromNow(true), but only the suffixed call can produce the 'in …' string the reporter expects, so the test matches the stated expectation. The report itself is mistaken: in dayjs's relativeTime plugin, 10 seconds exceeds the 's' threshold (r: 1) and falls under the 'm' threshold (r: 89, still counted in seconds), so the plugin correctly returns 'in a minute'. Getting '10 seconds' needs an extra threshold like {l: 'ss', r: 59, d: 'second'} plus a matching 'ss' locale string, which the reporter's config doesn't have."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "custom relativeTime thresholds are honoured",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'in a minute'\n- 'in 10 seconds'\n      ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "custom relativeTime thresholds are honoured",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'in a minute'\n- 'in 10 seconds'\n      ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 1545,
+      "same": false,
+      "reason": "#1545 throws because the custom 'ss' threshold label has no entry in the en relativeTime locale, so the plugin calls an undefined format ('v is not a function'). #1595 does not throw: its 'm' threshold has no unit, so it reuses the 10-second diff, and 10 is at most r:89, so the plugin picks 'a minute'. That is a threshold-matching and config problem, and adding the missing locale format would not change that output.",
+      "latest": "1.11.23"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 244,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/244",
+      "headSha": "a901f006d1c2c7521a0d5629bab04de51cc09bda",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.40819399999999995,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T01:27:29.229Z",
+  "updatedAt": "2026-12-22T01:38:25.945Z"
+}

@@ -1,0 +1,91 @@
+{
+  "issue": 2136,
+  "title": "dayjs(string, formats) mutates passed array of formats",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/2136.test.cjs",
+  "tz": "Etc/GMT-4",
+  "versions": {
+    "reported": "1.9.0",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test makes the same call as the issue, dayjs('22.11.2022', FORMATS), and asserts the issue's expected result: the array contents are unchanged and Object.keys stays ['0', '1']. The bug's extra 'date' and 'args' keys would therefore fail an assertion, and the result does not depend on the clock, time zone or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.0",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-4",
+      "tzOffsetMinutes": -240,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': 'DD-MM-YYYY'\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT-4"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-4",
+      "tzOffsetMinutes": -240,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': 'DD-MM-YYYY'\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT-4"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.169015,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:27:48.671Z",
+  "updatedAt": "2026-12-21T19:27:48.671Z"
+}

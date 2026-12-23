@@ -1,0 +1,136 @@
+{
+  "issue": 1494,
+  "title": "Cant add isSameOrAfter plugin: Cannot read property '$i' of undefined",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1494.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.extend(window.isSameOrAfter) throws no error (issue 1494)",
+          "kind": "assertion",
+          "message": "Got unwanted exception.\nActual message: \"Cannot read properties of undefined (reading '$i')\""
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test does what the issue reports: in the UMD build the plugin's global is `dayjs_plugin_isSameOrAfter`, not `isSameOrAfter`, so `window.isSameOrAfter` is undefined. The test likewise passes undefined to `dayjs.extend` and asserts the 'no error' the reporter expects. But that expectation is the reporter's own mistake. `extend(undefined)` reads `plugin.$i`, so a TypeError is the correct result in every version, and the fix is to use the right global name. I couldn't confirm the global name from the workspace because dayjs isn't installed there; it comes from dayjs's UMD build pattern."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.extend(window.isSameOrAfter) gives no error (issue 1494)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ \"Cannot read properties of undefined (reading '$i')\"\n- 'no error'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.extend(window.isSameOrAfter) gives no error (issue 1494)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ \"Cannot read properties of undefined (reading '$i')\"\n- 'no error'\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 230,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/230",
+      "headSha": "4b6dfaf041529ab577ad54c6189ec4e37b9b9c64",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.271361,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:31:43.286Z",
+  "updatedAt": "2026-12-22T00:31:43.286Z"
+}

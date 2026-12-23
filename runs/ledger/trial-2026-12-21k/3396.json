@@ -1,0 +1,105 @@
+{
+  "issue": 3396,
+  "title": "`utcOffset('+00:15')` applies a 15-hour offset",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21k/3396.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.11.23",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and API, and asserts its stated expected output for '+00:15' (offset 15, 2026-01-01T12:15:00+00:15). It also covers the '-00:15' case the issue reports as broken, with values that follow directly from a 15-minute offset, and its fixed UTC date means it fails only because of the hours shortcut."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "utcOffset('+00:15') and utcOffset('-00:15') apply minutes, not hours",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n900 !== 15\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "utcOffset('+00:15') and utcOffset('-00:15') apply minutes, not hours",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n900 !== 15\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 151,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/151",
+      "headSha": "b1550864fe3cfd7761d348395f41f5219b948902",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.17091299999999998,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T18:22:03.246Z",
+  "updatedAt": "2026-12-21T18:22:03.246Z"
+}

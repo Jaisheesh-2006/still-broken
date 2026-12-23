@@ -3,7 +3,7 @@ import path from 'node:path';
 import { SqliteWorkflowRunStore, createOmega, createWorkflowCheckpointer } from '@future-agi/omega-core';
 import { REPORTER_SCHEMA, buildReporterPrompt, parseReporterAnswer } from '../agents/reporter.js';
 import { renderHtml, renderMarkdown } from '../report/render.js';
-import { parseNightLog, reportData } from '../report/report_data.js';
+import { MORNING_PASSES, parseNightLog, reportData } from '../report/report_data.js';
 import { holdoutIssues, scoreNight } from '../report/score.js';
 import { refusalsFileFor } from '../tools/hook_guard.js';
 import { listRecords, nightLedgerDir, waitingFixPr } from '../tools/ledger.js';
@@ -79,7 +79,9 @@ async function readOmegaStates(root, nightId, issues) {
  * Steps: read runs/<nightId>.log (missing → exit 2 'error: no log for night <id>'), the night's ledger folder (listRecords of
  * `<root>/runs/ledger/<nightId>`), keeping
  * ONLY records whose nightId is this night (a record another night wrote, or one without a nightId, is left out of
- * the report data, the Omega-state lookup and the scores), the refusals file (refusalsFileFor), and Omega's state for
+ * the report data, the Omega-state lookup and the scores), the refusals file (refusalsFileFor), each morning pass's log
+ * (runs/<nightId>-<pass>.log for every pass of MORNING_PASSES, as reportData's passLogs; a missing one is '', so its cost is
+ * $0), and Omega's state for
  * issues of the log without a verdict from this night. For each of this night's still_broken records without a gate.fix,
  * waitingFixPr({ ledgerRoot: <root>/runs/ledger, issue, exceptNight: nightId }) gives reportData's waitingFixes, so a bug whose
  * fix PR another night opened still shows it. Accuracy: scoreNight({ ..., nightId }) on dev always; on the
@@ -132,6 +134,8 @@ export async function reportCommand(input = {}) {
   const withVerdict = new Set(records.filter((r) => r.verdict).map((r) => r.issue));
   const states = await readStates(absRoot, nightId, touched.filter((n) => !withVerdict.has(n)));
   const refusalsText = await readTextOr(readText, refusalsFileFor(absRoot, nightId), '');
+  const passLogs = {};
+  for (const pass of MORNING_PASSES) passLogs[pass] = await readTextOr(readText, path.join(runsDir, `${nightId}-${pass}.log`), '');
 
   let holdoutScore = null;
   if (holdout) {
@@ -154,7 +158,7 @@ export async function reportCommand(input = {}) {
     const waiting = await findWaiting({ ledgerRoot: ledgerDir, issue, exceptNight: nightId });
     if (waiting) waitingFixes[issue] = waiting;
   }
-  const data = reportData({ nightId, logText, records, states, refusalsText, score: { dev, holdout: holdoutScore }, waitingFixes });
+  const data = reportData({ nightId, logText, records, states, refusalsText, score: { dev, holdout: holdoutScore }, waitingFixes, passLogs });
 
   let wording = null;
   if (words) {

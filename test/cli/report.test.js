@@ -361,6 +361,55 @@ test('reportCommand: blocked edits are counted from runs/refusals/<nightId>.json
   assert.equal((await without.run(['--night-id', NIGHT])).data.editsBlocked, 0);
 });
 
+// ---------- reportCommand: the cost of the morning passes ----------
+
+const passLine = (at, step, cost) => line(at, 1, step, 'ok', cost);
+const PASS_FILES = {
+  [`runs/${NIGHT}-dup.log`]: passLine('2026-12-22T07:00:00Z', 'duplicate_check', 0.25),
+  [`runs/${NIGHT}-fix.log`]: [passLine('2026-12-22T08:00:00Z', 'fixer', 1.5), passLine('2026-12-22T08:30:00Z', 'fixer', 0.5)].join('\n'),
+  [`runs/${NIGHT}-bisect.log`]: passLine('2026-12-22T09:00:00Z', 'bisect', 0.05),
+};
+
+test('reportCommand: each morning pass log is read through readText from <root>/runs/<nightId>-<pass>.log', async (t) => {
+  const h = await harness(t, { files: PASS_FILES });
+  const result = await h.run(['--night-id', NIGHT]);
+  assert.equal(result.exitCode, 0);
+  for (const pass of ['dup', 'fix', 'bisect']) {
+    assert.ok(h.reads.includes(h.at('runs', `${NIGHT}-${pass}.log`)), `${pass}: ${JSON.stringify(h.reads)}`);
+  }
+  assert.deepEqual(result.data.costs, { night: 0.3, dup: 0.25, fix: 2, bisect: 0.05, total: 2.6 });
+  assert.equal(result.data.costUsd, 0.3, 'costUsd stays the night alone');
+  const md = h.written(h.at('reports', 'morning-2026-12-21.md'));
+  assert.ok(md.includes('Cost of the Fixer') && md.includes('$2.00'));
+  assert.ok(md.includes('Total cost') && md.includes('$2.60'));
+  assert.equal(JSON.parse(h.written(h.at('reports', 'morning-2026-12-21.json'))).costs.total, 2.6);
+});
+
+test('reportCommand: a missing pass log (ENOENT) costs $0 and the run still exits 0', async (t) => {
+  const h = await harness(t);
+  const result = await h.run(['--night-id', NIGHT]);
+  assert.equal(result.exitCode, 0);
+  assert.equal(h.err.length, 0, JSON.stringify(h.err));
+  for (const pass of ['dup', 'fix', 'bisect']) assert.ok(h.reads.includes(h.at('runs', `${NIGHT}-${pass}.log`)), pass);
+  assert.deepEqual(result.data.costs, { night: 0.3, dup: 0, fix: 0, bisect: 0, total: 0.3 });
+  assert.equal(result.files.length, 4);
+});
+
+test('reportCommand: some pass logs present, some missing', async (t) => {
+  const h = await harness(t, { files: { [`runs/${NIGHT}-fix.log`]: PASS_FILES[`runs/${NIGHT}-fix.log`] } });
+  const result = await h.run(['--night-id', NIGHT]);
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.data.costs, { night: 0.3, dup: 0, fix: 2, bisect: 0, total: 2.3 });
+});
+
+test('reportCommand: another night\'s pass logs are not read and do not count', async (t) => {
+  const h = await harness(t, { files: { [`runs/${OTHER_NIGHT}-fix.log`]: passLine('2026-12-23T08:00:00Z', 'fixer', 9) } });
+  const result = await h.run(['--night-id', NIGHT]);
+  assert.ok(!h.reads.includes(h.at('runs', `${OTHER_NIGHT}-fix.log`)));
+  assert.equal(result.data.costs.fix, 0);
+  assert.equal(result.data.costs.total, 0.3);
+});
+
 test('reportCommand: without --words the Reporter is never run', async (t) => {
   const h = await harness(t);
   await h.run(['--night-id', NIGHT]);
@@ -681,6 +730,16 @@ test('reportCommand defaults: reads the log and ledger and writes the four files
   assert.equal(result.data.verdictCounts.already_fixed, 1);
   assert.equal(result.data.editsBlocked, 1);
   assert.ok(out.includes('report: 2 issues, 1 already fixed, 1 still broken'), JSON.stringify(out));
+});
+
+test('reportCommand defaults: the pass logs on disk are read; a missing one costs $0', async (t) => {
+  const root = await realRoot(t);
+  await writeFile(path.join(root, 'runs', `${NIGHT}-fix.log`), PASS_FILES[`runs/${NIGHT}-fix.log`]);
+  await writeFile(path.join(root, 'runs', `${NIGHT}-bisect.log`), PASS_FILES[`runs/${NIGHT}-bisect.log`]);
+  const { result, err } = await realRun(root, ['--night-id', NIGHT]);
+  assert.equal(result.exitCode, 0);
+  assert.equal(err.length, 0, JSON.stringify(err));
+  assert.deepEqual(result.data.costs, { night: 0.3, dup: 0, fix: 2, bisect: 0.05, total: 2.35 });
 });
 
 test('reportCommand defaults: a missing Omega state file gives no state, so an issue without a record is a failed workflow', async (t) => {

@@ -1,0 +1,106 @@
+{
+  "issue": 1488,
+  "title": "Validate is incorrect",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1488.test.cjs",
+  "tz": "Etc/GMT-7",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test uses both of the issue's inputs and its format string ' HH:mm:ss ' unchanged, and asserts the expected values the issue gives ([true, false]), so it is faithful. But case 1's expectation is wrong: strict mode checks that the input exactly matches the date formatted back with the format, and ' HH:mm:ss ' formats to ' 20:22:51 ' with spaces while the input has none, so false is correct there; only case 2 returning true is a real bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-7",
+      "tzOffsetMinutes": -420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1488: strict isValid with \" HH:mm:ss \"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n-   true,\n    false,\n+   false\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT-7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-7",
+      "tzOffsetMinutes": -420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1488: strict isValid with \" HH:mm:ss \"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n-   true,\n    false,\n+   false\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT-7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 228,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/228",
+      "headSha": "3119b798e6d1b42b6041d6c59b20302e48d426b9",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.20356100000000002,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:22:23.604Z",
+  "updatedAt": "2026-12-22T00:22:23.604Z"
+}

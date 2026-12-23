@@ -1,0 +1,119 @@
+{
+  "issue": 2564,
+  "title": ".add(1, 'month) also changes the day, not just the month",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-22a/2564.test.cjs",
+  "tz": "Etc/GMT+3",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": "1.11.12"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact setup (utc and timezone plugins, default zone UTC), input ('2024-01-15' plus 1 month) and expected value '2024-02-15T00:00:00.000Z', so the reported '2024-02-01T00:00:00.000Z' would fail the assertion. The dates are fixed and the harness sets the time zone, and expecting the 15th to be kept when adding a month is correct."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(...).add(1, \"month\") keeps the day of the month",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2024-02-01T00:00:00.000Z'\n- '2024-02-15T00:00:00.000Z'\n           ^\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.11",
+      "firstGood": "1.11.12",
+      "probes": [
+        {
+          "version": "1.11.16",
+          "outcome": "passed",
+          "saved": true
+        },
+        {
+          "version": "1.11.13",
+          "outcome": "passed",
+          "saved": true
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": true
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": true
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.16616799999999998,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:30:35.987Z",
+  "updatedAt": "2026-12-21T19:30:35.987Z"
+}

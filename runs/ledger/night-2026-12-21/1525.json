@@ -1,0 +1,116 @@
+{
+  "issue": 1525,
+  "title": "`customParseFormat` doesn't work reliably with `a` or `A`",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1525.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact inputs, format string ('MMMM D, YYYY H:mma') and strict flag. It covers both listed cases and asserts the behaviour the reporter expects: both inputs are valid. That expectation comes from the issue, not from the buggy output. So the test fails on an assertion while 1:00pm is rejected and passes once it is fixed, and nothing in it depends on the clock, the machine or the network. Pairing the 24-hour token 'H' with 'a' is debatable, but it is not clearly a mistake on the reporter's part."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parse of \"May 17, 2021 <time>pm\" with H:mma is valid for 12:00pm and 1:00pm",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    true,\n+   false\n-   true\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parse of \"May 17, 2021 <time>pm\" with H:mma is valid for 12:00pm and 1:00pm",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    true,\n+   false\n-   true\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 233,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/233",
+      "headSha": "06b12a53ec987c380b58f75896988ed93e11e861",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 260,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/260"
+      },
+      "attempts": 3,
+      "costUsd": 0.270739
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.194234,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:45:04.271Z",
+  "updatedAt": "2026-12-22T09:47:42.944Z"
+}

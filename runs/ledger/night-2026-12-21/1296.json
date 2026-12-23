@@ -1,0 +1,116 @@
+{
+  "issue": 1296,
+  "title": "Parsing dates with a named day of the week fails.",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1296.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.8",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the exact input string, format and plugin set from the issue, and asserts isValid() === true, the result the reporter expects (and gets from moment). Nothing in it depends on the clock or time zone, and parsing a named weekday is a reasonable expectation, not a misread of correct output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.8",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1296: a date with a named day of the week parses as valid",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1296: a date with a named day of the week parses as valid",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 207,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/207",
+      "headSha": "5945da558ff4b1b622ac5014680e41891ee8bc0c",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 255,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/255"
+      },
+      "attempts": 1,
+      "costUsd": 0.077779
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.170697,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:00:33.361Z",
+  "updatedAt": "2026-12-22T09:22:21.704Z"
+}

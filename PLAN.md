@@ -13,7 +13,7 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 | 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | **Done** |
 | 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | **Done** (morning report on Pages and holdout score still to run) |
 | Docs update | Mon 21 | This plan matches what was built; Phase 4 in build order | **Done** |
-| 4. Harden | Tue 22 | Fix what night 1 exposed; night 2 (6 hours), which scores the holdout | **Done** (built; night 2, the other live runs and the holdout score still to run) |
+| 4. Harden | Tue 22 | Fix what night 1 exposed; night 2 (6 hours), which scores the holdout | **Done** (night 2 `night-2026-12-21` ran 5.95 h and scored the holdout once; the failed fixes still to rerun with `--retry-failed`) |
 | 5. Ship | Wed 23 | Video, posts, submission by 20:00 IST | |
 
 **Cut line:** if Phase 2 isn't working end to end by Sun 20 evening, drop the Fixer and the commit-level bisect. Version-level verdicts with tests and SonarQube are still a complete project.
@@ -240,13 +240,13 @@ Details are in `wiki/phase-3-sonarqube-fixes-and-report.md`.
 **After the fixes (`trial-2026-12-21i`, gate off):** dev score 13/15. The misses are the duplicates #1237 and #2459, which Phase 4's duplicate check targets.
 
 ### Agents added
-- **Fixer** (Tirion): only for small confirmed bugs (changes under `src/`, at most 40 added lines). It runs after the night with `npm run fix -- --night-id <id>`. If the gate fails, it gets SonarQube's findings and tries again, at most twice.
+- **Fixer** (Tirion): only for small confirmed bugs (changes under `src/`, at most 40 added lines). It runs after the night with `npm run fix -- --night-id <id>`. If the gate fails, it gets SonarQube's findings and the gate's failed conditions (metric, actual value, threshold, e.g. `new_coverage 0.0 (needs 80)`), inside `<retry_reason>`, and tries again, at most twice. The fix record keeps the conditions, and the report shows them.
 - **Reporter** (Tirion, read-only): words the report. Every number in it comes from `report_data`.
 
 ### How SonarQube is used
 1. **SonarQube is the referee of AI-written proof.** Every reproducing test goes through a PR, and a verdict counts only if `sonar_gate` passes: the gate is OK and SonarQube found no new issue. For example, rule S2699 flags a test with no assertions.
 2. **Every fix goes through the same check** before a human sees it.
-3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count. Not computed yet: no record names the failing dayjs line, so the report says "not checked".
+3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count. Not computed yet: no record names the failing dayjs line, so the report leaves the row out until a record is checked.
 4. **Coverage gain:** regression tests raise coverage, and the report shows it.
 5. **Agents can't cheat:** they only get read-only SonarQube tools. The tools for marking issues accepted and hotspots safe are blocked with `--deny-tool` (`mcp__sonarqube__change_*`), and the code reads the gate itself.
 6. **Count the refusals honestly:** the report says "SonarQube rejected N agent tests" and "N edits blocked", even when N is zero. Never stage one: a staged demo disqualifies.
@@ -265,9 +265,9 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - accuracy, dev and holdout shown separately
   - SonarQube rejections of agent tests
   - fixes waiting for approval
-  - the "already knew" count
+  - the "already knew" count, once a record is checked
   - coverage change
-  - cost
+  - cost: the night's, each morning pass's (duplicate check, Fixer, bisect) from its own log, and the total
   - restarts
 - **Per issue:**
   - the verdict
@@ -275,7 +275,7 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - a ready-to-paste reply for the maintainer
 - **Honesty section:**
   - the Sceptic's vetoes
-  - fixes SonarQube rejected
+  - fixes SonarQube rejected, with the gate's failed conditions
   - checks that didn't run
   - issues whose workflow failed and got no verdict (for example, today's dayjs version wouldn't install), read from Omega's state, because they have no ledger record
   - what went wrong
@@ -311,9 +311,13 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
    - A gate timeout is reported as a timeout, not as a SonarQube rejection (#1437 on night 1).
    - The Fixer has its own caps: `FIX_BUDGET_USD` for the pass, and `FIX_ISSUE_CAP_USD` per issue, checked before each retry.
    - The Sceptic gives its reason before its verdict.
+   - A retry after a crash shows the Reproducer the crash's error messages, inside `<retry_reason>` (#1234).
+   - The Sceptic flags a report whose expected behaviour is itself wrong (`mistakenReport`, #878). The verdict doesn't change; the report lists the issue under "Needs a human look".
 5. **Run the Fixer on night 1:** `npm run fix -- --night-id night-2026-12-20`. It has never run on a real night.
    - The Fixer skips an issue, and logs why, when a newer run no longer says `still_broken` (for example #2382, `could_not_reproduce` since the fixes).
    - It also skips an issue whose fix PR from another night still waits for a human; this night's report lists that PR.
+   - It also skips an issue whose report the Sceptic flagged as mistaken.
+   - `npm run fix -- --night-id <id> --retry-failed` runs each issue whose fix thread failed again, on a new thread `fix-<n>-retry-<k>` (at most 9 per issue) with a fresh Fixer session. The failed thread and its `runs/` files stay as they are; the log says `fix_retry`. Without the flag, a failed thread is never rerun.
    - Run the duplicate check on night 1 first, so the same bug isn't fixed twice.
 6. **Rerun the 15 dev issues, then run night 2** (6+ hours, `--backlog`) with sleep and screen timeout off. The holdout is then scored once, on night 2.
    - Night 2's order: the 15 dev and 15 holdout issues, then night 1's `could_not_reproduce` issues (step 3's rechecks, without the holdout), then the open issues night 1 never finished, oldest first.

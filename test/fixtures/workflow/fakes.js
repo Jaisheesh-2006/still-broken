@@ -85,7 +85,7 @@ function kindOf(source) {
   return match ? match[1] : 'good';
 }
 
-export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') {
+export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC', message = 'x') {
   const reasons = { passed: 'all_passed', failed_assertion: 'assertion_failed', crashed: 'load_error' };
   return {
     outcome,
@@ -94,7 +94,7 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
     tz,
     tzOffsetMinutes: 0,
     tests: outcome === 'passed' ? { passed: 1, failed: 0, skipped: 0 } : { passed: 0, failed: 1, skipped: 0 },
-    failures: outcome === 'passed' ? [] : [{ name: 'strict parse', kind: outcome === 'crashed' ? 'error' : 'assertion', message: 'x' }],
+    failures: outcome === 'passed' ? [] : [{ name: 'strict parse', kind: outcome === 'crashed' ? 'error' : 'assertion', message }],
     assertions: [{ method: 'equal', expected }],
     durationMs: 5,
     stderrTail: '',
@@ -105,7 +105,8 @@ export function makeRun(version, outcome, expected = GOOD_EXPECTED, tz = 'UTC') 
  * Builds the fake tools. `scenario` (mutable, read at call time):
  *   issues: { [n]: issue | null | 'throw' }  (missing → bugIssue(n))
  *   reproducer: queue of { kind: 'good'|'weak'|'mixed'|'unsafe'|'crash'|'timeout'|'failed'|'missing', cost?, before?() }
- *   sceptic: queue of { veto, reason, cost?, requests?, before?() } or { outcome, output?, reason?, cost?, requests?, before?() }
+ *   crashMessage: the error message of every crashed runRepro run (default 'x')
+ *   sceptic: queue of { veto, reason, mistakenReport? (default false), cost?, requests?, before?() } or { outcome, output?, reason?, cost?, requests?, before?() }
  *     (one entry per Tirion call, so a Sceptic that fails for good needs two)
  *   recallLesson(input): the lesson an earlier night saved, or a throw (missing: the real one, which finds no file)
  *   checkFormatPlugin(source): a checkFormatPlugin result to return instead of ok (no missing plugin)
@@ -194,7 +195,7 @@ export function makeTools(scenario = {}) {
     if (s.outcome) {
       return { outcome: s.outcome, output: s.output ?? null, costUsd: cost, modelRequests, exitCode: s.outcome === 'timeout' ? 143 : 0, reason: s.reason ?? null };
     }
-    return { outcome: 'ok', output: { veto: s.veto, reason: s.reason }, costUsd: cost, modelRequests, exitCode: 0, reason: null };
+    return { outcome: 'ok', output: { reason: s.reason, mistakenReport: s.mistakenReport ?? false, veto: s.veto }, costUsd: cost, modelRequests, exitCode: 0, reason: null };
   };
 
   tools.installVersion = async (input) => {
@@ -215,7 +216,8 @@ export function makeTools(scenario = {}) {
     else if (scenario.fixedIn && compareVersions(version, scenario.fixedIn) >= 0) outcome = 'passed';
     else outcome = 'failed_assertion';
     const assertions = expectedOf(kind).map((expected) => ({ method: 'equal', expected }));
-    return { ...makeRun(version, outcome, GOOD_EXPECTED, input.tz), assertions };
+    const message = outcome === 'crashed' ? scenario.crashMessage : undefined;
+    return { ...makeRun(version, outcome, GOOD_EXPECTED, input.tz, message), assertions };
   };
 
   tools.checkFormatPlugin = (source) => {

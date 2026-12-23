@@ -35,10 +35,11 @@ test('SCEPTIC_SCHEMA is a frozen copy of schemas/sceptic.schema.json', async () 
   const fromDisk = JSON.parse(await readFile(schemaJson, 'utf8'));
   assert.deepEqual(SCEPTIC_SCHEMA, fromDisk);
   assert.ok(Object.isFrozen(SCEPTIC_SCHEMA));
-  assert.deepEqual(SCEPTIC_SCHEMA.required, ['reason', 'veto'], 'the reason comes first');
-  assert.deepEqual(Object.keys(SCEPTIC_SCHEMA.properties), ['reason', 'veto'], 'the reason comes first');
-  assert.deepEqual(Object.keys(fromDisk.properties), ['reason', 'veto'], 'the file has the same order');
+  assert.deepEqual(SCEPTIC_SCHEMA.required, ['reason', 'mistakenReport', 'veto'], 'the reason comes first');
+  assert.deepEqual(Object.keys(SCEPTIC_SCHEMA.properties), ['reason', 'mistakenReport', 'veto'], 'the reason comes first');
+  assert.deepEqual(Object.keys(fromDisk.properties), ['reason', 'mistakenReport', 'veto'], 'the file has the same order');
   assert.equal(SCEPTIC_SCHEMA.additionalProperties, false);
+  assert.equal(SCEPTIC_SCHEMA.properties.mistakenReport.type, 'boolean');
   assert.equal(SCEPTIC_SCHEMA.properties.veto.type, 'boolean');
   assert.equal(SCEPTIC_SCHEMA.properties.reason.type, 'string');
 });
@@ -263,9 +264,33 @@ test('the task asks whether <proof_test> reproduces <issue> and ends with what d
   assert.match(end, /veto true/, end);
 });
 
-test('the output asks for the reason first, then only the { reason, veto } JSON object', () => {
+test('the task also asks to set mistakenReport', () => {
+  const { task } = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
+  assert.match(lastSentences(task, 2), /mistakenReport/);
+});
+
+const MISTAKEN_RULE = '- Set mistakenReport to true when the behaviour the issue expects is itself wrong, for example because the reporter misread correct output, and say why in the reason. When you are unsure, set it to false.';
+const MISTAKEN_VETO_NOTE = 'It is separate from the veto: a faithful test of a mistaken report gets mistakenReport true and veto false.';
+
+test('the mistaken-report rule is there once, and is the last rule in every kind of prompt (#878)', () => {
+  const plain = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
+  const zoned = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE, zones: NY_UTC, verdictZone: 'UTC' }));
+  const plugin = pluginParts();
+  const listed = valuesParts(withValues([31]), '31');
+  for (const [name, parts] of Object.entries({ plain, zoned, plugin, listed })) {
+    const rules = flat(parts.rules);
+    assert.equal(rules.split('Set mistakenReport to true').length - 1, 1, name);
+    const last = rules.slice(rules.indexOf('- Set mistakenReport to true')).replace(/ ?<\/rules>$/, '');
+    assert.ok(last.startsWith(MISTAKEN_RULE), `${name}: ${last}`);
+    assert.ok(last.endsWith(MISTAKEN_VETO_NOTE), `${name}: ${last}`);
+    assert.ok(!last.slice(MISTAKEN_RULE.length, -MISTAKEN_VETO_NOTE.length).includes(' - '), `${name}: no rule after it`);
+    assert.ok(rules.search(/style/) < rules.indexOf(MISTAKEN_RULE), `${name}: after the style rule`);
+  }
+});
+
+test('the output asks for the reason first, then only the { reason, mistakenReport, veto } JSON object', () => {
   const { output } = scepticParts(buildScepticPrompt({ issue: ISSUE, testSource: TEST_SOURCE }));
-  assert.ok(output.includes('{"reason": "<one or two sentences>", "veto": <true or false>}'), output);
+  assert.ok(output.includes('{"reason": "<one or two sentences>", "mistakenReport": <true or false>, "veto": <true or false>}'), output);
   assert.ok(flat(output).includes('Write the reason first: compare the test with the issue, then decide.'), output);
 });
 
@@ -274,8 +299,8 @@ test('no word is written in capitals for emphasis, and there is no Never list', 
   assertNoEmphasis(parts.instructions);
 });
 
-test('the SCEPTIC_SCHEMA answer shape is unchanged: veto and reason only', () => {
-  assert.deepEqual(Object.keys(SCEPTIC_SCHEMA.properties).sort(), ['reason', 'veto']);
+test('the SCEPTIC_SCHEMA answer shape: mistakenReport, reason and veto only', () => {
+  assert.deepEqual(Object.keys(SCEPTIC_SCHEMA.properties).sort(), ['mistakenReport', 'reason', 'veto']);
 });
 
 test('the prompt holds only the issue and the test source, never other input', () => {
@@ -365,22 +390,45 @@ test('malformed input throws TypeError', () => {
 
 test('the contract example: an ok veto with its reason trimmed', () => {
   assert.deepEqual(
-    parseScepticResult({ outcome: 'ok', output: { veto: true, reason: ' Expected value is made up. ' } }),
-    { outcome: 'ok', veto: true, reason: 'Expected value is made up.' },
+    parseScepticResult({ outcome: 'ok', output: { reason: ' Expected value is made up. ', mistakenReport: false, veto: true } }),
+    { outcome: 'ok', mistakenReport: false, veto: true, reason: 'Expected value is made up.' },
   );
 });
 
 test('an ok approval', () => {
   assert.deepEqual(
-    parseScepticResult({ outcome: 'ok', output: { veto: false, reason: 'faithful' }, reason: null }),
-    { outcome: 'ok', veto: false, reason: 'faithful' },
+    parseScepticResult({ outcome: 'ok', output: { mistakenReport: false, veto: false, reason: 'faithful' }, reason: null }),
+    { outcome: 'ok', mistakenReport: false, veto: false, reason: 'faithful' },
   );
+});
+
+test('the contract example: a faithful test of a mistaken report; the flag is kept with either veto', () => {
+  assert.deepEqual(
+    parseScepticResult({ outcome: 'ok', output: { reason: 'Faithful, but the issue misreads correct output.', mistakenReport: true, veto: false } }),
+    { outcome: 'ok', mistakenReport: true, veto: false, reason: 'Faithful, but the issue misreads correct output.' },
+  );
+  for (const mistakenReport of [true, false]) {
+    for (const veto of [true, false]) {
+      assert.deepEqual(
+        parseScepticResult({ outcome: 'ok', output: { reason: 'r', mistakenReport, veto } }),
+        { outcome: 'ok', mistakenReport, veto, reason: 'r' },
+      );
+    }
+  }
+});
+
+test('a missing or non-boolean mistakenReport is schema_invalid, never read as false', () => {
+  const invalid = { outcome: 'schema_invalid', mistakenReport: null, veto: null, reason: 'mistakenReport_not_boolean' };
+  assert.deepEqual(parseScepticResult({ outcome: 'ok', output: { reason: 'x', veto: false } }), invalid, 'missing');
+  for (const mistakenReport of [undefined, null, 'true', 'false', '', 0, 1, {}, [true]]) {
+    assert.deepEqual(parseScepticResult({ outcome: 'ok', output: { reason: 'x', mistakenReport, veto: false } }), invalid, JSON.stringify(mistakenReport));
+  }
 });
 
 test('the contract example: a non-boolean veto is schema_invalid', () => {
   assert.deepEqual(
     parseScepticResult({ outcome: 'ok', output: { veto: 'no', reason: 'x' } }),
-    { outcome: 'schema_invalid', veto: null, reason: 'veto_not_boolean' },
+    { outcome: 'schema_invalid', mistakenReport: null, veto: null, reason: 'veto_not_boolean' },
   );
 });
 
@@ -398,15 +446,20 @@ test('wrong-shaped ok output gives schema_invalid with the first problem', async
     [{ veto: true, reason: null }, 'reason_not_string'],
     [{ veto: true, reason: '' }, 'reason_blank'],
     [{ veto: false, reason: '   \n\t ' }, 'reason_blank'],
-    [{ veto: true, reason: 'x', extra: 1 }, 'unexpected_key:extra'],
+    [{ mistakenReport: false, veto: true, reason: 'x', extra: 1 }, 'unexpected_key:extra'],
     // first problem in the stated order
     [{ veto: 'no', reason: 5, extra: 1 }, 'veto_not_boolean'],
     [{ veto: true, reason: 5, extra: 1 }, 'reason_not_string'],
     [{ veto: true, reason: ' ', extra: 1 }, 'reason_blank'],
+    [{ mistakenReport: 'no', veto: 'no', reason: 5, extra: 1 }, 'veto_not_boolean'],
+    [{ mistakenReport: 'no', veto: true, reason: 5, extra: 1 }, 'reason_not_string'],
+    [{ mistakenReport: 'no', veto: true, reason: ' ', extra: 1 }, 'reason_blank'],
+    [{ mistakenReport: 'no', veto: true, reason: 'x', extra: 1 }, 'mistakenReport_not_boolean'],
+    [{ veto: true, reason: 'x', extra: 1 }, 'mistakenReport_not_boolean'],
   ];
   for (const [output, reason] of cases) {
     await t.test(`${JSON.stringify(output)} -> ${reason}`, () => {
-      assert.deepEqual(parseScepticResult({ outcome: 'ok', output }), { outcome: 'schema_invalid', veto: null, reason });
+      assert.deepEqual(parseScepticResult({ outcome: 'ok', output }), { outcome: 'schema_invalid', mistakenReport: null, veto: null, reason });
     });
   }
 });
@@ -414,47 +467,47 @@ test('wrong-shaped ok output gives schema_invalid with the first problem', async
 test('the contract example: timeout keeps its reason', () => {
   assert.deepEqual(
     parseScepticResult({ outcome: 'timeout', output: null, reason: 'exit_143' }),
-    { outcome: 'timeout', veto: null, reason: 'exit_143' },
+    { outcome: 'timeout', mistakenReport: null, veto: null, reason: 'exit_143' },
   );
 });
 
 test('timeout, failed and schema_invalid without a reason use the outcome name', () => {
   for (const outcome of ['timeout', 'failed', 'schema_invalid']) {
-    assert.deepEqual(parseScepticResult({ outcome, output: null }), { outcome, veto: null, reason: outcome });
-    assert.deepEqual(parseScepticResult({ outcome, output: null, reason: null }), { outcome, veto: null, reason: outcome });
+    assert.deepEqual(parseScepticResult({ outcome, output: null }), { outcome, mistakenReport: null, veto: null, reason: outcome });
+    assert.deepEqual(parseScepticResult({ outcome, output: null, reason: null }), { outcome, mistakenReport: null, veto: null, reason: outcome });
   }
 });
 
 test('failed and schema_invalid keep their reasons', () => {
   assert.deepEqual(
     parseScepticResult({ outcome: 'failed', output: null, reason: 'cancelled' }),
-    { outcome: 'failed', veto: null, reason: 'cancelled' },
+    { outcome: 'failed', mistakenReport: null, veto: null, reason: 'cancelled' },
   );
   assert.deepEqual(
     parseScepticResult({ outcome: 'schema_invalid', output: null, reason: 'answer_not_json' }),
-    { outcome: 'schema_invalid', veto: null, reason: 'answer_not_json' },
+    { outcome: 'schema_invalid', mistakenReport: null, veto: null, reason: 'answer_not_json' },
   );
 });
 
 test('a not-ok outcome is never read as a decision, even with a valid output', () => {
   assert.deepEqual(
-    parseScepticResult({ outcome: 'timeout', output: { veto: false, reason: 'ok' }, reason: 'exit_143' }),
-    { outcome: 'timeout', veto: null, reason: 'exit_143' },
+    parseScepticResult({ outcome: 'timeout', output: { mistakenReport: true, veto: false, reason: 'ok' }, reason: 'exit_143' }),
+    { outcome: 'timeout', mistakenReport: null, veto: null, reason: 'exit_143' },
   );
 });
 
 test('any other outcome counts as failed', () => {
-  assert.deepEqual(parseScepticResult({ outcome: 'banana', output: { veto: false, reason: 'x' } }), {
+  assert.deepEqual(parseScepticResult({ outcome: 'banana', output: { mistakenReport: true, veto: false, reason: 'x' } }), {
     outcome: 'failed',
-    veto: null,
+    mistakenReport: null, veto: null,
     reason: 'failed',
   });
   assert.deepEqual(parseScepticResult({ outcome: 'weird', reason: 'odd thing' }), {
     outcome: 'failed',
-    veto: null,
+    mistakenReport: null, veto: null,
     reason: 'odd thing',
   });
-  assert.deepEqual(parseScepticResult({}), { outcome: 'failed', veto: null, reason: 'failed' });
+  assert.deepEqual(parseScepticResult({}), { outcome: 'failed', mistakenReport: null, veto: null, reason: 'failed' });
 });
 
 test('a non-object result throws TypeError', () => {
@@ -495,13 +548,14 @@ async function runFixture(t, name, { exitCode = 0, schemaFile } = {}) {
 test('the real Sceptic probe result parses to an approval', async (t) => {
   const result = await runFixture(t, 'sceptic-result.json');
   assert.equal(result.outcome, 'ok');
-  assert.deepEqual(parseScepticResult(result), { outcome: 'ok', veto: false, reason: 'probe ok' });
+  assert.deepEqual(parseScepticResult(result), { outcome: 'ok', mistakenReport: false, veto: false, reason: 'probe ok' });
 });
 
 test('a veto inside a ```json fence parses, with the reason trimmed', async (t) => {
   const result = await runFixture(t, 'sceptic-veto.json');
   assert.deepEqual(parseScepticResult(result), {
     outcome: 'ok',
+    mistakenReport: false,
     veto: true,
     reason: 'The expected value 2018-01-01 is not in the issue.',
   });
@@ -509,13 +563,13 @@ test('a veto inside a ```json fence parses, with the reason trimmed', async (t) 
 
 test('prose instead of JSON becomes schema_invalid answer_not_json', async (t) => {
   const result = await runFixture(t, 'final-text-prose.json');
-  assert.deepEqual(parseScepticResult(result), { outcome: 'schema_invalid', veto: null, reason: 'answer_not_json' });
+  assert.deepEqual(parseScepticResult(result), { outcome: 'schema_invalid', mistakenReport: null, veto: null, reason: 'answer_not_json' });
 });
 
 test('the claude-plan --output-schema refusal becomes failed with Tirion\'s error', async (t) => {
   const refusal = JSON.parse(await readFixture('output-schema-unsupported.json'));
   const result = await runFixture(t, 'output-schema-unsupported.json', { exitCode: 1, schemaFile: SCEPTIC_SCHEMA_FILE });
-  assert.deepEqual(parseScepticResult(result), { outcome: 'failed', veto: null, reason: refusal.error });
+  assert.deepEqual(parseScepticResult(result), { outcome: 'failed', mistakenReport: null, veto: null, reason: refusal.error });
 });
 
 test('a parse of a JSON round-tripped result gives the same decision (checkpoint safe)', async (t) => {

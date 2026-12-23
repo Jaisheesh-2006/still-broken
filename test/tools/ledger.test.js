@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   VERDICTS, MANUAL_LEDGER, nightLedgerDir, writeRecord, readRecord, updateRecord, listRecords, newestRecord, newestRecords,
-  waitingFixPr,
+  waitingFixPr, mistakenReportReason,
 } from '../../src/tools/ledger.js';
 
 async function makeTempDir(t) {
@@ -964,6 +964,74 @@ test('listRecords: after writing the same issue twice there is one entry, the se
   const records = await listRecords({ dir });
   assert.equal(records.length, 1);
   assert.deepEqual(records[0], second);
+});
+
+// ---------- mistakenReportReason ----------
+
+const attemptRun = (attempt, sceptic = {}) => ({
+  kind: 'attempt', attempt, proof: 'written', reason: 'fails_today', retry: false,
+  sceptic: sceptic && { skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.', ...sceptic },
+});
+const flagged = (over = {}) => ({ mistakenReport: true, reason: 'true is the correct result.', ...over });
+const brokenRecord = (runs, over = {}) => ({ issue: 878, verdict: 'still_broken', runs, ...over });
+
+test('mistakenReportReason: the contract examples: a flagged report, and a record from before the flag', () => {
+  assert.equal(mistakenReportReason({
+    issue: 878, verdict: 'still_broken',
+    runs: [{ kind: 'attempt', attempt: 1, sceptic: { skipped: false, mistakenReport: true, veto: false, reason: 'true is the correct result.' } }],
+  }), 'true is the correct result.');
+  assert.equal(mistakenReportReason({
+    issue: 596, verdict: 'still_broken', runs: [{ kind: 'attempt', attempt: 1, sceptic: { skipped: false, veto: false, reason: 'Faithful.' } }],
+  }), null);
+});
+
+test('mistakenReportReason: only the last attempt decides, whatever runs follow it', () => {
+  const repro = { kind: 'repro', attempt: 2, outcome: 'failed_assertion' };
+  const gate = { kind: 'gate', attempt: 2, outcome: 'passed' };
+  assert.equal(mistakenReportReason(brokenRecord([attemptRun(1, flagged()), repro, attemptRun(2), gate, repro])), null, 'only the first');
+  assert.equal(
+    mistakenReportReason(brokenRecord([attemptRun(1, { reason: 'First.' }), repro, attemptRun(2, flagged()), gate, repro])),
+    'true is the correct result.', 'only the last',
+  );
+  assert.equal(mistakenReportReason(brokenRecord([attemptRun(1, flagged({ reason: 'First.' })), attemptRun(2, flagged({ reason: 'Last.' }))])), 'Last.');
+  assert.equal(mistakenReportReason(brokenRecord([attemptRun(1, flagged()), attemptRun(2, null)])), null, 'the last has no Sceptic answer');
+});
+
+test('mistakenReportReason: null for every verdict but still_broken', () => {
+  for (const verdict of [...VERDICTS.filter((v) => v !== 'still_broken'), null, undefined, 'fixed']) {
+    assert.equal(mistakenReportReason(brokenRecord([attemptRun(1, flagged())], { verdict })), null, String(verdict));
+  }
+});
+
+test('mistakenReportReason: only exactly true is a flag', () => {
+  for (const mistakenReport of [false, null, undefined, 'true', 1, {}, [true]]) {
+    assert.equal(mistakenReportReason(brokenRecord([attemptRun(1, flagged({ mistakenReport }))])), null, JSON.stringify(mistakenReport));
+  }
+});
+
+test('mistakenReportReason: the reason is trimmed; a blank or non-string one is "no reason recorded"', () => {
+  const reasonOf = (reason) => mistakenReportReason(brokenRecord([attemptRun(1, flagged({ reason }))]));
+  assert.equal(reasonOf('  The issue misreads it.\n'), 'The issue misreads it.');
+  for (const reason of ['', ' \n\t ', null, undefined, 5, {}]) assert.equal(reasonOf(reason), 'no reason recorded', JSON.stringify(reason));
+});
+
+test('mistakenReportReason: null for no record, no attempt and a malformed record', () => {
+  for (const record of [
+    null, undefined, {}, [], 'x', 5, { verdict: 'still_broken' }, brokenRecord(null), brokenRecord('x'), brokenRecord({}), brokenRecord([]),
+    brokenRecord([null, 5, 'x']), brokenRecord([{ kind: 'repro', sceptic: flagged() }]), brokenRecord([{ kind: 'attempt', attempt: 1 }]),
+    brokenRecord([{ kind: 'attempt', sceptic: null }]), brokenRecord([{ kind: 'attempt', sceptic: 'yes' }]),
+  ]) {
+    assert.equal(mistakenReportReason(record), null, JSON.stringify(record));
+  }
+});
+
+test('mistakenReportReason: reads a stored record, and changes none', async (t) => {
+  const dir = await makeTempDir(t);
+  await writeRecord({ dir, record: brokenRecord([attemptRun(1, flagged())]), now: () => 0 });
+  const stored = await readRecord({ dir, issue: 878 });
+  const copy = structuredClone(stored);
+  assert.equal(mistakenReportReason(stored), 'true is the correct result.');
+  assert.deepEqual(stored, copy);
 });
 
 test('listRecords: reflects updates made with updateRecord', async (t) => {

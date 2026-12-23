@@ -1,0 +1,117 @@
+{
+  "issue": 1240,
+  "title": "dayjs(undefined).isValid()  show devHelper warn in development",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1240.test.cjs",
+  "tz": "Etc/GMT-8",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The issue asks for devHelper to log a development-mode warning when dayjs(undefined).isValid() is called. The test loads devHelper, calls dayjs(undefined).isValid(), and asserts that a console warning mentioning undefined is logged. It would fail on that assertion while no such warning exists, and pass once one is added. The extra check `valid === true` follows the issue's own reasoning: it says dayjs(undefined) can't be told apart from dayjs(), so it is a valid date. That check doesn't depend on the clock."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(undefined).isValid() shows a devHelper warning mentioning undefined",
+          "kind": "assertion",
+          "message": "expected a development warning for undefined\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-8"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(undefined).isValid() shows a devHelper warning mentioning undefined",
+          "kind": "assertion",
+          "message": "expected a development warning for undefined\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-8"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 314,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/314",
+      "headSha": "406d2fb2786cb0945764ede2c6d77ceac62a9bc0",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "gate_failed",
+      "reason": "ci_failed",
+      "pr": {
+        "number": 377,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/377"
+      },
+      "attempts": 3,
+      "costUsd": 0.278806,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.216005,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T20:08:19.665Z",
+  "updatedAt": "2026-12-23T04:58:48.635Z"
+}
