@@ -368,16 +368,16 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 **Real footage only for 1:30–2:10:** so far SonarQube has not rejected an agent's test, no edit has been blocked, and the Fixer has not run. If there is still no real footage, these scenes show what really happened. Never stage one.
 
 **Submission checklist:**
-- [ ] Public repo with an MIT licence, README and `.env.example`, and no secrets
-- [ ] SonarQube project link, with the gate passing on `main`
-- [ ] A `runs/` log showing 6+ hours unattended, in a row
-- [ ] The morning report, included, linked on GitHub Pages and shown in the video
-- [ ] Holdout accuracy reported separately from dev accuracy, scored once, on night 2
-- [ ] `npm run prove` and `npm run verify-log` documented in the README for judges
-- [ ] ElevenLabs credited in the README for the video's voice
-- [ ] Tirion session exports in `docs/tirion-sessions/`
-- [ ] `tirion secrets scan` is clean
-- [ ] Cost report from `tirion savings --export-html`, saved in `reports/`
+- [x] Public repo with an MIT licence, README and `.env.example`, and no secrets (checked 23 Dec: GitHub says public and MIT; `.env` is gitignored and untracked; secrets: see the scan below)
+- [x] SonarQube project link, with the gate passing on `main` (gate OK on 23 Dec, new-code coverage 97.7%)
+- [x] A `runs/` log showing 6+ hours unattended, in a row (`night-2026-12-20`: 6 h 23 min; `night-2026-12-22`: 6 h 27 min)
+- [ ] The morning report, included, linked on GitHub Pages and shown in the video (included and live on Pages, checked 23 Dec; the video is still to come)
+- [x] Holdout accuracy reported separately from dev accuracy, scored once, on night 2 (`reports/holdout-score.json`: `night-2026-12-21`, 12/15)
+- [x] `npm run prove` and `npm run verify-log` documented in the README for judges
+- [x] ElevenLabs credited in the README for the video's voice
+- [ ] Tirion session exports in `docs/tirion-sessions/` (Phases 0 to 4 are there; this Phase 5 session is still to export)
+- [x] `tirion secrets scan` is clean (run by Claude on 23 Dec on a clean copy, `git archive HEAD` plus the uncommitted README and wiki changes, with `--untracked`: 1,290 of 1,290 files, no actionable findings; in the repo itself the scan reads 0 files, see `wiki/phase-5-ship.md`)
+- [ ] Cost report from `tirion savings --export-html`, saved in `reports/` (not in `reports/` yet)
 - [ ] The video, 3 minutes or less
 - [ ] The feedback form
 - [ ] Omega starred on GitHub

@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>tirion cost report</title>
+  <style>
+:root{
+  color-scheme:dark;
+  --bg:#150e06;--bg-rgb:21 14 6;
+  /* a fill between the ground and a surface. A terminal has no rung here because it never fills a region it only tints. */
+  --bg-soft:#19120a;--bg-soft-rgb:25 18 10;
+  --surface:#1e170f;--surface-rgb:30 23 15;
+  --bg-panel:#1e170f;--bg-panel-rgb:30 23 15;
+  --surface-strong:#2a1c05;--surface-strong-rgb:42 28 5;
+  --text:#f2eae0;--text-rgb:242 234 224;
+  /* one step under the foreground, still above prose. A long web page ranks text three ways where a terminal row ranks it two. */
+  --text-dim:#e2d8ca;--text-dim-rgb:226 216 202;
+  --prose:#cbbeac;--prose-rgb:203 190 172;
+  --muted:#cbbeac;--muted-rgb:203 190 172;
+  /* UI_QUIET lifted a sixth of the way toward UI_MUTED: the web asks 4.5:1 of the micro sizes this token sets, and a terminal's quiet rung can sit just under that. It stays below prose, so the ordering still holds. */
+  --faint:#aa9d8c;--faint-rgb:170 157 140;
+  --line:#877a67;--line-rgb:135 122 103;
+  --line-strong:#ada190;--line-strong-rgb:173 161 144;
+  /* UI_RAIL is sized for a terminal cell; a 1px web hairline at that value disappears under browser antialiasing. Lifted toward UI_STRUCTURE far enough to survive, still well below it. */
+  --rail:#6b5e4e;--rail-rgb:107 94 78;
+  --structure:#ada190;--structure-rgb:173 161 144;
+  --heading:#be90ea;--heading-rgb:190 144 234;
+  --link:#66a9ff;--link-rgb:102 169 255;
+  --names:#f072b3;--names-rgb:240 114 179;
+  --mode:#f79e77;--mode-rgb:247 158 119;
+  --mode-ask:#ceaa23;--mode-ask-rgb:206 170 35;
+  --mode-freehand:#23b4d0;--mode-freehand-rgb:35 180 208;
+  --mode-plan:#fc94fc;--mode-plan-rgb:252 148 252;
+  --mode-build:#f79e77;--mode-build-rgb:247 158 119;
+  --mode-orchestrate:#29ae49;--mode-orchestrate-rgb:41 174 73;
+  --sep:#877a67;--sep-rgb:135 122 103;
+  --accent:#c48300;--accent-rgb:196 131 0;
+  --amber:#c48300;--amber-rgb:196 131 0;
+  /* text set ON the accent. A terminal never fills a cell with the accent and writes into it, so it authors no counterpart. */
+  --accent-ink:#130c00;--accent-ink-rgb:19 12 0;
+  --shimmer:#c48300;--shimmer-rgb:196 131 0;
+  --cyan:#70c8da;--cyan-rgb:112 200 218;
+  --ok:#2ca395;--ok-rgb:44 163 149;
+  --warn:#ffe156;--warn-rgb:255 225 86;
+  --error:#ff5950;--error-rgb:255 89 80;
+  --waiting:#8d76fa;--waiting-rgb:141 118 250;
+  --rose:#ff5950;--rose-rgb:255 89 80;
+  --blue:#66a9ff;--blue-rgb:102 169 255;
+  --info:#66a9ff;--info-rgb:102 169 255;
+  --magenta:#f072b3;--magenta-rgb:240 114 179;
+  --tr-user:#f2eae0;--tr-user-rgb:242 234 224;
+  --tr-tool:#cbbeac;--tr-tool-rgb:203 190 172;
+}
+/* ============================================================
+   THE SHARED WEB CHROME SHEET.
+
+   One file, two consumers: the HTML session export bakes it into
+   its inline <style> block (`asc_brand::web::CHROME_CSS`), and
+   the session and cost-report exports import it. Neither authors these values.
+
+   What lives here is exactly what the terminal has no token for:
+   the type scale, the vertical rhythm and the column. A terminal's
+   grid is a hardware fact; on the web it has to be declared, so it
+   is declared once.
+
+   What does NOT live here: colour. Every colour on both surfaces
+   resolves through asc-brand's palette tables, emitted as a
+   :root block by `asc_brand::web::WebPalette::css_tokens`. A hex
+   value in this file would be the drift the sheet exists to end.
+   ============================================================ */
+
+:root {
+  /* --- FACES ------------------------------------------------------
+     Structure is mono, prose is not. Both stacks are local-font
+     only: an exported page must lay out identically offline, years
+     later, on a machine that has never reached a font CDN.        */
+  --mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", "Liberation Mono",
+    Menlo, Consolas, monospace;
+  --sans: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+
+  /* Soft chrome: the largest radius the product draws. A terminal
+     has square cells; 2px is the concession, not a starting point. */
+  --radius: 2px;
+
+  /* --- TYPE SCALE -------------------------------------------------
+     Five steps plus the tagline step, and the gaps between them are
+     wide enough to read as rank rather than as noise. `micro` is the
+     ONLY small step: a wire label is a tab on a drawer, not the
+     drawer's title.
+
+     Calibrated against well-set reference landings measured in the
+     same Chrome at 1440/100%. Mono runs ~15% wider than the sans
+     those pages set, so the big steps sit at the low end of the
+     reference range and the body at the reference 16px.
+     At 1440: hero 54px, display 34px, section 29px, body 16px.     */
+  --t-hero: clamp(2.3rem, 3.5vw + 0.3rem, 3.4rem);
+  --t-display: clamp(1.65rem, 1.75vw + 0.55rem, 2.3rem);
+  --t-section: clamp(1.45rem, 1.3vw + 0.65rem, 1.9rem);
+  --t-sub: clamp(1.02rem, 0.25vw + 0.95rem, 1.16rem);
+  --t-body: 1rem;
+  --t-ask: clamp(1.1rem, 0.45vw + 0.98rem, 1.28rem);
+  --t-micro: 0.8rem;
+
+  /* --- VERTICAL RHYTHM --------------------------------------------
+     One ladder, used everywhere. Section padding, the gap under a
+     heading, the gap between rows and the gap between a rule and its
+     body all come from these, so edges line up down the page instead
+     of each block inventing its own spacing.                        */
+  --s-1: 0.4rem;
+  --s-2: 0.75rem;
+  --s-3: 1.15rem;
+  --s-4: clamp(1.4rem, 2vw, 2rem);
+  --s-5: clamp(2rem, 3.2vw, 3.2rem);
+  --s-6: clamp(3rem, 5.4vw, 5.5rem);
+
+  /* --- THE COLUMN -------------------------------------------------
+     Every framed surface is this wide and no wider, so section arms
+     line up in one vertical run down the page and every block of
+     prose starts on the same pixel. Two edges exist and only two:
+     the wire edge, and the content edge one inset inside it — which
+     is the product's own two-cell body indent. 1440 rather than
+     1180: a terminal frame runs the width of its window. Prose still
+     measures itself in ch, so nothing runs long.                   */
+  --gutter: clamp(16px, 4.2vw, 64px);
+  --column: 1440px;
+  --enc-inset: clamp(14px, 1.9vw, 26px);
+}
+@media print{
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--bg-rgb:255 255 255;
+  /* a fill between the ground and a surface. A terminal has no rung here because it never fills a region it only tints. */
+  --bg-soft:#fdfcfa;--bg-soft-rgb:253 252 250;
+  --surface:#fcfbf8;--surface-rgb:252 251 248;
+  --bg-panel:#fcfbf8;--bg-panel-rgb:252 251 248;
+  --surface-strong:#fef5ee;--surface-strong-rgb:254 245 238;
+  --text:#21190f;--text-rgb:33 25 15;
+  /* one step under the foreground, still above prose. A long web page ranks text three ways where a terminal row ranks it two. */
+  --text-dim:#352b1e;--text-dim-rgb:53 43 30;
+  --prose:#504433;--prose-rgb:80 68 51;
+  --muted:#504433;--muted-rgb:80 68 51;
+  /* UI_QUIET lifted a sixth of the way toward UI_MUTED: the web asks 4.5:1 of the micro sizes this token sets, and a terminal's quiet rung can sit just under that. It stays below prose, so the ordering still holds. */
+  --faint:#5f5241;--faint-rgb:95 82 65;
+  --line:#7a6f60;--line-rgb:122 111 96;
+  --line-strong:#625544;--line-strong-rgb:98 85 68;
+  /* UI_RAIL is sized for a terminal cell; a 1px web hairline at that value disappears under browser antialiasing. Lifted toward UI_STRUCTURE far enough to survive, still well below it. */
+  --rail:#b3a796;--rail-rgb:179 167 150;
+  --structure:#625544;--structure-rgb:98 85 68;
+  --heading:#67398c;--heading-rgb:103 57 140;
+  --link:#024b97;--link-rgb:2 75 151;
+  --names:#a4126c;--names-rgb:164 18 108;
+  --mode:#561d00;--mode-rgb:86 29 0;
+  --mode-ask:#1a12e0;--mode-ask-rgb:26 18 224;
+  --mode-freehand:#106a89;--mode-freehand-rgb:16 106 137;
+  --mode-plan:#770b5f;--mode-plan-rgb:119 11 95;
+  --mode-build:#561d00;--mode-build-rgb:86 29 0;
+  --mode-orchestrate:#0e6634;--mode-orchestrate-rgb:14 102 52;
+  --sep:#7a6f60;--sep-rgb:122 111 96;
+  --accent:#8c4916;--accent-rgb:140 73 22;
+  --amber:#8c4916;--amber-rgb:140 73 22;
+  /* text set ON the accent. A terminal never fills a cell with the accent and writes into it, so it authors no counterpart. */
+  --accent-ink:#0d0702;--accent-ink-rgb:13 7 2;
+  --shimmer:#8c4916;--shimmer-rgb:140 73 22;
+  --cyan:#015259;--cyan-rgb:1 82 89;
+  --ok:#047368;--ok-rgb:4 115 104;
+  --warn:#686501;--warn-rgb:104 101 1;
+  --error:#bb1320;--error-rgb:187 19 32;
+  --waiting:#6b3fd4;--waiting-rgb:107 63 212;
+  --rose:#bb1320;--rose-rgb:187 19 32;
+  --blue:#024b97;--blue-rgb:2 75 151;
+  --info:#024b97;--info-rgb:2 75 151;
+  --magenta:#a4126c;--magenta-rgb:164 18 108;
+  --tr-user:#21190f;--tr-user-rgb:33 25 15;
+  --tr-tool:#504433;--tr-tool-rgb:80 68 51;
+}
+}
+/* ==========================================================================
+   THE CHROME EVERY EXPORTED PAGE IS DRAWN IN.
+
+   One file, two consumers: the session page and the cost report. Both are the
+   product seen through a browser rather than a document about it, so both open
+   with the same identity band, frame their sections in the same enclosure, and
+   measure every proportion with the same gauge. A vocabulary that existed
+   twice would be a vocabulary that differed once.
+
+   The marks, traced from the shipped terminal frame:
+     ╶──━━ tirion ━━──╴      identity band (the star drawn before the name)
+     ╶──━━ Title    state  a section's title band, a TUI window's
+     ╶──   caveat          its closing band
+     ━━━━━━━━──────── 49%   the gauge
+
+   Colour law: one colour per meaning, the terminal's. Titles and headings in
+   the heading ink, saved money in ok, problems in warn and err, each mode
+   and access word in its own colour, facts in quiet; running text never
+   takes a hue.
+
+   This sheet authors no colour and no type scale. The palette arrives as a
+   :root block resolved from asc-brand at render time; the geometry comes
+   from that crate's shared web sheet. Everything here is layout.
+   ========================================================================== */
+
+/* ==========================================================================
+   THE GAUGE  ━━━━━━━━────────
+   The terminal's gauge: whenever a number on this page is a proportion it is
+   drawn as the spent run in the heavy stroke against a light track, set as
+   literal glyph runs, never as block shades or a painted bar. An absolute
+   count never gets one: there would be nothing for the empty cells to mean.
+   The tracking is what keeps the cells reading as cells. The spent run takes
+   the measured tone, the strong ink for an amount and ok for a saving, and
+   the track the rail ink.
+   ========================================================================== */
+.gauge {
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 1.05em;
+  letter-spacing: 0.1em;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.gauge b {
+  color: var(--text);
+  font-weight: inherit;
+}
+.gauge[data-tone="saving"] b {
+  color: var(--ok);
+}
+.gauge i {
+  color: var(--rail);
+  font-style: normal;
+}
+
+/* A MARK hangs before its words, as the terminal's do: hidden from assistive
+   technology in the markup and unselectable here, so a reader and a copy from
+   the browser both get the words alone. An empty mark keeps its cell. */
+.mark {
+  font-family: var(--mono);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A figure is a column before it is a word. Every number that shares a column
+   with another number sets in tabular figures, so the digits stack. */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   THE IDENTITY BAND — the first row every tirion window paints.
+   ╶──━━ tirion ━━──╴
+   The arms are the brand's own, the strokes the terminal's band draws
+   (ChromeMarks::title_arm and closing_arm), each in one .enc-arm span with no
+   opacity taper. The page draws the brand's star before the name.
+   ========================================================================== */
+.band {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.42);
+  background: rgb(var(--bg-rgb) / 0.93);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.id-band {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 12px var(--gutter) 8px;
+  font-family: var(--mono);
+  font-size: 0.98rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.id-arm {
+  flex: 0 0 auto;
+  color: var(--structure);
+}
+.id-brand {
+  display: inline-flex;
+  align-self: center;
+  flex: 0 0 auto;
+  line-height: 0;
+}
+.wordmark {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* the page's own status row, in the product's status idiom */
+.band-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 9px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+.band-status .sep {
+  color: var(--rail);
+}
+.band-status b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   THE ENCLOSURE — the page's structural unit, a TUI window.
+     ╶──━━ Title                                            state
+       lead
+       body
+     ╶──   caveat
+   No box, no radius, and no rule run on to the edge: two arms are the frame,
+   the two every terminal window is drawn with. The title band carries the
+   section's name in the heading ink and its state at the column's right edge
+   in quiet; the closing band carries the caveat three cells after the short
+   arm, as a key binds after its text.
+   ========================================================================== */
+.enclosure {
+  display: block;
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding: var(--s-5) var(--gutter);
+}
+
+.enc-rule {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+/* The strokes join cell to cell, as box-drawing does in a terminal. A copy
+   leaves them out, as the terminal's copy does, while the title and the caveat
+   beside them are words a reader may want to quote. WebKit honours only the
+   prefixed property. */
+.enc-arm {
+  flex: 0 0 auto;
+  color: var(--structure);
+  letter-spacing: 0;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.enc-open {
+  flex-wrap: wrap;
+  column-gap: 1ch;
+}
+.enc-title {
+  margin: 0;
+  max-width: none;
+  color: var(--heading);
+  font-family: var(--mono);
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.enc-state {
+  margin-left: auto;
+  padding-left: 3ch;
+  color: var(--faint);
+  font-size: 0.9rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* A band's words wrap rather than clip. A caveat stays readable at the widths
+   of the figure it qualifies, and its arm sits on the caveat's first line. */
+.enc-close {
+  column-gap: 3ch;
+  line-height: 1.5;
+}
+.enc-label {
+  min-width: 0;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+.enc-body {
+  padding: var(--s-3) 0 var(--s-3) 3ch;
+}
+/* The lead: one bold line with the figures a reader came for, each in its
+   meaning ink. */
+.enc-lead {
+  margin: 0 0 var(--s-3);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sep {
+  color: var(--sep);
+  font-weight: 400;
+}
+/* A heading inside a section: bold, in the heading ink. */
+.enc-heading {
+  margin: var(--s-4) 0 var(--s-2);
+  color: var(--heading);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* The meaning inks a figure takes: saved money and a done result in ok, a
+   problem in warn or err, and each mode word in its own colour. */
+.m-ok {
+  color: var(--ok);
+}
+.m-warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+.m-err {
+  color: var(--error);
+  font-weight: 700;
+}
+.mode {
+  color: var(--mode);
+}
+.mode-ask {
+  color: var(--mode-ask);
+}
+.mode-freehand {
+  color: var(--mode-freehand);
+}
+.mode-plan {
+  color: var(--mode-plan);
+}
+.mode-build {
+  color: var(--mode-build);
+}
+.mode-orchestrate {
+  color: var(--mode-orchestrate);
+}
+.enc-head {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+.enc-head p {
+  max-width: 72ch;
+  color: var(--prose);
+}
+
+/* A character a reader cannot see, spelled as its escape the way Tirion's screen
+   spells it (`\u{202e}`): one token in the mono face, in the ink around it,
+   with a dotted underline so the eye finds it. A run may wrap between its
+   escapes, never inside one; the run's title names what it is. */
+.esc {
+  font-family: var(--mono);
+  white-space: nowrap;
+  text-decoration: underline dotted var(--rail);
+  text-underline-offset: 0.2em;
+}
+
+/* ==========================================================================
+   THE CAVEAT — the sentence a section cannot be read correctly without.
+   A warn-coloured edge, a lead line, and the body under it.
+   ========================================================================== */
+.caveat {
+  max-width: 72ch;
+  margin-top: var(--s-3);
+  padding-left: var(--enc-inset);
+  border-left: 2px solid var(--warn);
+}
+.caveat p {
+  color: var(--text-dim);
+}
+.caveat p + p {
+  margin-top: 0.6rem;
+}
+.caveat .lead {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   FOOTER — the exit mirror: a status line, not a sitemap.
+   ========================================================================== */
+.site-footer {
+  margin-top: var(--s-5);
+  padding: var(--s-4) 0 var(--s-6);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.36);
+}
+.foot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+.foot-id {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 52ch;
+}
+.foot-id .mark-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.foot-id p {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+.foot-id b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.foot-files {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.foot-files b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.foot-files .sep {
+  color: var(--rail);
+}
+
+/* ==========================================================================
+   RESPONSIVE — a terminal row truncates at the wall, it never pushes it.
+   ========================================================================== */
+/* A short desktop or zoomed viewport needs the same reading space as a narrow
+   screen. The header scrolls away with the document in either case. */
+@media (max-width: 760px), (max-height: 480px) {
+  .band {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .id-band {
+    justify-content: flex-start;
+    font-size: 0.92rem;
+  }
+  .id-arm-left {
+    display: none;
+  }
+
+  /* The status wraps between its facts and never cuts one: a narrow page and
+     a printed one have no sideways scroll to bring a clipped fact back. Each
+     fact moves to the next line whole; only a fact wider than the row breaks
+     inside itself. */
+  .band-status {
+    row-gap: 0.2rem;
+    padding-bottom: 4px;
+  }
+  .band-status > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .enc-body {
+    padding-left: 10px;
+  }
+}
+
+/* ==========================================================================
+   PRINT — an export is a document, and a document gets printed. The arms, the
+   titles in the heading ink and the gauges print as drawn; the paper token
+   table is emitted beside this sheet.
+   ========================================================================== */
+@media print {
+  .band {
+    position: static;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .enclosure {
+    padding-block: 14pt;
+    break-inside: auto;
+  }
+  /* A section's title stays with the body it opens, and its caveat with the
+     body it closes; nothing glues a caveat to the next section's title. */
+  .enc-open,
+  .enc-heading {
+    break-after: avoid;
+  }
+  .enc-close {
+    break-before: avoid;
+  }
+  .caveat {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 16mm;
+  }
+}
+
+/* ==========================================================================
+   FORCED COLOURS — the browser throws the palette away. Everything the page
+   distinguishes has to survive as glyph, word, weight and BORDER. The
+   enclosures' arms are glyphs, so they survive as drawn.
+   ========================================================================== */
+@media (forced-colors: active) {
+  /* The gauge is text, so it survives — but its two runs distinguish
+     themselves by hue, which is gone. Underline the filled run: the rungs
+     are already different glyphs, and this keeps the boundary readable when
+     every ink is the same. */
+  .gauge b {
+    text-decoration: underline;
+  }
+  .caveat {
+    border-left: 3px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================================
+   The base sheet the tabular HTML exports are set in.
+
+   It authors no colour and no type scale. Every value it uses is a
+   custom property: the palette comes from asc_brand::web at
+   render time, the geometry from the shared chrome sheet. That is
+   the whole point — the sheet this replaced held its own 46-line
+   copy of a palette, and a copy is a thing that drifts.
+
+   One appearance. tirion is a terminal product painted on one
+   ground; the light values are what @media print swaps in, because
+   printing is the only place a tirion surface is ink on paper.
+   ============================================================ */
+
+* ,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.session {
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding: var(--s-4) var(--gutter) var(--s-6);
+}
+/* All six levels: a rendered answer brings `h4`–`h6` onto the page, and the
+   user-agent default they would otherwise keep is a 1.67em margin on both
+   sides — a hole under every subheading. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+h1 {
+  font-size: var(--t-section);
+}
+h2 {
+  font-size: var(--t-sub);
+}
+p {
+  margin: 0;
+  color: var(--prose);
+}
+a {
+  color: inherit;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+
+.session-header {
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.42);
+}
+.session-header h1 {
+  margin-bottom: var(--s-2);
+}
+.meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  color: var(--faint);
+}
+.meta dt {
+  letter-spacing: 0.06em;
+}
+.meta dd {
+  margin: 0;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.redaction-warning {
+  margin: 0 0 var(--s-4);
+  padding-left: var(--enc-inset);
+  border-left: 2px solid var(--warn);
+  color: var(--text-dim);
+  font-size: 0.92rem;
+}
+
+.performance {
+  margin-bottom: var(--s-4);
+  overflow-x: auto;
+}
+.perf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin: var(--s-3) 0;
+}
+.perf-stat {
+  padding: 0.5rem 0.7rem;
+  background: var(--bg-soft);
+  border: 1px solid rgb(var(--line-rgb) / 0.34);
+  border-radius: var(--radius);
+}
+.perf-stat span {
+  display: block;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.06em;
+}
+.perf-stat strong {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+.perf-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6rem 0 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.perf-table th,
+.perf-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgb(var(--rail-rgb) / 0.7);
+  text-align: left;
+  vertical-align: top;
+  color: var(--text-dim);
+}
+.perf-table th {
+  color: var(--faint);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.perf-detail summary {
+  margin: 0.5rem 0;
+  cursor: pointer;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+.perf-detail summary:hover {
+  color: var(--text);
+}
+.perf-note {
+  margin: 0 0 0.5rem;
+  max-width: 80ch;
+  color: var(--faint);
+  font-size: var(--t-micro);
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* ---- the answer, rendered ------------------------------------------------
+   Prose is set in the sans face and measured in ch, because this is the one
+   block on the page a person reads rather than scans. Everything structural
+   inside it — headings, code, table chrome — stays mono. */
+.content.prose {
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.66;
+}
+.content.prose > * + * {
+  margin-top: 0.9rem;
+}
+.content.prose p,
+.content.prose ul,
+.content.prose ol,
+.content.prose blockquote {
+  max-width: 72ch;
+  color: var(--prose);
+}
+.content.prose h3,
+.content.prose h4,
+.content.prose h5,
+.content.prose h6 {
+  margin: var(--s-3) 0 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--t-sub);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.content.prose strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.content.prose ul,
+.content.prose ol {
+  padding-left: 1.2rem;
+}
+.content.prose li {
+  margin: 0.2rem 0;
+}
+.content.prose li::marker {
+  color: var(--rail);
+}
+.content.prose li > ul,
+.content.prose li > ol {
+  margin-top: 0.2rem;
+}
+.content.prose blockquote {
+  margin-left: 0;
+  padding-left: var(--enc-inset);
+  border-left: 1px solid var(--rail);
+}
+.content.prose code {
+  padding: 0.05em 0.32em;
+  background: var(--surface);
+  border: 1px solid rgb(var(--cyan-rgb) / 0.26);
+  border-radius: var(--radius);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.92em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.content.prose hr {
+  height: 0;
+  margin: var(--s-3) 0;
+  border: 0;
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.8);
+}
+pre.md-code {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  max-width: 100%;
+  background: var(--bg-soft);
+  border: 1px solid rgb(var(--line-rgb) / 0.34);
+  border-radius: var(--radius);
+  overflow: auto;
+}
+pre.md-code code {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+/* The fence's language, printed where a syntax highlighter would have been.
+   The export ships no highlighter: a colour table for forty grammars is a
+   second product, and the label is what a reader actually needed. */
+pre.md-code[data-lang]::before {
+  content: attr(data-lang);
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.08em;
+}
+table.md-table {
+  width: auto;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+table.md-table th,
+table.md-table td {
+  padding: 0.3rem 0.7rem 0.3rem 0;
+  border-bottom: 1px solid rgb(var(--rail-rgb) / 0.7);
+  text-align: left;
+  vertical-align: top;
+  color: var(--text-dim);
+}
+table.md-table th {
+  color: var(--faint);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+/* A URL the page will not fetch. It is still the address, so it stays legible
+   and selectable; it just never becomes something to click. */
+.md-url {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.content.prose a {
+  color: var(--cyan);
+  text-decoration: none;
+  border-bottom: 1px dotted rgb(var(--cyan-rgb) / 0.6);
+}
+
+.tool-args {
+  margin: 0.5rem 0;
+}
+.tool-args summary {
+  cursor: pointer;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tool-args summary:hover {
+  color: var(--text);
+}
+.tool-args pre,
+.tool-output {
+  margin: 0.4rem 0 0;
+  padding: 0.55rem 0.7rem;
+  background: var(--bg-soft);
+  border: 1px solid rgb(var(--line-rgb) / 0.34);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow: auto;
+}
+.tool-args pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-output .ansi-line {
+  white-space: pre;
+}
+.msg-lifecycle .detail {
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+
+.session-footer {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.36);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+}
+
+@media (max-width: 760px) {
+  .msg-subagent {
+    margin-left: 10px;
+  }
+  .meta {
+    grid-template-columns: 1fr;
+  }
+  .meta dt {
+    margin-top: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* An export is a document, and a document gets printed. The token swap that
+   turns the page to ink on paper is emitted beside this sheet; these are the
+   rules colour cannot express. */
+@media print {
+  body {
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  .session {
+    padding: 0;
+  }
+  .msg,
+  .perf-stat,
+  .perf-table tr,
+  .row {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  .role {
+    break-after: avoid;
+  }
+  .tool-output,
+  .tool-args pre,
+  pre.md-code {
+    max-height: none;
+    overflow: visible;
+  }
+  /* Folded evidence prints folded. A reader who opened a section gets it;
+     nobody gets four hundred tool cards they did not ask for. */
+  details:not([open]) > *:not(summary) {
+    display: none;
+  }
+  @page {
+    margin: 16mm;
+  }
+}
+
+/* A forced-colour mode throws the palette away, and it discards background
+   images first. Everything this document distinguishes has to survive as
+   border, glyph and word. */
+@media (forced-colors: active) {
+  .msg,
+  .redaction-warning {
+    border-left: 1px solid CanvasText;
+  }
+  .perf-stat,
+  .perf-table th,
+  .perf-table td,
+  .tool-output,
+  .tool-args pre,
+  pre.md-code,
+  code {
+    border-color: CanvasText;
+  }
+}
+
+/* ==========================================================================
+   THE COST REPORT, on top of the shared chrome.
+
+   The chrome sheet gives this page its band, its windows and its ramp. What is left is the one thing this page has that the session page
+   does not: a document made almost entirely of NUMBERS.
+
+   So the rules below are mostly typesetting. Every figure sets in tabular
+   figures so a column of them stacks; saved money in the total takes the ok
+   ink, the colour a done result takes on every tirion surface, and nothing else
+   does; and the one distinction the page cannot afford to lose — whether a
+   row is in the total — is carried by its group's heading, by the words
+   beside its figure, and only then by hue.
+
+   This sheet authors no colour and no type scale.
+   ========================================================================== */
+
+main {
+  display: block;
+}
+html {
+  scroll-padding-top: 9rem;
+}
+.enclosure,
+.band-status,
+.report-nav,
+.foot-grid {
+  width: min(var(--column), 78rem, 100%);
+}
+.report-skip {
+  position: absolute;
+  top: 0.5rem;
+  left: var(--gutter);
+  z-index: 50;
+  padding: var(--s-2);
+  transform: translateY(-200%);
+  background: var(--surface);
+  color: var(--text);
+}
+.report-skip:focus {
+  transform: none;
+}
+
+/* ==========================================================================
+   THE HEADLINE — the one line a reader who never scrolls still gets, the lead
+   of the Savings window that opens the page.
+   ========================================================================== */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  column-gap: var(--s-5);
+}
+.report-lead {
+  grid-column: 1;
+  max-width: 32ch;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--t-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+/* The spend that never happened, in the ok ink saved money takes: the one
+   figure on the page a reader is invited to take as the product's claim. A
+   total that cost more than it saved takes the warn ink instead. */
+.report-lead strong {
+  color: var(--ok);
+  font-weight: 600;
+}
+.report-lead strong.lead-cost {
+  color: var(--warn);
+}
+/* What this document is and how its figures were made — prose about the claim
+   above, so it takes no hue. */
+.report-summary {
+  grid-column: 1;
+  max-width: 76ch;
+  margin: var(--s-3) 0 0;
+  color: var(--prose);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+/* One-sentence statements under the receipt: the bytes line, the provider
+   bridge. Same register as the summary, slightly quieter. */
+.report-note {
+  grid-column: 1 / -1;
+  max-width: 76ch;
+  margin: var(--s-3) 0 0;
+  color: var(--text-dim);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+.report-note b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The marker that walks a reader to a numbered note at the foot. Small and
+   quiet: it must be findable, never louder than the figure it qualifies. */
+.note-ref {
+  font-size: 0.62em;
+  line-height: 0;
+  letter-spacing: 0;
+  vertical-align: super;
+}
+.note-ref a {
+  color: var(--faint);
+  text-decoration: none;
+}
+.note-ref a:hover,
+.note-ref a:focus-visible {
+  color: var(--link);
+}
+
+/* The numbered notes themselves, at the foot. Each is one block of prose led
+   by its number, and the body text takes no hue. */
+.notes {
+  max-width: 76ch;
+  margin-top: var(--s-2);
+}
+.note {
+  margin-top: 0.7rem;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid rgb(var(--rail-rgb) / 0.4);
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.note-num {
+  margin-right: 0.6rem;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the report covers, as a status block rather than a form. */
+.meta {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 0;
+  margin: var(--s-4) 0 0;
+  max-width: 76rem;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+.meta dt {
+  padding: 0.3rem 1rem 0.3rem 0;
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.55);
+  color: var(--faint);
+  letter-spacing: 0.04em;
+}
+.meta dd {
+  margin: 0;
+  padding: 0.3rem 0;
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.55);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* The bill comparison: the same key/value idiom, promoted to the hero. Its
+   values are the figures a reader came for, so they take full text weight —
+   though never the ok ink, which stays with the one claim in the lead. */
+.receipt {
+  grid-column: 2;
+  grid-row: 2 / 5;
+  align-self: start;
+  align-items: baseline;
+  margin: 0;
+  padding-left: var(--s-4);
+  border-left: 1px solid rgb(var(--line-rgb) / 0.34);
+  /* A label keeps room for its words, and a long figure wraps between them
+     rather than pushing the labels down to a word a line or the panel past
+     the page. */
+  grid-template-columns: minmax(8rem, 1fr) minmax(min-content, max-content);
+}
+.receipt dt,
+.receipt dd {
+  padding-block: var(--s-3);
+  border-top: 0;
+}
+.receipt dt:first-of-type,
+.receipt dd:first-of-type {
+  border-top: 0;
+}
+.receipt dd {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+  font-size: var(--t-sub);
+  overflow-wrap: normal;
+}
+.receipt dd.receipt-unavailable {
+  max-width: 18ch;
+  font-size: 0.86rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* ==========================================================================
+   THE TABLES — the report's evidence.
+   ========================================================================== */
+/* A terminal row truncates at the wall. A nine-column table has nowhere to
+   truncate to and no column it can afford to drop, so it keeps every column
+   and scrolls sideways as one piece if the window is narrower than the facts. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgb(var(--line-rgb) / 0.34);
+  border-radius: var(--radius);
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+.table-hint {
+  display: none;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  min-width: 54rem;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.report-table th,
+.report-table td {
+  padding: 0.8rem 0.75rem;
+  border-bottom: 1px solid rgb(var(--rail-rgb) / 0.55);
+  text-align: left;
+  vertical-align: top;
+  color: var(--text-dim);
+}
+.report-table th {
+  background: var(--bg-soft);
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.34);
+  color: var(--faint);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+.report-table tbody tr:hover td {
+  background: var(--bg-soft);
+}
+/* Figures never wrap: a byte count broken across two lines stops being one
+   number. Words are what give, because a wrapped word is still the word. */
+.report-table th.num,
+.report-table td.num {
+  text-align: right;
+  padding-right: 0.9rem;
+  white-space: nowrap;
+}
+.report-table th.num {
+  white-space: normal;
+}
+/* The mark column: one cell wide, ink only. It marks a saving in the total
+   that cost more than it saved, and nothing else. */
+.report-table th.c-mark,
+.report-table td.c-mark {
+  width: 1.4em;
+  padding-right: 0.5rem;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.report-table tr[data-net-cost="true"] .c-mark {
+  color: var(--warn);
+  font-weight: 700;
+}
+/* A model is an identity, not a sentence: it breaks anywhere rather than
+   pushing the columns beside it off the page. */
+.report-table td.c-name {
+  max-width: 24rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+/* A workspace's facts under its name, as the apps list them: its folder, its
+   worktrees, what is gone of it. Quieter than the name they qualify. */
+.report-table td.c-name .c-detail {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--faint);
+  font-size: 0.9em;
+}
+.report-table td.c-cover,
+.report-table td.c-reduced {
+  color: var(--faint);
+}
+.report-table td.c-cover {
+  max-width: 14rem;
+}
+
+/* ---- in the total, or not ------------------------------------------------
+   Said in words first, and the page still reads with the hue gone:
+     the heading   each group outside the total says so above its table
+     the words     `not in the total` beside every figure outside it, in the
+                   money cell itself, because that is where the mistake
+                   would be made
+     the hue       the ok ink on money in the total, the quiet ink on every
+                   row outside it: a standard feature's and the provider's
+                   cache alike, whatever their figures did
+   Only a row in the total that cost more than it saved carries a mark: `∆`
+   in bold warn.                                                            */
+.report-table tr[data-whose="tirion"] .c-usd {
+  color: var(--ok);
+  font-weight: 600;
+}
+.report-table tr[data-whose="common"] td,
+.report-table tr[data-whose="provider"] td {
+  color: var(--faint);
+}
+.report-table tr[data-whose="common"] .c-name,
+.report-table tr[data-whose="provider"] .c-name,
+.report-table tr[data-whose="common"] .c-usd,
+.report-table tr[data-whose="provider"] .c-usd {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* The words beside a figure outside the total are information, not a
+   problem, so they take the quiet ink rather than the warn ink. */
+.c-excluded {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--faint);
+  font-size: 0.9em;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+/* The total closes the group in the total: ruled off from its rows, and set
+   in the weight of the figure the report leads with. */
+.report-table tfoot td {
+  border-top: 1px solid rgb(var(--line-rgb) / 0.44);
+  border-bottom: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+/* Money that was never recorded, and money that was. The ink belongs to the
+   figure, never to the em dash standing in for a figure nobody has. */
+.report-table .c-usd {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.report-table tr[data-net-cost="true"] .c-usd {
+  color: var(--warn);
+}
+.c-net-cost {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: var(--t-micro);
+  font-weight: 400;
+}
+
+.empty {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   THE METERS — a proportion, ruled in the weight ramp.
+
+   These rows used to be rectangles: a track and a fill, drawn in CSS widths.
+   A rectangle is not part of this product's vocabulary, and a rectangle whose
+   length is the only thing it says cannot be counted, printed, or read aloud.
+   The ramp can be all three.
+   ========================================================================== */
+.bar-chart {
+  margin-top: var(--s-4);
+}
+/* The right footer column runs to prose here, where the session page's is a
+   list of filenames. It takes the measure its sibling already has. */
+.foot-files {
+  max-width: 52ch;
+}
+.bar-rows {
+  display: grid;
+  gap: 0;
+  margin-top: var(--s-2);
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) max-content minmax(0, 8rem);
+  gap: 0 1.1rem;
+  align-items: baseline;
+  padding: 0.26rem 0;
+  font-family: var(--mono);
+}
+.bar-row + .bar-row {
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.4);
+}
+.bar-label {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.bar-value {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A mechanism that ADDED to the surface it was meant to shrink is a real
+   outcome. The figure already carries its minus; the meter leaves the ok ink,
+   because ok here means a reduction. */
+.bar-row[data-sign="added"] .gauge b {
+  color: var(--warn);
+}
+.bar-row[data-sign="added"] .bar-value {
+  color: var(--warn);
+}
+.report-details {
+  margin-top: var(--s-3);
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.34);
+}
+.report-details > summary {
+  min-height: 44px;
+  padding: var(--s-2) 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.report-details > summary:hover {
+  color: var(--text);
+}
+.report-details > summary::marker {
+  color: var(--structure);
+}
+.report-details .bar-chart {
+  margin: var(--s-3) 0 var(--s-4);
+}
+.note:target {
+  padding-inline: var(--s-2);
+  background: var(--bg-soft);
+  border-left: 2px solid var(--link);
+}
+
+@media (max-width: 1100px) {
+  .table-hint {
+    display: block;
+    margin-bottom: var(--s-2);
+    color: var(--faint);
+    font-size: var(--t-micro);
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE — a terminal row truncates at the wall, it never pushes it. A
+   table of nine columns has nowhere to truncate to, so it scrolls sideways as
+   one piece rather than reflowing into nine unlabelled fragments.
+   ========================================================================== */
+@media (max-width: 760px), (max-height: 480px) {
+  html {
+    scroll-padding-top: var(--s-3);
+  }
+}
+
+@media (max-width: 760px) {
+  .hero {
+    display: block;
+    padding-top: var(--s-4);
+  }
+  .meta.receipt {
+    margin-top: var(--s-4);
+    padding-left: 0;
+    border-left: 0;
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .meta.receipt dt,
+  .meta.receipt dd {
+    padding-block: var(--s-2);
+    border-top: 0;
+  }
+  .meta {
+    grid-template-columns: 1fr;
+  }
+  .meta dd {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .bar-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .bar-row .gauge {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .bar-row .bar-value {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media print {
+  .band .report-nav,
+  .report-skip,
+  .table-hint {
+    display: none;
+  }
+  .report-table tr,
+  .bar-row {
+    break-inside: avoid;
+  }
+  .report-table th,
+  .enc-head h2 {
+    break-after: avoid;
+  }
+  /* The frame is a container on paper, so how its table breaks follows the
+     width the frame prints at, whatever paper, margins or scale set it. */
+  .table-scroll {
+    overflow-x: visible;
+    container-type: inline-size;
+  }
+  .table-scroll:focus-visible {
+    outline: none;
+  }
+  /* Paper cannot scroll, so a table fits its frame. Its headings and its
+     money keep the proportion to its cells they have on screen: at their
+     screen sizes they would outgrow the 8pt cells, and the headings would
+     push the widest tables past a Letter or A4 frame. A cell wraps between
+     its words. */
+  .report-table {
+    min-width: 0;
+    font-size: 8pt;
+  }
+  .report-table th,
+  .report-table td {
+    padding: 0.4rem;
+  }
+  .report-table th {
+    font-size: 0.9em;
+  }
+  .report-table .c-usd {
+    font-size: 1.08em;
+  }
+  .report-table .c-net-cost {
+    font-size: 0.84em;
+  }
+  .report-table td.num,
+  .report-table .c-excluded {
+    white-space: normal;
+  }
+  /* A frame narrower than an A4 page's cannot hold the widest table's words
+     side by side. There a word breaks inside itself rather than cross the
+     frame, and a figure still keeps to its own spaces. */
+  @container (max-width: 580px) {
+    .report-table th,
+    .report-table td {
+      overflow-wrap: anywhere;
+    }
+    .report-table td.num {
+      overflow-wrap: normal;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .report-table th,
+  .report-table td,
+  .bar-row + .bar-row,
+  .meta dt,
+  .meta dd {
+    border-color: CanvasText;
+  }
+  /* The exclusion note loses its hue, so it keeps its box. */
+  .c-excluded {
+    border: 1px solid CanvasText;
+    padding: 0 0.3em;
+  }
+}
+
+.report-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-4);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--s-2);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+}
+.report-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.report-nav a:hover,
+.report-nav a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+</style>
+</head>
+<body class="theme-dark">
+<a class="report-skip" href="#cost-overview">Skip to savings report</a>
+<header class="band">
+  <div class="id-band">
+    <span class="id-arm id-arm-left"><span class="enc-arm" aria-hidden="true">╶──━━</span></span>
+    <span class="id-brand" aria-hidden="true"><svg viewBox="49.56 49.56 195.59 172.47" width="18" height="16"><path d="M245.15,147.35c-46.17-15.39-82.4-51.62-97.79-97.79h0s0,0,0,0c-15.39,46.17-51.62,82.4-97.79,97.79h0c38.15,12.72,69.49,39.66,87.92,74.68v-5.95c0-30.53-19.03-58.05-47.82-68.21-.51-.18-1.02-.36-1.54-.53,27.97-9.32,49.91-31.27,59.24-59.24,9.32,27.97,31.27,49.91,59.24,59.24-.52.17-1.03.35-1.54.53-28.79,10.16-47.82,37.67-47.82,68.21v5.95c18.43-35.02,49.78-61.97,87.92-74.68h0Z" fill="var(--shimmer)"/><path d="M147.35,182.45h0c-5.52-16.57-18.52-29.57-35.09-35.09h0s0,0,0,0c16.57-5.52,29.57-18.52,35.09-35.09h0s0,0,0,0c5.52,16.57,18.52,29.57,35.09,35.09h0s0,0,0,0c-16.57,5.52-29.57,18.52-35.09,35.09h0Z" fill="var(--shimmer)"/></svg></span>
+    <span class="wordmark">tirion</span>
+    <span class="id-arm id-arm-right"><span class="enc-arm" aria-hidden="true">━━──╴</span></span>
+  </div>
+  <p class="band-status">
+    <span>cost report</span>
+    <span class="sep">·</span><span>2026-12-23 18:55</span>
+    <span class="sep">·</span><span>tirion 0.5.0.983+a793bae22837</span>
+  </p>
+  <nav class="report-nav" aria-label="Cost report sections">
+    <a href="#cost-overview">Overview</a>
+    <a href="#h-mechanism">Savings</a>
+    <a href="#h-route">Models</a>
+    <a href="#h-time">History</a>
+    <a href="#h-fine">How figures are counted</a>
+  </nav>
+</header>
+<main id="cost-overview" tabindex="-1">
+<section class="enclosure" aria-labelledby="h-report">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><span class="enc-title">Savings</span><span class="enc-state">C:\Users\Balagowni Jaisheesh\Desktop\Projects\NightShift <span class="sep">·</span> since Dec 19</span></div>
+  <div class="enc-body hero">
+    <h1 class="report-lead" id="h-report">Tirion saved an estimated <strong>$222.83</strong> in C:\Users\Balagowni Jaisheesh\Desktop\Projects\NightShift, across 344 sessions. Some savings have no price yet.</h1>
+    <p class="report-summary">Savings across your sessions: recorded spend, the cost without these savings, and which savings made the difference. Dollar savings are estimates from published provider rates<sup class="note-ref"><a href="#note-1">1</a></sup>, not invoice totals. Numbered notes explain how each figure is worked out.</p>
+    <dl class="meta receipt">
+      <dt>Recorded spend<sup class="note-ref"><a href="#note-2">2</a></sup></dt><dd>$380.09</dd>
+      <dt>Without these savings<sup class="note-ref"><a href="#note-3">3</a></sup></dt><dd>about $602.91</dd>
+      <dt>Savings with a price<sup class="note-ref"><a href="#note-1">1</a></sup></dt><dd>$222.83</dd>
+      <dt>Made of</dt><dd>$231.96 saved minus $9.13 cost</dd>
+      <dt>Estimated cut</dt><dd class="receipt-unavailable">Unavailable: some savings have no price yet.</dd>
+    </dl>
+    <p class="report-note">Along the way Tirion kept 648.2 MiB out of model input<sup class="note-ref"><a href="#note-4">4</a></sup>.</p>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">estimates from published provider rates, not invoice totals</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-mechanism">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-mechanism">What saved money</h2><span class="enc-state">17 in the total · 13 not in the total</span></div>
+  <div class="enc-body">
+    <p class="enc-lead"><span class="m-ok">$222.83 saved</span> <span class="sep">·</span> $231.96 saved minus $9.13 cost <span class="sep">·</span> some have no price yet</p>
+    <div class="enc-head">
+      <p>Every saving Tirion recorded since Dec 19<sup class="note-ref"><a href="#note-5">5</a></sup>, what it reduced, and what it was worth.</p>
+    </div>
+    <p class="table-hint">Scroll the table to see every column.</p>
+    <div class="table-scroll" role="region" aria-labelledby="h-mechanism" tabindex="0">
+      <table class="report-table">
+        <thead><tr><th class="c-mark" aria-hidden="true"></th><th>Saving</th><th class="num">Net<sup class="note-ref"><a href="#note-1">1</a></sup><sup class="note-ref"><a href="#note-6">6</a></sup></th><th>Events priced<sup class="note-ref"><a href="#note-7">7</a></sup></th><th class="num">Events</th><th>Kind</th><th class="num">Bytes kept out<sup class="note-ref"><a href="#note-4">4</a></sup></th><th class="num">Net tokens<sup class="note-ref"><a href="#note-1">1</a></sup></th></tr></thead>
+        <tbody>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Shorter tool descriptions: built-in tools</td><td class="num c-usd">$195.70</td><td class="c-cover">every saving has a price</td><td class="num">2,655</td><td class="c-reduced">model input</td><td class="num">505.1 MiB</td><td class="num">179,836,672 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Large-output previews: the part other agents send</td><td class="num c-usd">$30.91</td><td class="c-cover">every saving has a price</td><td class="num">3,700</td><td class="c-reduced">model input</td><td class="num">132.0 MiB</td><td class="num">50,780,297 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Cheaper models for subagents</td><td class="num c-usd">$1.91</td><td class="c-cover">42 of 50 savings have a price</td><td class="num">50</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Trim older tool results</td><td class="num c-usd">$1.73</td><td class="c-cover">every saving has a price</td><td class="num">131</td><td class="c-reduced">model input</td><td class="num">14.4 MiB</td><td class="num">4,897,813 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Shorten long text output: plain text</td><td class="num c-usd">$0.76</td><td class="c-cover">every saving has a price</td><td class="num">4,346</td><td class="c-reduced">model input</td><td class="num">2.3 MiB</td><td class="num">835,571 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Mark outdated code reads</td><td class="num c-usd">$0.48</td><td class="c-cover">every saving has a price</td><td class="num">116</td><td class="c-reduced">model input</td><td class="num">3.9 MiB</td><td class="num">1,724,404 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Drop outdated tool output</td><td class="num c-usd">$0.28</td><td class="c-cover">every saving has a price</td><td class="num">79</td><td class="c-reduced">model input</td><td class="num">3.0 MiB</td><td class="num">1,308,126 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Repeats replaced by a note</td><td class="num c-usd">$0.15</td><td class="c-cover">every saving has a price</td><td class="num">570</td><td class="c-reduced">model input</td><td class="num">757.0 KiB</td><td class="num">231,147 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Command summaries</td><td class="num c-usd">$0.01</td><td class="c-cover">every saving has a price</td><td class="num">270</td><td class="c-reduced">model input</td><td class="num">36.3 KiB</td><td class="num">16,261 fewer</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Filter command noise</td><td class="num c-usd">$0.000296</td><td class="c-cover">every saving has a price</td><td class="num">200</td><td class="c-reduced">model input</td><td class="num">663 B</td><td class="num">277 fewer</td></tr>
+        <tr data-whose="tirion" data-net-cost="true"><td class="c-mark" aria-hidden="true">∆</td><td class="c-name">Model routing</td><td class="num c-usd">$0.03 <span class="c-net-cost">cost</span></td><td class="c-cover">58 of 65 savings have a price</td><td class="num">65</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="tirion" data-net-cost="true"><td class="c-mark" aria-hidden="true">∆</td><td class="c-name">Saved outputs read back</td><td class="num c-usd">$0.47 <span class="c-net-cost">cost</span></td><td class="c-cover">every saving has a price</td><td class="num">2,245</td><td class="c-reduced">model input</td><td class="num">-2.2 MiB</td><td class="num">872,260 more</td></tr>
+        <tr data-whose="tirion" data-net-cost="true"><td class="c-mark" aria-hidden="true">∆</td><td class="c-name">Shortened results read again</td><td class="num c-usd">$0.74 <span class="c-net-cost">cost</span></td><td class="c-cover">every saving has a price</td><td class="num">314</td><td class="c-reduced">model input</td><td class="num">-4.3 MiB</td><td class="num">2,235,245 more</td></tr>
+        <tr data-whose="tirion" data-net-cost="true"><td class="c-mark" aria-hidden="true">∆</td><td class="c-name">Large-output previews: read back, the part other agents send</td><td class="num c-usd">$1.39 <span class="c-net-cost">cost</span></td><td class="c-cover">every saving has a price</td><td class="num">1,269</td><td class="c-reduced">model input</td><td class="num">-6.7 MiB</td><td class="num">2,438,957 more</td></tr>
+        <tr data-whose="tirion" data-net-cost="true"><td class="c-mark" aria-hidden="true">∆</td><td class="c-name">Steps spent reading saved outputs</td><td class="num c-usd">$2.16 <span class="c-net-cost">cost</span></td><td class="c-cover">35 of 36 savings have a price</td><td class="num">36</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="tirion" data-net-cost="true"><td class="c-mark" aria-hidden="true">∆</td><td class="c-name">Large-output previews: steps reading back, the part other agents send</td><td class="num c-usd">$4.31 <span class="c-net-cost">cost</span></td><td class="c-cover">24 of 25 savings have a price</td><td class="num">25</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Memory reuse</td><td class="num c-usd">—</td><td class="c-cover">21 with no dollar value</td><td class="num">21</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+        <tfoot><tr class="report-total" data-whose="tirion"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Total</td><td class="num c-usd c-total">$222.83</td><td class="c-cover">16,054 of 16,071 savings have a price · 21 with no dollar value</td><td class="num">16,092</td><td class="c-reduced"></td><td class="num"></td><td class="num"></td></tr></tfoot>
+      </table>
+    </div>
+    <h3 class="enc-heading" id="h-also-saved">Also saved · standard features, not in the total</h3>
+    <p class="table-hint">Scroll the table to see every column.</p>
+    <div class="table-scroll" role="region" aria-labelledby="h-also-saved" tabindex="0">
+      <table class="report-table">
+        <thead><tr><th class="c-mark" aria-hidden="true"></th><th>Saving</th><th class="num">Net<sup class="note-ref"><a href="#note-1">1</a></sup></th><th>Events priced<sup class="note-ref"><a href="#note-7">7</a></sup></th><th class="num">Events</th><th>Kind</th><th class="num">Bytes kept out<sup class="note-ref"><a href="#note-4">4</a></sup></th><th class="num">Net tokens<sup class="note-ref"><a href="#note-1">1</a></sup></th></tr></thead>
+        <tbody>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Compact earlier turns automatically</td><td class="num c-usd">$37.25 <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">139</td><td class="c-reduced">model input</td><td class="num">252.4 MiB</td><td class="num">62,606,931 fewer</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Large-output previews</td><td class="num c-usd">$17.04 <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">1,654</td><td class="c-reduced">model input</td><td class="num">61.7 MiB</td><td class="num">20,989,861 fewer</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Subagents instead of your conversation</td><td class="num c-usd">$11.17 <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">132 of 190 savings have a price</td><td class="num">190</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Shorter tool descriptions</td><td class="num c-usd">$7.45 <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">2,195</td><td class="c-reduced">model input</td><td class="num">50.2 MiB</td><td class="num">17,773,894 fewer</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Fix small tool-call mistakes: retries saved</td><td class="num c-usd">$1.75 <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">2</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Large-output previews: read back</td><td class="num c-usd">$1.19 <span class="c-net-cost">cost</span> <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">3,042</td><td class="c-reduced">model input</td><td class="num">-5.3 MiB</td><td class="num">2,122,942 more</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Include subagent transcripts off: read back</td><td class="num c-usd">$1.39 <span class="c-net-cost">cost</span> <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">1,096</td><td class="c-reduced">model input</td><td class="num">-7.0 MiB</td><td class="num">3,153,122 more</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Include subagent transcripts off: steps</td><td class="num c-usd">$2.55 <span class="c-net-cost">cost</span> <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">11 of 12 savings have a price</td><td class="num">12</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Large-output previews: steps reading back</td><td class="num c-usd">$3.83 <span class="c-net-cost">cost</span> <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">51 of 52 savings have a price</td><td class="num">52</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Include subagent transcripts off</td><td class="num c-usd">$13.60 <span class="c-net-cost">cost</span> <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">744</td><td class="c-reduced">model input</td><td class="num">0 B</td><td class="num">38,196,719 more</td></tr>
+        <tr data-whose="common"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Large-output previews: compressed originals</td><td class="num c-usd">— <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></span></td><td class="c-cover">103 with no dollar value</td><td class="num">103</td><td class="c-reduced">local disk</td><td class="num">2.7 MiB</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 class="enc-heading" id="h-provider-cache">Provider cache · the provider&#x27;s discount and its charge for writing the cache, not in the total</h3>
+    <p class="table-hint">Scroll the table to see every column.</p>
+    <div class="table-scroll" role="region" aria-labelledby="h-provider-cache" tabindex="0">
+      <table class="report-table">
+        <thead><tr><th class="c-mark" aria-hidden="true"></th><th>Saving</th><th class="num">Net<sup class="note-ref"><a href="#note-1">1</a></sup></th><th>Events priced<sup class="note-ref"><a href="#note-7">7</a></sup></th><th class="num">Events</th><th>Kind</th><th class="num">Bytes kept out<sup class="note-ref"><a href="#note-4">4</a></sup></th><th class="num">Net tokens<sup class="note-ref"><a href="#note-1">1</a></sup></th></tr></thead>
+        <tbody>
+        <tr data-whose="provider"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Prompt caching: cache reads</td><td class="num c-usd">$1,770.23 <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-9">9</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">2,970</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr data-whose="provider"><td class="c-mark" aria-hidden="true"></td><td class="c-name">Prompt caching: cache writes</td><td class="num c-usd">$106.38 <span class="c-net-cost">cost</span> <span class="c-excluded">not in the total<sup class="note-ref"><a href="#note-9">9</a></sup></span></td><td class="c-cover">every saving has a price</td><td class="num">3,079</td><td class="c-reduced">none</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="report-details"><summary>Compare byte reductions</summary>    <div class="bar-chart">
+      <h3 class="enc-heading">Model input bytes kept out, by saving</h3>
+      <div class="bar-rows">
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Large-output previews: the part other agents send</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━</b><i>───────────</i></span>
+          <span class="bar-value">132.0 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Large-output previews · standard feature</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━━</b><i>──────────────</i></span>
+          <span class="bar-value">61.7 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="added">
+          <span class="bar-label">Saved outputs read back</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">-2.2 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Repeats replaced by a note</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">757.0 KiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Command summaries</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">36.3 KiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Filter command noise</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">663 B</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Shorter tool descriptions · standard feature</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━━</b><i>──────────────</i></span>
+          <span class="bar-value">50.2 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Compact earlier turns automatically · standard feature</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━━━━━━━━</b><i>────────</i></span>
+          <span class="bar-value">252.4 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Trim older tool results</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">14.4 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="added">
+          <span class="bar-label">Shortened results read again</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">-4.3 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Mark outdated code reads</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">3.9 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Drop outdated tool output</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">3.0 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Shorten long text output: plain text</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">2.3 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="added">
+          <span class="bar-label">Large-output previews: read back, the part other agents send</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">-6.7 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="added">
+          <span class="bar-label">Large-output previews: read back · standard feature</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">-5.3 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="added">
+          <span class="bar-label">Include subagent transcripts off: read back · standard feature</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">-7.0 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Shorter tool descriptions: built-in tools</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━━━━━━━━━━━━</b><i></i></span>
+          <span class="bar-value">505.1 MiB</span>
+        </div>
+      </div>
+    </div>
+    <div class="bar-chart">
+      <h3 class="enc-heading">Local disk bytes kept out, by saving</h3>
+      <div class="bar-rows">
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">Large-output previews: compressed originals · standard feature</span>
+          <span class="gauge" data-tone="neutral" aria-hidden="true"><b>━━━━━━━━━━━━━━━━</b><i></i></span>
+          <span class="bar-value">2.7 MiB</span>
+        </div>
+      </div>
+    </div>
+</details>
+    <p class="ledger-note">Several strategies share each of these rows: Saved outputs read back, Steps spent reading saved outputs, Repeats replaced by a note, Trim older tool results, Shortened results read again.</p>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">rows not in the total are shown beside it, never added to it</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-route">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-route">Savings by model</h2><span class="enc-state">8 models · 16,092 recorded savings events</span></div>
+  <div class="enc-body">
+    <p class="enc-lead">8 models</p>
+    <div class="enc-head">
+      <p>Reference detail, for checking a bill or a log: the savings in the total, one row per model; rows not in the total are left out. Where a request was answered by a different model than it asked for, or priced from a different rate card, the row says so.</p>
+    </div>
+    <p class="table-hint">Scroll the table to see every column.</p>
+    <div class="table-scroll" role="region" aria-labelledby="h-route" tabindex="0">
+      <table class="report-table">
+        <thead><tr><th>Model<sup class="note-ref"><a href="#note-10">10</a></sup></th><th class="num">Events</th><th class="num">Model input</th><th class="num">Model output</th><th class="num">Images</th><th class="num">Local disk</th><th class="num">Net tokens<sup class="note-ref"><a href="#note-1">1</a></sup></th><th class="num">Net<sup class="note-ref"><a href="#note-1">1</a></sup></th><th>Events priced<sup class="note-ref"><a href="#note-7">7</a></sup></th></tr></thead>
+        <tbody>
+        <tr><td class="c-name">claude_code/claude-haiku-5-5</td><td class="num">21</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">—</td><td class="num c-usd">—</td><td class="c-cover">21 with no dollar value</td></tr>
+        <tr><td class="c-name">claude_code/claude-haiku-5-5</td><td class="num">22</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">—</td><td class="num c-usd">$1.13</td><td class="c-cover">20 of 22 savings have a price</td></tr>
+        <tr><td class="c-name">claude_code/claude-opus-5-5</td><td class="num">65</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">—</td><td class="num c-usd">$0.04 <span class="c-net-cost">cost</span></td><td class="c-cover">58 of 65 savings have a price</td></tr>
+        <tr><td class="c-name">claude_code/claude-opus-5-5</td><td class="num">60</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">—</td><td class="num c-usd">$6.48 <span class="c-net-cost">cost</span></td><td class="c-cover">58 of 60 savings have a price</td></tr>
+        <tr><td class="c-name">claude_code/claude-sonnet-5-5</td><td class="num">29</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">—</td><td class="num c-usd">$0.79</td><td class="c-cover">23 of 29 savings have a price</td></tr>
+        <tr><td class="c-name">claude-plan/claude-haiku-5-5 · rate from anthropic</td><td class="num">10</td><td class="num">1.5 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">511,138 fewer</td><td class="num c-usd">$0.05</td><td class="c-cover">every saving has a price</td></tr>
+        <tr><td class="c-name">claude-plan/claude-opus-5-5 · rate from anthropic</td><td class="num">14,731</td><td class="num">579.0 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">210,532,035 fewer</td><td class="num c-usd">$217.60</td><td class="c-cover">every saving has a price</td></tr>
+        <tr><td class="c-name">claude-plan/claude-sonnet-5-5 · rate from anthropic</td><td class="num">1,154</td><td class="num">67.7 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">23,040,933 fewer</td><td class="num c-usd">$9.78</td><td class="c-cover">every saving has a price</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="report-details"><summary>Compare byte reductions</summary>    <div class="bar-chart">
+      <h3 class="enc-heading">Model input bytes kept out, by model</h3>
+      <div class="bar-rows">
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">claude-plan/claude-haiku-5-5 · rate from anthropic</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span>
+          <span class="bar-value">1.5 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">claude-plan/claude-opus-5-5 · rate from anthropic</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━━━━━━━━━━━━</b><i></i></span>
+          <span class="bar-value">579.0 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">claude-plan/claude-sonnet-5-5 · rate from anthropic</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━</b><i>──────────────</i></span>
+          <span class="bar-value">67.7 MiB</span>
+        </div>
+      </div>
+    </div>
+</details>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">each row is the model the requests asked for, and the one that answered when it differed</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-time">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-time">Savings over time</h2><span class="enc-state">5 days · 16,092 recorded savings events</span></div>
+  <div class="enc-body">
+    <div class="enc-head">
+      <p>Reference detail: the savings in the total, one row per day; rows not in the total are left out.</p>
+    </div>
+    <p class="table-hint">Scroll the table to see every column.</p>
+    <div class="table-scroll" role="region" aria-labelledby="h-time" tabindex="0">
+      <table class="report-table">
+        <thead><tr><th>Day (UTC)</th><th class="num">Events</th><th class="num">Model input</th><th class="num">Model output</th><th class="num">Images</th><th class="num">Local disk</th><th class="num">Net tokens<sup class="note-ref"><a href="#note-1">1</a></sup></th><th class="num">Net<sup class="note-ref"><a href="#note-1">1</a></sup></th><th>Events priced<sup class="note-ref"><a href="#note-7">7</a></sup></th></tr></thead>
+        <tbody>
+        <tr><td class="c-name">2026-12-19</td><td class="num">1,887</td><td class="num">114.3 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">41,549,954 fewer (from 1840 of 1887 events)</td><td class="num c-usd">$18.62</td><td class="c-cover">1,880 of 1,883 savings have a price · 4 with no dollar value</td></tr>
+        <tr><td class="c-name">2026-12-20</td><td class="num">7,421</td><td class="num">291.6 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">110,114,344 fewer (from 7334 of 7421 events)</td><td class="num c-usd">$71.16</td><td class="c-cover">7,411 of 7,418 savings have a price · 3 with no dollar value</td></tr>
+        <tr><td class="c-name">2026-12-21</td><td class="num">4,083</td><td class="num">138.4 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">47,529,013 fewer (from 4050 of 4083 events)</td><td class="num c-usd">$75.04</td><td class="c-cover">4,072 of 4,075 savings have a price · 8 with no dollar value</td></tr>
+        <tr><td class="c-name">2026-12-22</td><td class="num">1,680</td><td class="num">57.3 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">17,173,553 fewer (from 1668 of 1680 events)</td><td class="num c-usd">$46.80</td><td class="c-cover">1,676 of 1,679 savings have a price · 1 with no dollar value</td></tr>
+        <tr><td class="c-name">2026-12-23</td><td class="num">1,021</td><td class="num">46.6 MiB</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">0 B</td><td class="num">17,717,242 fewer (from 1003 of 1021 events)</td><td class="num c-usd">$11.21</td><td class="c-cover">1,015 of 1,016 savings have a price · 5 with no dollar value</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="report-details"><summary>Compare byte reductions</summary>    <div class="bar-chart">
+      <h3 class="enc-heading">Model input bytes kept out, over time</h3>
+      <div class="bar-rows">
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">2026-12-19</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━━━</b><i>─────────</i></span>
+          <span class="bar-value">114.3 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">2026-12-20</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━━━━━━━━━━━━</b><i></i></span>
+          <span class="bar-value">291.6 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">2026-12-21</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━━━━</b><i>────────</i></span>
+          <span class="bar-value">138.4 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">2026-12-22</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━</b><i>────────────</i></span>
+          <span class="bar-value">57.3 MiB</span>
+        </div>
+        <div class="bar-row" data-sign="kept-out">
+          <span class="bar-label">2026-12-23</span>
+          <span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━</b><i>─────────────</i></span>
+          <span class="bar-value">46.6 MiB</span>
+        </div>
+      </div>
+    </div>
+</details>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">dates are UTC · an exported report outlives the day it was written</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-fine">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-fine">The fine print</h2><span class="enc-state">what each figure counts</span></div>
+  <div class="enc-body">
+    <div class="enc-head">
+      <p>The rows here say how much of the money above is backed by a recorded price; the numbered notes are the exact meaning of every marked term. Nothing in this section changes a figure — it says precisely what each one counts.</p>
+    </div>
+    <dl class="meta">
+      <dt>What saved money, how much has a price<sup class="note-ref"><a href="#note-7">7</a></sup></dt><dd>16,054 of 16,071 savings have a price · 21 with no dollar value</dd>
+      <dt>Also saved · standard features, not in the total<sup class="note-ref"><a href="#note-8">8</a></sup></dt><dd>$52.10</dd>
+      <dt>Also saved, how much has a price<sup class="note-ref"><a href="#note-7">7</a></sup></dt><dd>9,066 of 9,126 savings have a price · 103 with no dollar value</dd>
+      <dt>Provider cache · the provider&#x27;s discount and its charge for writing the cache, not in the total<sup class="note-ref"><a href="#note-9">9</a></sup></dt><dd>$1,663.84</dd>
+      <dt>Provider cache, how much has a price<sup class="note-ref"><a href="#note-7">7</a></sup></dt><dd>every saving has a price</dd>
+    </dl>
+    <h3 class="enc-heading">Notes</h3>
+    <div class="notes">
+      <p class="note" id="note-1"><b class="note-num">1</b>Every saving on this page — dollars and tokens alike — is an estimate Tirion computes itself: the bytes and tokens each saving kept out, priced at the provider&#x27;s published rates at the time of each call. Nothing is read back from a provider invoice. Where a token estimate covers only part of a row&#x27;s events, the cell says so, e.g. “450 (from 2 of 7 events)”.</p>
+      <p class="note" id="note-2"><b class="note-num">2</b>“Recorded spend” is Tirion&#x27;s estimate for those sessions: each session keeps one running total of its provider calls, priced at the rates on file when the calls ran. A call with no rate on file adds nothing to that total, and the records do not say whether that happened. This is not an invoice total; provider billing adjustments are not reflected here.</p>
+      <p class="note" id="note-3"><b class="note-num">3</b>“Without these savings” is the recorded spend plus Tirion&#x27;s own priced savings: only the savings in the total are added, never a standard feature or the provider&#x27;s cache. When some of those savings have no price yet, the figure leaves them out, and it says “at least” only when every saving without a price saved money, so pricing it could only raise the figure. The cut is shown only when every saving in the total has a price, and is measured against this sum.</p>
+      <p class="note" id="note-4"><b class="note-num">4</b>“Kept out” counts bytes that never had to be sent, produced, or stored: model input is data omitted from requests to the model, model output is response data the model did not have to generate, images are image bytes cut before they are sent, and local disk is bytes kept off your disk. The four are reported separately because a sum across them has no single meaning; a category that recorded nothing is left off the summary line but keeps its column in the tables. Bytes that fit none of the four are counted apart as “other”.</p>
+      <p class="note" id="note-5"><b class="note-num">5</b>Only the last 90 days are counted: Tirion keeps 90 days of savings records, and anything older is in no figure on this page. The sessions counted are those whose spend falls inside the same 90 days; a session whose calls could not be priced records no spend and is left out.</p>
+      <p class="note" id="note-6"><b class="note-num">6</b>Each row is rounded to its own nearest cent, so the column can come to a cent more or less than the total.</p>
+      <p class="note" id="note-7"><b class="note-num">7</b>Each table row sums recorded savings events — one event each time a saving was made. An event has a price when a dollar rate for its model was on file as it was recorded. Events that save something no provider charges for — disk space, for example — have no dollar value by design, and are counted apart rather than making the priced share look incomplete.</p>
+      <p class="note" id="note-8"><b class="note-num">8</b>Each row under “Also saved” is a standard feature, so it is not in Tirion&#x27;s total. Coding tools commonly include these features.</p>
+      <p class="note" id="note-9"><b class="note-num">9</b>A prompt caching row is the provider&#x27;s discount, already in your bill, so it is never in Tirion&#x27;s total. The provider charges less when a request re-sends content it has recently cached, and charges extra to write that cache, as it would for any client sending the same request. Tirion sets this caching up and keeps it working, but the discount is the provider&#x27;s to grant and price. The Provider cache figure is the reads&#x27; discount less the writes&#x27; charge, so it reads as a cost when the writes cost more. The rows stay on the page so it can be lined up against a provider bill.</p>
+      <p class="note" id="note-10"><b class="note-num">10</b>Each model is named provider/model, as the request asked for it. Where the answer came from a different model, or the dollar estimate was priced from a different rate card, the row says so — “served by” and “rate from” name only the parts that differed, and “priced as” names the rate card&#x27;s own model name when it matches neither. A detail that was never recorded is not named at all, and “no rate found” means no published rate was on file for the model: its rows keep their byte counts but carry no dollar estimate.</p>
+    </div>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">nothing above is more certain than these notes say</span></div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-id">
+      <p class="mark-line"><span class="enc-arm" aria-hidden="true">╶──━━</span><span class="wordmark">tirion</span></p>
+      <p>Exported by tirion 0.5.0.983+a793bae22837 &middot; 17 in the total · 13 not in the total &middot; 8 models &middot; 5 days</p>
+      <p>This file is self-contained: no stylesheet, font, script or image is fetched when you open it.</p>
+    </div>
+    <div class="foot-files">
+      <p><b>how to read this</b></p>
+      <p>Every figure is what Tirion recorded, in the units it shows everywhere: dollars, sizes such as 4.0 KiB, and dates. A — where a figure would be means none was recorded — an absence, not a zero. A row that cost money says so in words, as in “$0.02 cost”, and a size with a minus sign is bytes the row added rather than kept out.</p>
+      <p>For a program, <b>tirion savings --json</b> carries the same figures in exact units.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
