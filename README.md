@@ -48,8 +48,10 @@ Three unattended nights on the real dayjs backlog checked 149 different issues. 
 | Night | Length | Issues checked | Already fixed | Still broken | Dev | Holdout | Cost: night / with morning passes |
 |---|---|---|---|---|---|---|---|
 | 1 [`night-2026-12-20`](reports/morning-2026-12-21.md) | 6 h 23 min | 147 | 16 | 46 | 9/15 (60.0%) | not scored | $26.15 / not in its report |
-| 2 [`night-2026-12-21`](reports/morning-2026-12-22.md) (published) | 5 h 57 min | 106 | 17 | 36 | 14/15 (93.3%) | **12/15 (80.0%)** | $22.01 / $30.46 |
-| 3 [`night-2026-12-22`](reports/morning-2026-12-23.md) | 6 h 27 min | 114 | 20 | 42 | 13/15 (86.7%) | not scored again | $25.06 / $29.42 |
+| 2 [`night-2026-12-21`](reports/morning-2026-12-22.md) | 5 h 57 min | 106 | 17 | 36 | 14/15 (93.3%) | **12/15 (80.0%)** | $22.01 / $30.46 |
+| 3 [`night-2026-12-22`](reports/morning-2026-12-23.md) (published) | 6 h 27 min | 114 | 20 | 42 | 13/15 (86.7%) | not scored again | $25.06 / $29.42 |
+
+The published report is night 3's. The holdout score, 12/15, comes from night 2, the only night it was scored on.
 
 Night 2 got 14 of 15 dev issues right, against night 1's 9. Two changes did it: fixes for night 1's misses (for example, a test's expected values must come from the issue, and the first prompt now gives the fork's lint rules and a frozen clock; see [PLAN.md](PLAN.md#night-1-and-its-fixes-2021-dec-done)), and Phase 4's duplicate check, which matched #1237 to #596.
 
@@ -61,7 +63,7 @@ Each issue gets one Omega workflow: Scout → Reproducer → check_test → open
 
 - **Reproducer** (Tirion): writes one test from the issue. The issue text goes into the prompt as quoted data.
 - **Sceptic** (Tirion, a different model, read-only): sees only the issue and the test, and can veto the test. The duplicate check also uses it, to judge whether two reports describe the same bug.
-- **Fixer** (Tirion, the morning after): tries a small fix for a confirmed bug (under `src/`, at most 40 added lines). The fix goes into a fork PR that waits for a human.
+- **Fixer** (Tirion, the morning after): tries a small fix for a confirmed bug (under `src/`, at most 40 added lines). The fix goes into a fork PR that waits for a human, who should review it as a draft (see [Limits](#limits)).
 - **Reporter** (Tirion, read-only): words the morning report with `{{placeholders}}`, and code fills in every number.
 - **Code decides:** the Scout, Examiner, Judge and Clerk are tested code. They run each test on the reported version and on today's, find the fixing version, bisect the fixing commit, read the SonarQube gate and apply the verdict rules.
 
@@ -100,12 +102,28 @@ The report goes to `reports/morning-<date>.md` and `docs/index.html`.
 
 It needs the same setup as a night and costs about $0.56 in Tirion calls. Use a night ID that is new, so nothing is skipped on the first run.
 
+With `--no-gate`, `.env` needs these variables. The values are safe examples, not ours:
+
+```
+TIRION_EXE=C:\Users\you\AppData\Local\Programs\tirion\tirion.exe
+REPRODUCER_MODEL=claude-opus-5-5
+SCEPTIC_MODEL=claude-sonnet-5-5
+TIRION_SESSION_COST_CAP_USD=1
+NIGHT_BUDGET_USD=5
+AUDIT_LOG_KEY=replace-with-at-least-16-random-characters
+TIRION_PROVIDER_PROFILE=claude-plan
+```
+
+- `TIRION_EXE` must be the absolute path of `tirion.exe`. The two models must differ. `AUDIT_LOG_KEY` must be at least 16 bytes; `verify-log` in step 4 needs the same key.
+- `TIRION_PROVIDER_PROFILE` is the saved Tirion provider profile every night call uses (`--build-provider-profile`). Left empty, it defaults to `claude-plan`. If your saved profile has another name, put that name here.
+- Optional: `FORK_DIR` (absolute path of the fork clone; default the `dayjs-nightshift` clone next to this folder), `NIGHT_MAX_REQUESTS`, and `GITHUB_TOKEN`. Without the gate, the token is only used to fetch issues, which also works unauthenticated (60 requests an hour). `SONAR_TOKEN` isn't needed.
+
 1. Start a small night with the gate off, and watch its log in a second PowerShell window:
    ```
    npm run night -- --issues 929,1272,2266 --hours 1 --no-gate --night-id plug-2026-12-24a
    Get-Content runs\plug-2026-12-24a.log -Wait
    ```
-2. Wait until `#929  issue_end  succeeded` and then `#1272  scout  ready` appear. Before `#1272  reproducer  written` appears, force-kill the night and its child processes:
+2. Wait until `#929  issue_end  succeeded` and then `#1272  scout  ready` appear. Before `#1272  reproducer  written` appears, force-kill the night and its child processes. This command is for Windows:
    ```
    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*src/cli/night.js*' | ForEach-Object { taskkill /PID $_.ProcessId /T /F }
    ```
@@ -121,7 +139,7 @@ It needs the same setup as a night and costs about $0.56 in Tirion calls. Use a 
 ## Would a real team leave this running?
 
 - **Right where it matters:** all 5 holdout issues that were already fixed got that verdict, each with the fixing version the answer key names (`fixVersion` 5 of 5 in [reports/holdout-score.json](reports/holdout-score.json)).
-- **It throws out its own weak work:** the Sceptic vetoed 66 tests over 3 nights (27, 16 and 23 in the [night](runs/night-2026-12-20.log) [logs](runs/night-2026-12-21.log) [here](runs/night-2026-12-22.log)).
+- **It throws out its own weak work:** the Sceptic vetoed 65 test attempts over 3 nights (26, 16 and 23 in the [night](runs/night-2026-12-20.log) [logs](runs/night-2026-12-21.log) [here](runs/night-2026-12-22.log)). The logs have 66 `sceptic  veto:` lines, but one, on #1137 in night 1, is a `sceptic_failed` crash, not a veto.
 - **The guard hook blocked 10 edits** (0, 8 and 2 in the three reports' "Edits blocked by the guard hook" rows).
 - **5 fixes were rejected by the fix gate after their retries:** #1492 and #2298 failed SonarQube's quality gate ([night 2 fix log](runs/night-2026-12-21-fix.log)), and #1240, #1390 and #2298 failed the fork's CI ([night 3 fix log](runs/night-2026-12-22-fix.log)). They stay out of the report's waiting fixes.
 - **About $0.26 an issue:** night 3 cost $29.42 for 114 issues, morning passes included. The Reporter's own cost is not logged.
@@ -134,7 +152,7 @@ It needs the same setup as a night and costs about $0.56 in Tirion calls. Use a 
 | Tirion and SonarQube | Tirion wrote all the code and tests. The sessions are exported one per phase in [docs/tirion-sessions/](docs/tirion-sessions/). `npm run verify`: lint clean, 4083 of 4084 tests pass (1 skips itself inside Tirion's sandbox), and `src/` has 99.38% line and 94.31% branch coverage. The SonarQube gate passes on `main` with 97.7% coverage on new code ([dashboard](https://sonarcloud.io/dashboard?id=Jaisheesh-2006_still-broken)). |
 | Omega | One checkpointed workflow per issue: [src/workflow/issue_workflow.js](src/workflow/issue_workflow.js), [src/workflow/night.js](src/workflow/night.js). Lessons kept in Omega memory: [src/tools/lessons.js](src/tools/lessons.js). Omega's audit chain: [src/tools/audit_chain.js](src/tools/audit_chain.js). |
 | Tools working together | Tirion writes the test, the Omega workflow opens its fork PR, SonarQube judges it, and code reads the gate ([src/tools/sonar_gate.js](src/tools/sonar_gate.js)). Each issue's steps are in [runs/night-2026-12-21.log](runs/night-2026-12-21.log), and the test PRs are linked from [its report](reports/morning-2026-12-22.md). |
-| Real-team usefulness | The [published report](https://jaisheesh-2006.github.io/still-broken/) lists 17 issues to close with proof, 36 still broken with a failing test, and 25 fixes waiting for review. Holdout: 12/15. `npm run prove -- 1272` reruns a verdict on your machine. |
+| Real-team usefulness | The [published report](https://jaisheesh-2006.github.io/still-broken/) (night 3) lists 20 issues to close with proof, 42 still broken with a failing test, and 30 fixes waiting for review. Holdout: 12/15, scored on night 2. `npm run prove -- 1272` reruns a verdict on your machine. |
 | The 6-hour run | [runs/night-2026-12-20.log](runs/night-2026-12-20.log): 19:46:45Z to 02:10:10Z (6 h 23 min). [runs/night-2026-12-22.log](runs/night-2026-12-22.log): 17:27:31Z to 23:54:42Z (6 h 27 min). Both ran unattended, with 0 restarts. |
 | Pull-the-plug test | [runs/plug-2026-12-23a.log](runs/plug-2026-12-23a.log): the run was force-killed during #1272's Reproducer. The restart skipped #929, which had finished, and logged `#1272 resume from reproducer`. Result: 2 done, 1 skipped, 0 failed. `npm run verify-log -- plug-2026-12-23a` gives `audit chain valid: 43 entries`. Earlier takes: [plug-2026-12-22a](runs/plug-2026-12-22a.log), [plug-2026-12-22b](runs/plug-2026-12-22b.log). |
 
@@ -152,6 +170,9 @@ It needs the same setup as a night and costs about $0.56 in Tirion calls. Use a 
 - **Referee:** every reproducing test goes to a fork PR. A verdict counts only when the gate passes and SonarQube finds no new issue, read from the API for that exact commit.
 - **Fixes:** fixes pass through the same gate. Failed conditions (for example `new_coverage 0.0 (needs 80)`) go back to the Fixer for its retry.
 - **No cheating:** agents can't mark issues accepted or hotspots safe, and the gate is never edited. Only `eval/`, `runs/`, `reports/` and `docs/` are excluded from analysis.
+- **At night:** all 355 tests that got a gate result passed (110, 119 and 126 in the three night logs), and 2 gate checks timed out (one each on nights 1 and 3).
+- **In the morning:** SonarQube rejected 13 fix attempts on 9 issues (`sonar_gate_error` and `sonar_new_issues` in the [night 2](runs/night-2026-12-21-fix.log) and [night 3](runs/night-2026-12-22-fix.log) fix logs: 10 and 3). 6 of those issues passed after a retry: #774, #1137, #1245, #1525, #1327 and #1423. `ci_failed` lines are the fork's CI, not SonarQube, and are not counted here.
+- **Our own code:** SonarQube flagged 4 backtracking regexes (S8786) in [PR #5](https://github.com/Jaisheesh-2006/still-broken/pull/5) and 4 sorts without a compare function (S2871) in [PR #9](https://github.com/Jaisheesh-2006/still-broken/pull/9). Tirion fixed all 8 at the cause, with no suppressions.
 - **This repo:** the gate passes on `main` (new-code coverage 97.7%, 100% of new hotspots reviewed).
 
 **Tirion**
@@ -171,6 +192,7 @@ It needs the same setup as a night and costs about $0.56 in Tirion calls. Use a 
 ## Limits
 
 - Verdicts come from tests a model wrote. The dev and holdout scores show how often they match the hand-checked answers.
+- Candidate fixes pass the fork's tests and the SonarQube gate, but some are narrow patches for the reported case. Review them as drafts.
 - The #1460 test uses `assert.doesNotThrow`, which the test runner does not count as an assertion.
 - The Reporter's own cost is not logged, so the report's totals leave it out.
 - The pull-the-plug test ran with the gate off, so no run has been killed during `open_pr` or `sonar_gate`.
