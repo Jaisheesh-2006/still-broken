@@ -111,7 +111,7 @@ function wentWrongLines(data, noAnswer, dropped) {
   if (data.finished !== true) parts.push('the night did not finish');
   const noVerdict = views.filter((v) => (v.verdict ?? null) === null).map((v) => v.issue);
   if (noVerdict.length) parts.push(`${issueList(noVerdict)} without a verdict`);
-  const notStarted = Number(/(\d+) not started/.exec(String(data.stopLine ?? ''))?.[1] ?? 0);
+  const notStarted = Number(/(\d{1,9}) not started/.exec(String(data.stopLine ?? ''))?.[1] ?? 0);
   if (notStarted > 0) parts.push(`${plural(notStarted, 'report')} not started`);
   if (parts.length) lines.push({ key: 'unfinished', text: `Unfinished: ${parts.join('; ')}.` });
   return lines.length ? lines : [{ key: 'nothing', text: 'Nothing went wrong.' }];
