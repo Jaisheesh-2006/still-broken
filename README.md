@@ -84,7 +84,7 @@ npm run night -- --backlog --hours 7 --night-id night-2026-12-24
 ```
 
 - Add `--after night-2026-12-22` to skip what an earlier night settled and recheck what it could not reproduce.
-- Add `--dry-run` to print the queue, or `--no-gate` to skip the fork PR and SonarQube.
+- Add `--dry-run` to print the queue without running it (with `--after`, it still saves that night's lessons to `runs/memory/`), or `--no-gate` to skip the fork PR and SonarQube.
 - If a night stops, rerun the same command. It continues from the last finished step.
 
 The morning after, run these in this order:
@@ -149,7 +149,7 @@ TIRION_PROVIDER_PROFILE=claude-plan
 
 | Judging area | Proof |
 |---|---|
-| Tirion and SonarQube | Tirion wrote all the code and tests. The sessions are exported one per phase in [docs/tirion-sessions/](docs/tirion-sessions/). `npm run verify`: lint clean, 4083 of 4084 tests pass (1 skips itself inside Tirion's sandbox), and `src/` has 99.38% line and 94.31% branch coverage. The SonarQube gate passes on `main` with 97.7% coverage on new code ([dashboard](https://sonarcloud.io/dashboard?id=Jaisheesh-2006_still-broken)). |
+| Tirion and SonarQube | Tirion wrote all the code and tests. The sessions are exported one per phase in [docs/tirion-sessions/](docs/tirion-sessions/). `npm run verify`: lint clean, all 4,155 tests pass (1 skips itself inside Tirion's sandbox), and `src/` has 99.40% line and 94.46% branch coverage. The SonarQube gate passes on `main` with 97.7% coverage on new code ([dashboard](https://sonarcloud.io/dashboard?id=Jaisheesh-2006_still-broken)). |
 | Omega | One checkpointed workflow per issue: [src/workflow/issue_workflow.js](src/workflow/issue_workflow.js), [src/workflow/night.js](src/workflow/night.js). Lessons kept in Omega memory: [src/tools/lessons.js](src/tools/lessons.js). Omega's audit chain: [src/tools/audit_chain.js](src/tools/audit_chain.js). |
 | Tools working together | Tirion writes the test, the Omega workflow opens its fork PR, SonarQube judges it, and code reads the gate ([src/tools/sonar_gate.js](src/tools/sonar_gate.js)). Each issue's steps are in [runs/night-2026-12-21.log](runs/night-2026-12-21.log), and the test PRs are linked from [its report](reports/morning-2026-12-22.md). |
 | Real-team usefulness | The [published report](https://jaisheesh-2006.github.io/still-broken/) (night 3) lists 20 issues to close with proof, 42 still broken with a failing test, and 30 fixes waiting for review. Holdout: 12/15, scored on night 2. `npm run prove -- 1272` reruns a verdict on your machine. |

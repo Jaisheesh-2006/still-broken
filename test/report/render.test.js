@@ -1100,3 +1100,46 @@ test('both renderings count the draft fixes as handover does', () => {
   const { md, html } = bothRenders(d);
   assert.ok(md.includes('## Draft fixes: 2 to review') && html.includes('Draft fixes: 2 to review'));
 });
+
+// --- the comic ---
+
+const COMIC_TITLE = 'The night in three panels, by Team Doom';
+const withVetoes = (vetoes) => { const d = tableData(); d.honesty.vetoes = vetoes; return d; };
+const comicOf = (html) => html.slice(html.indexOf(COMIC_TITLE), html.indexOf('id="close"'));
+
+test('renderHtml comic: the issue, the exact quote and both counts', () => {
+  const d = withVetoes([
+    { issue: 4, attempt: 1, reason: 'No. It works for me here.' },
+    { issue: 7, attempt: 1, reason: 'The report cannot hold up. It is a misuse of the API.' },
+    { issue: 8, attempt: 1, reason: 'sceptic_failed: it cannot run.' },
+  ]);
+  assert.equal(d.closeNow.length, 3);
+  const html = renderHtml({ data: d });
+  assert.ok(html.includes(COMIC_TITLE));
+  const comic = comicOf(html);
+  assert.ok(comic.includes('I wrote a test for #7!'), 'the best line\'s issue');
+  assert.match(comic, /\u201cThe report cannot hold up\.?\u201d/, 'the exact quote in curly quotes');
+  assert.ok(comic.includes('So, 3 to close and 2 to review?'), 'close count first, then draft fixes');
+});
+
+test('renderHtml comic: its <h2> sits after The night crew and before id="close"', () => {
+  const html = renderHtml({ data: withVetoes([{ issue: 7, attempt: 1, reason: 'This cannot be a bug. Read the docs.' }]) });
+  const at = [html.indexOf('The night crew'), html.indexOf(COMIC_TITLE), html.indexOf('id="close"')];
+  assert.ok(ascending(at), String(at));
+  assert.match(html, new RegExp(`<h2[^>]*>${COMIC_TITLE}</h2>`));
+});
+
+test('renderHtml comic: absent with no vetoes, or only sceptic_failed ones', () => {
+  for (const vetoes of [[], [{ issue: 8, attempt: 1, reason: 'sceptic_failed: timeout. It cannot run.' }]]) {
+    const html = renderHtml({ data: withVetoes(vetoes) });
+    assert.ok(!html.includes(COMIC_TITLE), JSON.stringify(vetoes));
+    assert.ok(!html.includes('I wrote a test for #'), JSON.stringify(vetoes));
+  }
+});
+
+test('renderHtml comic: a veto reason holding markup is escaped, never raw', () => {
+  const html = renderHtml({ data: withVetoes([{ issue: 5, attempt: 1, reason: '<img src=x onerror=alert(1)> cannot be trusted.' }]) });
+  const comic = comicOf(html);
+  assert.ok(comic.includes('&lt;img src=x onerror=alert(1)&gt; cannot be trusted'), 'escaped in the comic');
+  assert.ok(!/<img/i.test(html), 'never raw');
+});
