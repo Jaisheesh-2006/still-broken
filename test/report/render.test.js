@@ -1081,14 +1081,15 @@ test('the new parts escape hostile titles and veto text', () => {
   assert.ok(top.includes('&lt;img src=x') || top.includes('&amp;lt;img src=x'), 'the veto is escaped in the crew');
 });
 
-test('renderHtml stays self-contained, with light and dark modes', () => {
+test('renderHtml stays self-contained, in light mode only', () => {
   const html = renderHtml({ data: tableData(), voiceNote: 'morning-2026-12-23.mp3' });
   assert.ok(!/<script/i.test(html));
   assert.ok(!/<link\b/i.test(html), 'no outside stylesheet');
   assert.ok(!/@import/i.test(html));
   const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/i) ?? [])[1] ?? '';
-  assert.match(css, /prefers-color-scheme:\s*dark/);
-  assert.ok(/prefers-color-scheme:\s*light/.test(css) || /color-scheme:\s*light\s+dark/.test(css) || css.replace(/@media[^{]*\{[\s\S]*$/, '').length > 0, 'a light default');
+  assert.ok(css.includes('color-scheme:light'), 'light color-scheme');
+  assert.ok(!css.includes('color-scheme:light dark'), 'no dark color-scheme');
+  assert.ok(!/prefers-color-scheme/.test(css), 'no dark media query');
   const srcs = [...html.matchAll(/\bsrc="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(srcs, ['morning-2026-12-23.mp3'], 'the voice note is the only outside file');
 });
@@ -1099,4 +1100,47 @@ test('both renderings count the draft fixes as handover does', () => {
   assert.equal(n.lead, '2 draft fixes to review');
   const { md, html } = bothRenders(d);
   assert.ok(md.includes('## Draft fixes: 2 to review') && html.includes('Draft fixes: 2 to review'));
+});
+
+// --- the comic ---
+
+const COMIC_TITLE = 'The night in three panels, by Team Doom';
+const withVetoes = (vetoes) => { const d = tableData(); d.honesty.vetoes = vetoes; return d; };
+const comicOf = (html) => html.slice(html.indexOf(COMIC_TITLE), html.indexOf('id="close"'));
+
+test('renderHtml comic: the issue, the exact quote and both counts', () => {
+  const d = withVetoes([
+    { issue: 4, attempt: 1, reason: 'No. It works for me here.' },
+    { issue: 7, attempt: 1, reason: 'The report cannot hold up. It is a misuse of the API.' },
+    { issue: 8, attempt: 1, reason: 'sceptic_failed: it cannot run.' },
+  ]);
+  assert.equal(d.closeNow.length, 3);
+  const html = renderHtml({ data: d });
+  assert.ok(html.includes(COMIC_TITLE));
+  const comic = comicOf(html);
+  assert.ok(comic.includes('I wrote a test for #7!'), 'the best line\'s issue');
+  assert.match(comic, /\u201cThe report cannot hold up\.?\u201d/, 'the exact quote in curly quotes');
+  assert.ok(comic.includes('So, 3 to close and 2 to review?'), 'close count first, then draft fixes');
+});
+
+test('renderHtml comic: its <h2> sits after The night crew and before id="close"', () => {
+  const html = renderHtml({ data: withVetoes([{ issue: 7, attempt: 1, reason: 'This cannot be a bug. Read the docs.' }]) });
+  const at = [html.indexOf('The night crew'), html.indexOf(COMIC_TITLE), html.indexOf('id="close"')];
+  assert.ok(ascending(at), String(at));
+  assert.match(html, new RegExp(`<h2[^>]*>${COMIC_TITLE}</h2>`));
+});
+
+test('renderHtml comic: absent with no vetoes, or only sceptic_failed ones', () => {
+  for (const vetoes of [[], [{ issue: 8, attempt: 1, reason: 'sceptic_failed: timeout. It cannot run.' }]]) {
+    const html = renderHtml({ data: withVetoes(vetoes) });
+    assert.ok(!html.includes(COMIC_TITLE), JSON.stringify(vetoes));
+    assert.ok(!html.includes('I wrote a test for #'), JSON.stringify(vetoes));
+  }
+});
+
+test('renderHtml comic: a veto reason holding markup is escaped, never raw', () => {
+  const html = renderHtml({ data: withVetoes([{ issue: 5, attempt: 1, reason: '<img src=x onerror=alert(1)> cannot be trusted.' }]) });
+  const comic = comicOf(html);
+  assert.ok(comic.includes('&lt;img src=x onerror=alert(1)&gt; cannot be trusted'), 'escaped in the comic');
+  assert.ok(!/<img/i.test(html), 'never raw');
 });

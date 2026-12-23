@@ -117,11 +117,19 @@ function wentWrongLines(data, noAnswer, dropped) {
   return lines.length ? lines : [{ key: 'nothing', text: 'Nothing went wrong.' }];
 }
 
-function crewLines(data, drafts, dropped) {
-  const vetoes = listOf(data.honesty?.vetoes).filter((v) => !String(v.reason ?? '').startsWith('sceptic_failed'));
-  const firsts = vetoes.map((v) => ({ issue: v.issue, sentence: firstSentence(v.reason) })).filter((x) => x.sentence !== '');
+/** The Sceptic's vetoes: honesty.vetoes without its crashes (a reason starting with 'sceptic_failed'). */
+const scepticVetoes = (data) => listOf(data.honesty?.vetoes).filter((v) => !String(v.reason ?? '').startsWith('sceptic_failed'));
+
+/** The Sceptic's best line, { issue, sentence }, or null without one; chosen as handover's crew JSDoc says. */
+function bestLine(data) {
+  const firsts = scepticVetoes(data).map((v) => ({ issue: v.issue, sentence: firstSentence(v.reason) })).filter((x) => x.sentence !== '');
   const shortestOf = (xs) => xs.reduce((best, x) => (best === null || x.sentence.length < best.sentence.length ? x : best), null);
-  const best = shortestOf(firsts.filter((x) => REFUSAL.test(x.sentence))) ?? shortestOf(firsts);
+  return shortestOf(firsts.filter((x) => REFUSAL.test(x.sentence))) ?? shortestOf(firsts);
+}
+
+function crewLines(data, drafts, dropped) {
+  const vetoes = scepticVetoes(data);
+  const best = bestLine(data);
   const sceptic = `turned down ${vetoes.length ? plural(vetoes.length, 'test') : 'no tests'}.`
     + (best ? ` Best line: \u201c${best.sentence}\u201d (#${best.issue})` : '');
   const sonar = data.sonar ?? {};
@@ -433,10 +441,8 @@ const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/github\.com\//.test
 const link = (u, label) => (safeUrl(u) ? `<a href="${safeUrl(u)}">${escapeHtml(label)}</a>` : escapeHtml(label));
 
 const CSS = [
-  ':root{color-scheme:light dark;--bg:#f4f2ec;--card:#fffdf8;--ink:#1c2333;--muted:#5d6678;--line:#ddd8cc;--lamp:#a8620a;',
+  ':root{color-scheme:light;--bg:#f4f2ec;--card:#fffdf8;--ink:#1c2333;--muted:#5d6678;--line:#ddd8cc;--lamp:#a8620a;',
   '--fixed:#1d7a4c;--broken:#b3362f;--none:#5d6678;--link:#1f5fae}',
-  '@media (prefers-color-scheme:dark){:root{--bg:#0e1320;--card:#161d2d;--ink:#e5e8ef;--muted:#9aa3b6;--line:#2a3346;',
-  '--lamp:#f2b84b;--fixed:#5fd39a;--broken:#ff8578;--none:#a3abbd;--link:#8cb8ff}}',
   '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}',
   'body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}',
   'main{max-width:72rem;margin:0 auto;padding:1rem 1.25rem 3rem}a{color:var(--link)}',
@@ -460,11 +466,57 @@ const CSS = [
   'summary{cursor:pointer;display:flex;align-items:center;gap:.6rem}summary h2{display:inline;margin:0}',
   'summary .n{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .5rem}',
   'blockquote{border-left:3px solid var(--line);margin:0;padding-left:.8rem;color:var(--muted)}',
-  '@media (max-width:760px){main{padding:.75rem .9rem 2rem}.cols{grid-template-columns:minmax(0,1fr)}.greet{font-size:1.3rem}.stat b{font-size:1.8rem}.big{gap:.5rem}',
+  '.comic{margin-top:.75rem}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;list-style:none;margin:0;padding:0}',
+  '.panel{background:var(--bg);border:1px solid var(--line);border-radius:.6rem;padding:.6rem .75rem;display:flex;flex-direction:column}',
+  '.panel .when{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--lamp);margin:0 0 .25rem;font-weight:600}',
+  '.panel svg{display:block;width:100%;max-width:9rem;height:auto;margin:0 auto}.panel .who{margin:.3rem 0 0;font-size:.9rem;color:var(--muted)}',
+  '.say{position:relative;margin:.65rem 0 0;background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:.45rem .65rem}',
+  '.say::before{content:"";position:absolute;top:-.42rem;left:1.2rem;width:.75rem;height:.75rem;background:var(--card);',
+  'border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}',
+  '.panel svg .s{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}',
+  '.panel svg .p{fill:var(--card);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}.panel svg .f{fill:var(--ink)}',
+  '.panel svg .l{fill:var(--lamp)}.panel svg .d{fill:#0b0f18}.panel svg .g{fill:var(--lamp);opacity:.22}',
+  '.panel svg .c{fill:#4b3b8f;stroke:#2c2259;stroke-width:2.5;stroke-linejoin:round}',
+  '.panel svg .r{fill:none;stroke:#7a68c4;stroke-width:2.5;stroke-linecap:round}',
+  '@media (max-width:760px){main{padding:.75rem .9rem 2rem}.cols,.panels{grid-template-columns:minmax(0,1fr)}.greet{font-size:1.3rem}.stat b{font-size:1.8rem}.big{gap:.5rem}',
   '.stat{padding:.4rem .6rem}.tables table,.tables tbody,.tables tr,.tables td{display:block;width:100%}.tables thead{display:none}',
   '.tables tr{border-bottom:1px solid var(--line);padding:.35rem 0}.tables td{border:0;padding:.05rem 0}',
   '.tables td::before{content:attr(data-label) ": ";color:var(--muted)}}',
 ].join('');
+
+const COMIC_TITLE = 'The night in three panels, by Team Doom';
+const svg = (body) => `<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false">${body}</svg>`;
+/** Original, simple characters: a boxy robot, a hooded figure with a lantern, a sleepy maintainer with a mug. */
+const ROBOT = svg('<line class="s" x1="60" y1="9" x2="60" y2="20"/><circle class="l" cx="60" cy="7" r="4"/>'
+  + '<rect class="p" x="40" y="20" width="40" height="30" rx="6"/><circle class="f" cx="52" cy="33" r="3"/>'
+  + '<circle class="f" cx="68" cy="33" r="3"/><path class="s" d="M51 41q9 7 18 0"/>'
+  + '<rect class="p" x="44" y="54" width="32" height="28" rx="4"/><path class="s" d="M53 68l5 5 9-10"/>'
+  + '<path class="s" d="M44 60L30 46M76 60l14-14M52 82v12M68 82v12"/>');
+const HOODED = svg('<circle class="g" cx="97" cy="68" r="15"/>'
+  + '<path class="c" d="M60 8C38 8 32 28 35 50L28 94h64L85 50C88 28 82 8 60 8z"/>'
+  + '<path class="r" d="M60 72V92M48 70l-4 22M72 70l4 22"/><ellipse class="r" cx="60" cy="38" rx="16" ry="18"/>'
+  + '<ellipse class="d" cx="60" cy="39" rx="12" ry="14"/><circle class="l" cx="55" cy="39" r="2"/>'
+  + '<circle class="l" cx="65" cy="39" r="2"/><path class="s" d="M82 64l15-8v6"/>'
+  + '<rect class="l" x="92" y="62" width="10" height="13" rx="2"/><path class="s" d="M89 62h16M89 75h16"/>');
+const SLEEPY = svg('<path class="p" d="M36 94q0-34 24-36q24 2 24 36z"/><circle class="p" cx="60" cy="36" r="16"/>'
+  + '<path class="s" d="M46 26q3-9 8-4q3-8 8-1q4-7 8 2"/><path class="s" d="M51 35q3 2 6 0M63 35q3 2 6 0"/>'
+  + '<ellipse class="f" cx="60" cy="44" rx="3" ry="2.5"/><path class="s" d="M88 12h7l-7 7h7M98 4h5l-5 5h5"/>'
+  + '<rect class="l" x="66" y="66" width="14" height="16" rx="2"/><path class="s" d="M80 70q6 0 6 5t-6 5"/>'
+  + '<path class="s" d="M70 62q-3-4 0-8M76 62q-3-4 0-8"/>');
+
+/** The three-panel comic from the Sceptic's best line and the counts; [] when there is no best line. */
+function comicPanels(best, toClose, toReview) {
+  if (!best) return [];
+  const panel = (when, art, who, what, speech) => `<li class="panel"><p class="when">${when}</p>${art}`
+    + `<p class="who"><b>${who}</b>, ${what}</p><p class="say">${escapeHtml(speech)}</p></li>`;
+  return [
+    `<section class="card comic"><h2>${COMIC_TITLE}</h2><ol class="panels">`,
+    panel('Night', ROBOT, 'The Reproducer', 'a cheerful robot', `I wrote a test for #${best.issue}!`),
+    panel('Later', HOODED, 'The Sceptic of Doom', 'a hooded figure with a lantern', `\u201c${best.sentence}\u201d`),
+    panel('Morning', SLEEPY, 'The maintainer', 'sleepy, with coffee', `So, ${toClose} to close and ${toReview} to review?`),
+    '</ol></section>',
+  ];
+}
 
 /** The handover and the two tables as HTML; pr renders a PR as a link or 'none'. */
 function htmlHandover(data, voiceNote, pr) {
@@ -489,6 +541,7 @@ function htmlHandover(data, voiceNote, pr) {
     '</div>',
     `<section class="card crew"><h2>${HANDOVER_HEADINGS[2]}</h2>${list(h.crew.map((m) => `<b>${escapeHtml(m.name)}</b>, <i>${escapeHtml(m.title)}</i>: ${escapeHtml(m.text)}`))}</section>`,
     '</section>',
+    ...comicPanels(bestLine(data), closeNow.length, drafts.length),
     '<div class="tables">',
     `<section id="close" class="card"><h2>${escapeHtml(closeHeading(closeNow.length))}</h2><p class="note">${CLOSE_NOTE}</p>`
       + `${table(['Issue', 'Title', 'Fixed in', 'Test PR'], closeNow.map((v) => `<tr>${td('Issue', link(v.url, `#${v.issue}`))}${td('Title', escapeHtml(v.title))}`
@@ -504,7 +557,7 @@ function htmlHandover(data, voiceNote, pr) {
 const fold = (title, n, body) => [`<details><summary><h2>${escapeHtml(title)}</h2><span class="n">${n}</span></summary>`, ...body, '</details>'];
 
 /**
- * The same report as one self-contained HTML page for GitHub Pages (inline CSS with light and dark modes, no script,
+ * The same report as one self-contained HTML page for GitHub Pages (inline CSS in light mode only, no script,
  * no outside file but the optional voice note). Pure. Every text from a record (titles, reasons, replies) is
  * HTML-escaped; only https://github.com/ links become anchors (and the handover's in-page links '#close', '#fixes' and
  * '#human'). The page's <title> and its '<h1>' are both 'Still Broken? Morning report: <nightId>'.
@@ -513,7 +566,10 @@ const fold = (title, n, body) => [`<details><summary><h2>${escapeHtml(title)}</h
  * voiceNote, under them, a <figure> whose <figcaption> is 'Listen to this report (voice by ElevenLabs)' and whose
  * <audio controls> has src = voiceNote; the three big numbers; 'Needs you' (the lead of a 'close' entry links to
  * '#close', of a 'fixes' entry to '#fixes', of a 'human' entry to '#human'), 'What went wrong' and 'The night crew', each
- * an <h2> and a list. Then the two
+ * an <h2> and a list. Then, when the Sceptic has a best line (chosen as in handover's crew), a comic section whose <h2> is
+ * 'The night in three panels, by Team Doom' and whose three panels' speech is HTML-escaped text (the drawings are inline
+ * SVG): 'I wrote a test for #<issue>!', '\u201c<sentence>\u201d' (quoted exactly) and 'So, <closeNow.length> to close and
+ * <draft fixes> to review?'; with no best line there is no comic. Then the two
  * tables, always shown (not folded), with the same headings, notes, columns and rows as renderMarkdown's: the section with
  * id="close" ('Already fixed: <n> you can close') and the one with id="fixes" ('Draft fixes: <n> to review'), each table
  * row a <tr> in a <tbody>. Then the intro, then renderMarkdown's sections in the same order and wording, each folded

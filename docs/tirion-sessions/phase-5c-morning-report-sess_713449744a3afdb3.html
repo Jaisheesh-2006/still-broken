@@ -1,0 +1,2894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>tirion session sess_713449744a3afdb3</title>
+  <style>
+:root{
+  color-scheme:dark;
+  --bg:#150e06;--bg-rgb:21 14 6;
+  /* a fill between the ground and a surface. A terminal has no rung here because it never fills a region it only tints. */
+  --bg-soft:#19120a;--bg-soft-rgb:25 18 10;
+  --surface:#1e170f;--surface-rgb:30 23 15;
+  --bg-panel:#1e170f;--bg-panel-rgb:30 23 15;
+  --surface-strong:#2a1c05;--surface-strong-rgb:42 28 5;
+  --text:#f2eae0;--text-rgb:242 234 224;
+  /* one step under the foreground, still above prose. A long web page ranks text three ways where a terminal row ranks it two. */
+  --text-dim:#e2d8ca;--text-dim-rgb:226 216 202;
+  --prose:#cbbeac;--prose-rgb:203 190 172;
+  --muted:#cbbeac;--muted-rgb:203 190 172;
+  /* UI_QUIET lifted a sixth of the way toward UI_MUTED: the web asks 4.5:1 of the micro sizes this token sets, and a terminal's quiet rung can sit just under that. It stays below prose, so the ordering still holds. */
+  --faint:#aa9d8c;--faint-rgb:170 157 140;
+  --line:#877a67;--line-rgb:135 122 103;
+  --line-strong:#ada190;--line-strong-rgb:173 161 144;
+  /* UI_RAIL is sized for a terminal cell; a 1px web hairline at that value disappears under browser antialiasing. Lifted toward UI_STRUCTURE far enough to survive, still well below it. */
+  --rail:#6b5e4e;--rail-rgb:107 94 78;
+  --structure:#ada190;--structure-rgb:173 161 144;
+  --heading:#be90ea;--heading-rgb:190 144 234;
+  --link:#66a9ff;--link-rgb:102 169 255;
+  --names:#f072b3;--names-rgb:240 114 179;
+  --mode:#f79e77;--mode-rgb:247 158 119;
+  --mode-ask:#ceaa23;--mode-ask-rgb:206 170 35;
+  --mode-freehand:#23b4d0;--mode-freehand-rgb:35 180 208;
+  --mode-plan:#fc94fc;--mode-plan-rgb:252 148 252;
+  --mode-build:#f79e77;--mode-build-rgb:247 158 119;
+  --mode-orchestrate:#29ae49;--mode-orchestrate-rgb:41 174 73;
+  --sep:#877a67;--sep-rgb:135 122 103;
+  --accent:#c48300;--accent-rgb:196 131 0;
+  --amber:#c48300;--amber-rgb:196 131 0;
+  /* text set ON the accent. A terminal never fills a cell with the accent and writes into it, so it authors no counterpart. */
+  --accent-ink:#130c00;--accent-ink-rgb:19 12 0;
+  --shimmer:#c48300;--shimmer-rgb:196 131 0;
+  --cyan:#70c8da;--cyan-rgb:112 200 218;
+  --ok:#2ca395;--ok-rgb:44 163 149;
+  --warn:#ffe156;--warn-rgb:255 225 86;
+  --error:#ff5950;--error-rgb:255 89 80;
+  --waiting:#8d76fa;--waiting-rgb:141 118 250;
+  --rose:#ff5950;--rose-rgb:255 89 80;
+  --blue:#66a9ff;--blue-rgb:102 169 255;
+  --info:#66a9ff;--info-rgb:102 169 255;
+  --magenta:#f072b3;--magenta-rgb:240 114 179;
+  --tr-user:#f2eae0;--tr-user-rgb:242 234 224;
+  --tr-tool:#cbbeac;--tr-tool-rgb:203 190 172;
+}
+/* ============================================================
+   THE SHARED WEB CHROME SHEET.
+
+   One file, two consumers: the HTML session export bakes it into
+   its inline <style> block (`asc_brand::web::CHROME_CSS`), and
+   the session and cost-report exports import it. Neither authors these values.
+
+   What lives here is exactly what the terminal has no token for:
+   the type scale, the vertical rhythm and the column. A terminal's
+   grid is a hardware fact; on the web it has to be declared, so it
+   is declared once.
+
+   What does NOT live here: colour. Every colour on both surfaces
+   resolves through asc-brand's palette tables, emitted as a
+   :root block by `asc_brand::web::WebPalette::css_tokens`. A hex
+   value in this file would be the drift the sheet exists to end.
+   ============================================================ */
+
+:root {
+  /* --- FACES ------------------------------------------------------
+     Structure is mono, prose is not. Both stacks are local-font
+     only: an exported page must lay out identically offline, years
+     later, on a machine that has never reached a font CDN.        */
+  --mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", "Liberation Mono",
+    Menlo, Consolas, monospace;
+  --sans: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+
+  /* Soft chrome: the largest radius the product draws. A terminal
+     has square cells; 2px is the concession, not a starting point. */
+  --radius: 2px;
+
+  /* --- TYPE SCALE -------------------------------------------------
+     Five steps plus the tagline step, and the gaps between them are
+     wide enough to read as rank rather than as noise. `micro` is the
+     ONLY small step: a wire label is a tab on a drawer, not the
+     drawer's title.
+
+     Calibrated against well-set reference landings measured in the
+     same Chrome at 1440/100%. Mono runs ~15% wider than the sans
+     those pages set, so the big steps sit at the low end of the
+     reference range and the body at the reference 16px.
+     At 1440: hero 54px, display 34px, section 29px, body 16px.     */
+  --t-hero: clamp(2.3rem, 3.5vw + 0.3rem, 3.4rem);
+  --t-display: clamp(1.65rem, 1.75vw + 0.55rem, 2.3rem);
+  --t-section: clamp(1.45rem, 1.3vw + 0.65rem, 1.9rem);
+  --t-sub: clamp(1.02rem, 0.25vw + 0.95rem, 1.16rem);
+  --t-body: 1rem;
+  --t-ask: clamp(1.1rem, 0.45vw + 0.98rem, 1.28rem);
+  --t-micro: 0.8rem;
+
+  /* --- VERTICAL RHYTHM --------------------------------------------
+     One ladder, used everywhere. Section padding, the gap under a
+     heading, the gap between rows and the gap between a rule and its
+     body all come from these, so edges line up down the page instead
+     of each block inventing its own spacing.                        */
+  --s-1: 0.4rem;
+  --s-2: 0.75rem;
+  --s-3: 1.15rem;
+  --s-4: clamp(1.4rem, 2vw, 2rem);
+  --s-5: clamp(2rem, 3.2vw, 3.2rem);
+  --s-6: clamp(3rem, 5.4vw, 5.5rem);
+
+  /* --- THE COLUMN -------------------------------------------------
+     Every framed surface is this wide and no wider, so section arms
+     line up in one vertical run down the page and every block of
+     prose starts on the same pixel. Two edges exist and only two:
+     the wire edge, and the content edge one inset inside it — which
+     is the product's own two-cell body indent. 1440 rather than
+     1180: a terminal frame runs the width of its window. Prose still
+     measures itself in ch, so nothing runs long.                   */
+  --gutter: clamp(16px, 4.2vw, 64px);
+  --column: 1440px;
+  --enc-inset: clamp(14px, 1.9vw, 26px);
+}
+@media print{
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--bg-rgb:255 255 255;
+  /* a fill between the ground and a surface. A terminal has no rung here because it never fills a region it only tints. */
+  --bg-soft:#fdfcfa;--bg-soft-rgb:253 252 250;
+  --surface:#fcfbf8;--surface-rgb:252 251 248;
+  --bg-panel:#fcfbf8;--bg-panel-rgb:252 251 248;
+  --surface-strong:#fef5ee;--surface-strong-rgb:254 245 238;
+  --text:#21190f;--text-rgb:33 25 15;
+  /* one step under the foreground, still above prose. A long web page ranks text three ways where a terminal row ranks it two. */
+  --text-dim:#352b1e;--text-dim-rgb:53 43 30;
+  --prose:#504433;--prose-rgb:80 68 51;
+  --muted:#504433;--muted-rgb:80 68 51;
+  /* UI_QUIET lifted a sixth of the way toward UI_MUTED: the web asks 4.5:1 of the micro sizes this token sets, and a terminal's quiet rung can sit just under that. It stays below prose, so the ordering still holds. */
+  --faint:#5f5241;--faint-rgb:95 82 65;
+  --line:#7a6f60;--line-rgb:122 111 96;
+  --line-strong:#625544;--line-strong-rgb:98 85 68;
+  /* UI_RAIL is sized for a terminal cell; a 1px web hairline at that value disappears under browser antialiasing. Lifted toward UI_STRUCTURE far enough to survive, still well below it. */
+  --rail:#b3a796;--rail-rgb:179 167 150;
+  --structure:#625544;--structure-rgb:98 85 68;
+  --heading:#67398c;--heading-rgb:103 57 140;
+  --link:#024b97;--link-rgb:2 75 151;
+  --names:#a4126c;--names-rgb:164 18 108;
+  --mode:#561d00;--mode-rgb:86 29 0;
+  --mode-ask:#1a12e0;--mode-ask-rgb:26 18 224;
+  --mode-freehand:#106a89;--mode-freehand-rgb:16 106 137;
+  --mode-plan:#770b5f;--mode-plan-rgb:119 11 95;
+  --mode-build:#561d00;--mode-build-rgb:86 29 0;
+  --mode-orchestrate:#0e6634;--mode-orchestrate-rgb:14 102 52;
+  --sep:#7a6f60;--sep-rgb:122 111 96;
+  --accent:#8c4916;--accent-rgb:140 73 22;
+  --amber:#8c4916;--amber-rgb:140 73 22;
+  /* text set ON the accent. A terminal never fills a cell with the accent and writes into it, so it authors no counterpart. */
+  --accent-ink:#0d0702;--accent-ink-rgb:13 7 2;
+  --shimmer:#8c4916;--shimmer-rgb:140 73 22;
+  --cyan:#015259;--cyan-rgb:1 82 89;
+  --ok:#047368;--ok-rgb:4 115 104;
+  --warn:#686501;--warn-rgb:104 101 1;
+  --error:#bb1320;--error-rgb:187 19 32;
+  --waiting:#6b3fd4;--waiting-rgb:107 63 212;
+  --rose:#bb1320;--rose-rgb:187 19 32;
+  --blue:#024b97;--blue-rgb:2 75 151;
+  --info:#024b97;--info-rgb:2 75 151;
+  --magenta:#a4126c;--magenta-rgb:164 18 108;
+  --tr-user:#21190f;--tr-user-rgb:33 25 15;
+  --tr-tool:#504433;--tr-tool-rgb:80 68 51;
+}
+}
+/* ==========================================================================
+   THE CHROME EVERY EXPORTED PAGE IS DRAWN IN.
+
+   One file, two consumers: the session page and the cost report. Both are the
+   product seen through a browser rather than a document about it, so both open
+   with the same identity band, frame their sections in the same enclosure, and
+   measure every proportion with the same gauge. A vocabulary that existed
+   twice would be a vocabulary that differed once.
+
+   The marks, traced from the shipped terminal frame:
+     ╶──━━ tirion ━━──╴      identity band (the star drawn before the name)
+     ╶──━━ Title    state  a section's title band, a TUI window's
+     ╶──   caveat          its closing band
+     ━━━━━━━━──────── 49%   the gauge
+
+   Colour law: one colour per meaning, the terminal's. Titles and headings in
+   the heading ink, saved money in ok, problems in warn and err, each mode
+   and access word in its own colour, facts in quiet; running text never
+   takes a hue.
+
+   This sheet authors no colour and no type scale. The palette arrives as a
+   :root block resolved from asc-brand at render time; the geometry comes
+   from that crate's shared web sheet. Everything here is layout.
+   ========================================================================== */
+
+/* ==========================================================================
+   THE GAUGE  ━━━━━━━━────────
+   The terminal's gauge: whenever a number on this page is a proportion it is
+   drawn as the spent run in the heavy stroke against a light track, set as
+   literal glyph runs, never as block shades or a painted bar. An absolute
+   count never gets one: there would be nothing for the empty cells to mean.
+   The tracking is what keeps the cells reading as cells. The spent run takes
+   the measured tone, the strong ink for an amount and ok for a saving, and
+   the track the rail ink.
+   ========================================================================== */
+.gauge {
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 1.05em;
+  letter-spacing: 0.1em;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.gauge b {
+  color: var(--text);
+  font-weight: inherit;
+}
+.gauge[data-tone="saving"] b {
+  color: var(--ok);
+}
+.gauge i {
+  color: var(--rail);
+  font-style: normal;
+}
+
+/* A MARK hangs before its words, as the terminal's do: hidden from assistive
+   technology in the markup and unselectable here, so a reader and a copy from
+   the browser both get the words alone. An empty mark keeps its cell. */
+.mark {
+  font-family: var(--mono);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A figure is a column before it is a word. Every number that shares a column
+   with another number sets in tabular figures, so the digits stack. */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   THE IDENTITY BAND — the first row every tirion window paints.
+   ╶──━━ tirion ━━──╴
+   The arms are the brand's own, the strokes the terminal's band draws
+   (ChromeMarks::title_arm and closing_arm), each in one .enc-arm span with no
+   opacity taper. The page draws the brand's star before the name.
+   ========================================================================== */
+.band {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.42);
+  background: rgb(var(--bg-rgb) / 0.93);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.id-band {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 12px var(--gutter) 8px;
+  font-family: var(--mono);
+  font-size: 0.98rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.id-arm {
+  flex: 0 0 auto;
+  color: var(--structure);
+}
+.id-brand {
+  display: inline-flex;
+  align-self: center;
+  flex: 0 0 auto;
+  line-height: 0;
+}
+.wordmark {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* the page's own status row, in the product's status idiom */
+.band-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 9px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+.band-status .sep {
+  color: var(--rail);
+}
+.band-status b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   THE ENCLOSURE — the page's structural unit, a TUI window.
+     ╶──━━ Title                                            state
+       lead
+       body
+     ╶──   caveat
+   No box, no radius, and no rule run on to the edge: two arms are the frame,
+   the two every terminal window is drawn with. The title band carries the
+   section's name in the heading ink and its state at the column's right edge
+   in quiet; the closing band carries the caveat three cells after the short
+   arm, as a key binds after its text.
+   ========================================================================== */
+.enclosure {
+  display: block;
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding: var(--s-5) var(--gutter);
+}
+
+.enc-rule {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+/* The strokes join cell to cell, as box-drawing does in a terminal. A copy
+   leaves them out, as the terminal's copy does, while the title and the caveat
+   beside them are words a reader may want to quote. WebKit honours only the
+   prefixed property. */
+.enc-arm {
+  flex: 0 0 auto;
+  color: var(--structure);
+  letter-spacing: 0;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.enc-open {
+  flex-wrap: wrap;
+  column-gap: 1ch;
+}
+.enc-title {
+  margin: 0;
+  max-width: none;
+  color: var(--heading);
+  font-family: var(--mono);
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.enc-state {
+  margin-left: auto;
+  padding-left: 3ch;
+  color: var(--faint);
+  font-size: 0.9rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* A band's words wrap rather than clip. A caveat stays readable at the widths
+   of the figure it qualifies, and its arm sits on the caveat's first line. */
+.enc-close {
+  column-gap: 3ch;
+  line-height: 1.5;
+}
+.enc-label {
+  min-width: 0;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+.enc-body {
+  padding: var(--s-3) 0 var(--s-3) 3ch;
+}
+/* The lead: one bold line with the figures a reader came for, each in its
+   meaning ink. */
+.enc-lead {
+  margin: 0 0 var(--s-3);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sep {
+  color: var(--sep);
+  font-weight: 400;
+}
+/* A heading inside a section: bold, in the heading ink. */
+.enc-heading {
+  margin: var(--s-4) 0 var(--s-2);
+  color: var(--heading);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* The meaning inks a figure takes: saved money and a done result in ok, a
+   problem in warn or err, and each mode word in its own colour. */
+.m-ok {
+  color: var(--ok);
+}
+.m-warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+.m-err {
+  color: var(--error);
+  font-weight: 700;
+}
+.mode {
+  color: var(--mode);
+}
+.mode-ask {
+  color: var(--mode-ask);
+}
+.mode-freehand {
+  color: var(--mode-freehand);
+}
+.mode-plan {
+  color: var(--mode-plan);
+}
+.mode-build {
+  color: var(--mode-build);
+}
+.mode-orchestrate {
+  color: var(--mode-orchestrate);
+}
+.enc-head {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+.enc-head p {
+  max-width: 72ch;
+  color: var(--prose);
+}
+
+/* A character a reader cannot see, spelled as its escape the way Tirion's screen
+   spells it (`\u{202e}`): one token in the mono face, in the ink around it,
+   with a dotted underline so the eye finds it. A run may wrap between its
+   escapes, never inside one; the run's title names what it is. */
+.esc {
+  font-family: var(--mono);
+  white-space: nowrap;
+  text-decoration: underline dotted var(--rail);
+  text-underline-offset: 0.2em;
+}
+
+/* ==========================================================================
+   THE CAVEAT — the sentence a section cannot be read correctly without.
+   A warn-coloured edge, a lead line, and the body under it.
+   ========================================================================== */
+.caveat {
+  max-width: 72ch;
+  margin-top: var(--s-3);
+  padding-left: var(--enc-inset);
+  border-left: 2px solid var(--warn);
+}
+.caveat p {
+  color: var(--text-dim);
+}
+.caveat p + p {
+  margin-top: 0.6rem;
+}
+.caveat .lead {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   FOOTER — the exit mirror: a status line, not a sitemap.
+   ========================================================================== */
+.site-footer {
+  margin-top: var(--s-5);
+  padding: var(--s-4) 0 var(--s-6);
+  border-top: 1px solid rgb(var(--line-rgb) / 0.36);
+}
+.foot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+.foot-id {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 52ch;
+}
+.foot-id .mark-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.foot-id p {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+.foot-id b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.foot-files {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.foot-files b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.foot-files .sep {
+  color: var(--rail);
+}
+
+/* ==========================================================================
+   RESPONSIVE — a terminal row truncates at the wall, it never pushes it.
+   ========================================================================== */
+/* A short desktop or zoomed viewport needs the same reading space as a narrow
+   screen. The header scrolls away with the document in either case. */
+@media (max-width: 760px), (max-height: 480px) {
+  .band {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .id-band {
+    justify-content: flex-start;
+    font-size: 0.92rem;
+  }
+  .id-arm-left {
+    display: none;
+  }
+
+  /* The status wraps between its facts and never cuts one: a narrow page and
+     a printed one have no sideways scroll to bring a clipped fact back. Each
+     fact moves to the next line whole; only a fact wider than the row breaks
+     inside itself. */
+  .band-status {
+    row-gap: 0.2rem;
+    padding-bottom: 4px;
+  }
+  .band-status > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .enc-body {
+    padding-left: 10px;
+  }
+}
+
+/* ==========================================================================
+   PRINT — an export is a document, and a document gets printed. The arms, the
+   titles in the heading ink and the gauges print as drawn; the paper token
+   table is emitted beside this sheet.
+   ========================================================================== */
+@media print {
+  .band {
+    position: static;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .enclosure {
+    padding-block: 14pt;
+    break-inside: auto;
+  }
+  /* A section's title stays with the body it opens, and its caveat with the
+     body it closes; nothing glues a caveat to the next section's title. */
+  .enc-open,
+  .enc-heading {
+    break-after: avoid;
+  }
+  .enc-close {
+    break-before: avoid;
+  }
+  .caveat {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 16mm;
+  }
+}
+
+/* ==========================================================================
+   FORCED COLOURS — the browser throws the palette away. Everything the page
+   distinguishes has to survive as glyph, word, weight and BORDER. The
+   enclosures' arms are glyphs, so they survive as drawn.
+   ========================================================================== */
+@media (forced-colors: active) {
+  /* The gauge is text, so it survives — but its two runs distinguish
+     themselves by hue, which is gone. Underline the filled run: the rungs
+     are already different glyphs, and this keeps the boundary readable when
+     every ink is the same. */
+  .gauge b {
+    text-decoration: underline;
+  }
+  .caveat {
+    border-left: 3px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* ==========================================================================
+   THE EXPORTED SESSION PAGE.
+
+   Self-contained by contract: the page executes nothing and fetches nothing —
+   no stylesheet reference, no font declaration, no external asset reference,
+   no script. Everything the browser needs is between the first and last byte
+   of the file this sheet is baked into. It is opened from a filesystem,
+   offline, possibly years after the session it describes. The self-containment
+   test sweeps for the exact spellings, so this note names none of them.
+
+   This sheet authors no colour and no type scale. The palette arrives as a
+   :root block resolved from asc-brand at render time; the geometry comes
+   from that crate's shared web sheet. Everything here is layout.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  scroll-padding-top: 10rem;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+p {
+  margin: 0;
+  color: var(--prose);
+}
+/* All six levels, not the four the page authors itself: a model's answer is
+   rendered Markdown, so `h5` and `h6` reach this page too, and the user-agent
+   default they would otherwise keep is a 1.67em margin on both sides — a hole
+   under every subheading in the most valuable block on the page. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h2 {
+  max-width: 34ch;
+  font-size: var(--t-section);
+}
+h3 {
+  font-size: var(--t-sub);
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+a {
+  color: inherit;
+}
+code,
+kbd {
+  padding: 0.05em 0.32em;
+  background: var(--surface);
+  border: 1px solid rgb(var(--cyan-rgb) / 0.26);
+  border-radius: var(--radius);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.92em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  overflow-wrap: anywhere;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: var(--gutter);
+  z-index: 50;
+  padding: var(--s-2);
+  transform: translateY(-200%);
+  background: var(--surface);
+  color: var(--text);
+}
+.skip-link:focus {
+  transform: none;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+
+/* The ramp, the gauge, the identity band, the window, the caveat and the
+   footer are the vocabulary every exported page shares; they
+   live in `export_chrome.css`, which is baked in ahead of this sheet. What
+   follows is only what the SESSION page adds to them. */
+
+/* The withheld chip: a caution, not a primary action, so it takes the quiet
+   ink and a dotted underline. */
+.withheld-chip {
+  margin-left: auto;
+  border-bottom: 1px dotted rgb(var(--faint-rgb) / 0.6);
+  color: var(--faint);
+  text-decoration: none;
+}
+.withheld-chip:hover {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+/* The share warning rides the status line on a wide screen; on a narrow one it
+   moves to its own row, because it is the one fact that must never be the part
+   of the row that scrolled off. */
+.band-share {
+  display: none;
+}
+.section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem var(--s-3);
+  width: min(var(--column), 100%);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--s-2);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+}
+.section-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.4em;
+}
+.section-nav a:hover,
+.section-nav a:focus-visible {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+.enclosure,
+.section-nav,
+.band-status,
+.band-share,
+.foot-grid {
+  width: min(var(--column), 78rem, 100%);
+}
+
+/* ==========================================================================
+   THE TASK — the whole reason the page exists, drawn as the transcript draws
+   a turn:
+     › the prompt, on the band's tint
+     ╶── Answer ──────────
+   ========================================================================== */
+.prompt-band {
+  display: grid;
+  grid-template-columns: 1ch minmax(0, 1fr);
+  gap: 0 1ch;
+  align-items: baseline;
+  padding: var(--s-2) 1ch;
+  background: var(--surface-strong);
+}
+.prompt-mark {
+  color: var(--text);
+  font-weight: 700;
+  line-height: inherit;
+}
+.ask-text {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--t-ask);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-wrap: pretty;
+}
+/* The Answer line: the closing arm in the separator ink, the word quiet, and
+   a rule in the rail ink to the column's edge. The rule is a border, which a
+   forced-colour mode keeps. */
+.answer-line {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  max-width: none;
+  margin: var(--s-4) 0 var(--s-2);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.answer-line .enc-arm {
+  color: var(--line);
+}
+.answer-line::after {
+  flex: 1;
+  align-self: center;
+  border-top: 1px solid var(--rail);
+  content: "";
+}
+.reply-body {
+  display: grid;
+  gap: 1.05rem;
+  min-width: 0;
+  max-width: 82ch;
+  overflow-wrap: anywhere;
+}
+.prompt-fold {
+  margin: var(--s-3) 0 0;
+  max-width: 78ch;
+}
+.prompt-text {
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A prompt's attachments, as the terminal's band lists them: `Attached` in
+   quiet, then a row for each, its name in the secondary ink and its facts in
+   quiet. A pasted text and an attached file fold over the text the model
+   received. A token in the prompt's words takes the secondary ink, as the band
+   paints it. */
+.att-token {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+.attached {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 2ch;
+  align-items: baseline;
+  margin: var(--s-2) 0 0;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+}
+.prompt-band > .attached,
+.prompt-band > .model-text {
+  grid-column: 2;
+}
+.attached-word {
+  color: var(--faint);
+}
+.attached-rows {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.att-name {
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+a.att-name {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+.att-facts {
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+details.fold.att-fold {
+  border-top: 0;
+}
+details.att-fold > summary,
+.att-row {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A row that opens starts its caret in the gap before the names, so it names
+   its attachment where every other row does. */
+details.att-fold > summary {
+  min-height: 0;
+  margin-left: -2ch;
+  padding: 0;
+  font-size: inherit;
+}
+details.att-fold > summary::before {
+  display: inline-block;
+  width: 2ch;
+}
+.att-text {
+  margin: 0;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.model-text {
+  margin: var(--s-2) 0 0;
+  max-width: 78ch;
+}
+.reply-body h3,
+.reply-body h4,
+.reply-body h5,
+.reply-body h6 {
+  margin: 0.4rem 0 0;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: var(--t-sub);
+  font-weight: 600;
+  line-height: 1.2;
+}
+/* The answer's opening heading is the payoff — the one line a reader who never
+   scrolls further still gets — so it takes display rank whatever level the
+   model wrote it at. Every heading below it is a signpost inside the answer. */
+.reply-body > :is(h3, h4, h5, h6):first-child {
+  max-width: 30ch;
+  margin-top: 0;
+  color: var(--text);
+  font-size: var(--t-display);
+  letter-spacing: -0.03em;
+}
+.reply-body p {
+  max-width: 68ch;
+  color: var(--prose);
+  line-height: 1.66;
+}
+.reply-body strong,
+.reply-body b {
+  color: var(--text);
+  font-weight: 600;
+}
+.reply-body ul,
+.reply-body ol {
+  margin: 0;
+  padding-left: 1.15rem;
+  max-width: 68ch;
+  color: var(--prose);
+}
+.reply-body li {
+  margin: 0.18rem 0;
+}
+.reply-body li::marker {
+  color: var(--rail);
+}
+.reply-body ul ul,
+.reply-body ol ol,
+.reply-body ul ol,
+.reply-body ol ul {
+  margin-top: 0.18rem;
+}
+.reply-body blockquote {
+  margin: 0;
+  padding-left: var(--enc-inset);
+  border-left: 1px solid var(--rail);
+}
+.reply-body a {
+  border-bottom: 1px dotted rgb(var(--cyan-rgb) / 0.6);
+  color: var(--cyan);
+  text-decoration: none;
+}
+.reply-body hr {
+  height: 0;
+  border: 0;
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.8);
+}
+.reply-body table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+.reply-body th,
+.reply-body td {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid rgb(var(--rail-rgb) / 0.7);
+  text-align: left;
+  vertical-align: top;
+  color: var(--text-dim);
+}
+.reply-body th {
+  background: var(--bg-soft);
+  color: var(--faint);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.reply-body pre.md-code {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--s-3);
+  overflow: auto;
+  background: var(--bg-soft);
+  border: 1px solid rgb(var(--line-rgb) / 0.34);
+  border-radius: var(--radius);
+  line-height: 1.6;
+}
+.reply-body pre.md-code code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.reply-body pre.md-code[data-lang]::before {
+  content: attr(data-lang);
+  display: block;
+  margin-bottom: var(--s-2);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.08em;
+}
+.md-url {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   WHAT IT TOUCHED — the ledger.
+   Every distinction is said three ways: by weight-glyph, by word, and only
+   then by hue. A printed page, or a forced-colour one, loses nothing.
+   ========================================================================== */
+.ledger {
+  display: grid;
+  gap: 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.ledger-head,
+.ledger-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 4.5rem;
+  gap: 0 0.7rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+}
+.ledger-head {
+  margin-bottom: 0.2rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.34);
+  color: var(--faint);
+  font-size: var(--t-micro);
+  letter-spacing: 0.1em;
+}
+.ledger-row + .ledger-row {
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.5);
+}
+.ledger-verb {
+  color: var(--muted);
+}
+.ledger-path {
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.ledger-path .dir {
+  color: var(--faint);
+}
+.ledger-count {
+  color: var(--faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* One row kind is louder than the rest: the file that CHANGED. The verb says
+   it, in bold, and the rows sort heaviest first, so the page reads the same
+   with every hue gone. */
+.ledger-row[data-act="wrote"] .ledger-verb {
+  color: var(--text);
+  font-weight: 700;
+}
+.ledger-row[data-act="wrote"] .ledger-path {
+  color: var(--text);
+}
+.ledger-note {
+  margin-top: var(--s-3);
+  max-width: 78ch;
+  color: var(--faint);
+  font-size: 0.86rem;
+}
+.ledger-note strong {
+  color: var(--text-dim);
+}
+.ledger-note a {
+  color: var(--faint);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ==========================================================================
+   COST — half the receipt.
+     ━━━━━━━━──────── 49%  — the terminal's gauge, ruling a proportion
+   ========================================================================== */
+.receipt {
+  display: grid;
+  gap: var(--s-3);
+}
+.ratio {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 1.02rem;
+  letter-spacing: 0.06em;
+}
+.ratio .gauge {
+  font-size: 1.15rem;
+  letter-spacing: 0.16em;
+}
+.ratio-pct {
+  color: var(--text);
+  font-weight: 600;
+}
+.ratio-note {
+  color: var(--muted);
+  font-size: 0.88rem;
+  letter-spacing: 0;
+}
+.rows {
+  display: grid;
+  gap: 0;
+  max-width: 64rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+}
+.row + .row {
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.5);
+}
+.row dt,
+.row .k {
+  color: var(--faint);
+}
+.row dd,
+.row .v {
+  margin: 0;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.row .v b {
+  color: var(--text);
+  font-weight: 600;
+}
+.row .v .q {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--faint);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   WHAT IT SAVED — the other half of the receipt.
+
+   A saving that cost more than it saved is a real outcome, and no amount
+   carries a sign for the reader to miss: the verdict cell says "cost", the
+   bullet is ∆, and only then does the row take the warn tint. Print and forced
+   colours take the tint away and lose nothing. A group outside the total —
+   the standard features and the provider's cache — is quiet throughout.
+   ========================================================================== */
+.savings {
+  display: grid;
+  gap: 0;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+}
+/* The verdict column is sized for its longest words, `no price yet`. Wrapping
+   it doubled that row's height and dropped the word onto a second line where it
+   no longer read as the answer to the figure beside it. */
+.saving-head,
+.saving-row {
+  display: grid;
+  grid-template-columns:
+    1.4em minmax(0, 1fr) 7.5rem 8.2rem 10.5rem 4.5rem;
+  gap: 0 0.7rem;
+  align-items: baseline;
+  padding: 0.65rem 0;
+}
+.saving-head > :last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.saving-verdict {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.saving-head {
+  margin-bottom: 0.2rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.34);
+  color: var(--faint);
+  font-size: var(--t-micro);
+  letter-spacing: 0.1em;
+}
+.saving-row + .saving-row {
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.5);
+}
+.saving-mark {
+  color: var(--warn);
+  font-weight: 700;
+}
+.saving-name {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.saving-usd {
+  color: var(--text-dim);
+}
+.saving-share {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.share-pct {
+  color: var(--faint);
+}
+.saving-events {
+  color: var(--faint);
+}
+.event-unit {
+  display: none;
+}
+.saving-detail {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 0.3rem;
+  color: var(--faint);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+/* A row in the total that saved: saved money in the ok ink. */
+.saving-row[data-verdict="saved"] .saving-usd,
+.saving-net[data-verdict="saved"] .saving-usd {
+  color: var(--ok);
+  font-weight: 600;
+}
+/* A row that cost more than it saved: the third carrier, after the word and
+   the mark. */
+.saving-row[data-verdict="cost"] .saving-usd,
+.saving-row[data-verdict="cost"] .saving-verdict,
+.saving-net[data-verdict="cost"] .saving-usd,
+.saving-net[data-verdict="cost"] .saving-verdict {
+  color: var(--warn);
+  font-weight: 600;
+}
+.saving-row[data-verdict="unpriced"] .saving-usd {
+  color: var(--structure);
+}
+/* A group outside the total takes the quiet ink whatever its rows did. Its
+   money is not in the total, so it never wears the ok ink of money that is,
+   nor the warn ink of a row that cost the total money. */
+.savings[data-counted="false"] .saving-row .saving-name,
+.savings[data-counted="false"] .saving-row .saving-usd,
+.savings[data-counted="false"] .saving-row .saving-verdict {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* The session total sums what the columns above it do NOT: the shares have
+   no total, and two byte columns of different resources must never be added.
+   So it is its own row rather than a table footer that implies a column sum. */
+.saving-net {
+  display: grid;
+  grid-template-columns: 1.4em minmax(0, 1fr) 7.5rem 8.2rem 10.5rem 4.5rem;
+  gap: 0 0.7rem;
+  align-items: baseline;
+  margin-top: 0.2rem;
+  padding: 0.44rem 0 0;
+  border-top: 1px solid rgb(var(--line-rgb) / 0.44);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.saving-net .saving-name {
+  color: var(--faint);
+  letter-spacing: 0.06em;
+}
+.savings-notes {
+  margin-top: var(--s-4);
+}
+.savings-notes .ledger-note {
+  margin-top: 0;
+}
+
+/* ==========================================================================
+   WHAT IT DELEGATED — a session's shape is a TREE.
+   Each delegate is one block with its own ask, verdict and work. Its calls
+   nest under it; they are never interleaved into the parent's stream, which
+   is what turned the old page into four hundred undifferentiated rows.
+   ========================================================================== */
+.delegates {
+  display: grid;
+  gap: var(--s-3);
+}
+.delegate {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: var(--enc-inset);
+  border-left: 1px solid rgb(var(--names-rgb) / 0.3);
+}
+.delegate[data-status="failed"] {
+  border-left-color: rgb(var(--error-rgb) / 0.34);
+}
+.delegate-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+/* A subagent's head leads with its family's mark in the ink of how it
+   ended, as the terminal's delegation rows draw it: completed in bold ok, a
+   failure in bold err, an unfinished run in bold warn, and a run the reader
+   cancelled in the quiet ink at the regular weight. */
+.delegate-mark {
+  font-weight: 700;
+}
+.delegate[data-status="completed"] .delegate-mark {
+  color: var(--ok);
+}
+.delegate[data-status="failed"] .delegate-mark {
+  color: var(--error);
+}
+.delegate[data-status="unfinished"] .delegate-mark {
+  color: var(--warn);
+}
+.delegate[data-status="cancelled"] .delegate-mark {
+  color: var(--muted);
+  font-weight: 400;
+}
+.delegate-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.delegate-status {
+  color: var(--muted);
+}
+.delegate-facts {
+  color: var(--faint);
+  font-size: 0.84rem;
+}
+/* A delegate's task and answer are printed whole, line breaks kept. */
+.delegate-ask {
+  max-width: 78ch;
+  color: var(--prose);
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.delegate-ask strong {
+  color: var(--text);
+}
+.delegate-link {
+  width: max-content;
+  border-bottom: 1px dotted rgb(var(--faint-rgb) / 0.6);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.delegate-link:hover {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+
+/* ==========================================================================
+   THE EVIDENCE — folded by default. A transcript is what a reader opens when
+   the summary above raises a question, not what greets them.
+   ========================================================================== */
+details.fold {
+  border-top: 1px solid rgb(var(--rail-rgb) / 0.5);
+}
+details.fold > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+details.fold > summary::before {
+  flex: 0 0 auto;
+  content: "\25b8";
+  color: var(--structure);
+}
+details.fold[open] > summary::before {
+  content: "\25be";
+}
+details.fold > summary:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+details.fold > summary .n {
+  margin-left: auto;
+  padding-left: 1rem;
+  color: var(--faint);
+  text-align: right;
+}
+details.fold > .fold-body {
+  padding: 0.2rem 0 var(--s-3) 1.1rem;
+}
+.call {
+  display: grid;
+  grid-template-columns: 1.15em minmax(0, auto) minmax(0, 1fr);
+  gap: 0 0.6rem;
+  align-items: baseline;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.75;
+}
+/* The terminal's card marks: done in the quiet ink, as a call that went as
+   asked asks nothing, a failure in bold err, a delegated call's subagent mark
+   in bold names ink, an unfinished call in bold warn. A call its successor
+   continued carries none. */
+.call[data-kind="ok"] .call-mark {
+  color: var(--faint);
+}
+.call[data-kind="failed"] .call-mark {
+  color: var(--error);
+  font-weight: 700;
+}
+.call[data-kind="delegated"] .call-mark {
+  color: var(--names);
+  font-weight: 700;
+}
+.call[data-kind="unfinished"] .call-mark {
+  color: var(--warn);
+  font-weight: 700;
+}
+.call-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.call-detail {
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.call-detail b {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+/* What a failed call said. Only failures print their output: a success is
+   summarised by its row, and four hundred tool outputs is what made the old
+   page a 542 KB scroll. */
+pre.out {
+  margin: 0.4rem 0 0.8rem;
+  padding: 0.6rem 0.75rem;
+  max-height: 22rem;
+  overflow: auto;
+  background: var(--bg-soft);
+  border: 1px solid rgb(var(--line-rgb) / 0.34);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+pre.out .ansi-line {
+  white-space: pre-wrap;
+}
+
+/* ==========================================================================
+   WHAT WAS WITHHELD — the redaction ledger.
+   It states what was removed, how many distinct values, how often, and — the
+   part that matters — what redaction does NOT cover. A page that looks
+   shareable must never imply more safety than the redactor gives.
+   ========================================================================== */
+.withheld-rows {
+  display: grid;
+  gap: 0;
+  max-width: 64rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.withheld-rows .row {
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+}
+.withheld-rows .row dt {
+  padding-top: 0.06rem;
+}
+/* Sharing's account of the hidden characters: a kind with its escapes, how
+   many, and links to where they are. */
+.hidden-rows {
+  display: grid;
+  gap: 0;
+  max-width: 64rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.hidden-rows .row {
+  grid-template-columns: minmax(0, 22rem) 4rem minmax(0, 1fr);
+}
+.hidden-rows .row:first-child {
+  color: var(--faint);
+}
+.hidden-rows .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A marker is one token, but it is a long one, and a token that overruns its
+   column into the sentence beside it is worse than one that wraps. */
+.mask {
+  display: inline-block;
+  padding: 0.02em 0.34em;
+  background: var(--surface);
+  border: 1px solid rgb(var(--line-rgb) / 0.4);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+/* ==========================================================================
+   RESPONSIVE — a terminal row truncates at the wall, it never pushes it.
+   ========================================================================== */
+@media (max-width: 760px), (max-height: 480px) {
+  html {
+    scroll-padding-top: var(--s-3);
+  }
+}
+
+@media (max-width: 760px) {
+  .section-nav {
+    gap: 0 var(--s-3);
+  }
+  .section-nav a {
+    min-height: 44px;
+  }
+  /* The chip, the one fact a reader must act on, gets a row of its own on a
+     narrow page rather than landing wherever the status wraps it. */
+  .band-share {
+    display: block;
+    width: min(var(--column), 100%);
+    margin: 0 auto;
+    padding: 0 var(--gutter) 9px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+  .band-status .withheld-chip {
+    display: none;
+  }
+
+  .enc-body {
+    padding-left: 10px;
+  }
+
+  /* Two lines per row, not three: action and count on the first, path on the
+     second. An orphaned count under a wrapped path read as a stray number. */
+  .ledger-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ledger-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.6rem;
+    padding: 0.45rem 0;
+  }
+  .ledger-row .ledger-path {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 0.1rem;
+  }
+  .ledger-row .ledger-count {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ledger-row .ledger-count::after {
+    content: " \d7";
+    color: var(--rail);
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .row dt,
+  .row .k {
+    padding-top: 0.35rem;
+  }
+
+  .withheld-rows .row {
+    grid-template-columns: 1fr;
+  }
+  .delegate {
+    padding-left: 12px;
+  }
+  .call {
+    grid-template-columns: 1.15em minmax(0, 1fr);
+  }
+  .call-detail {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 1000px) {
+  /* Stack the money and numeric share below the saving and verdict, with
+     what it reduced and how certain it is on a separate row. */
+  .saving-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .saving-row,
+  .saving-net {
+    grid-template-columns: 1.3em minmax(0, 1fr) auto;
+    gap: 0 0.6rem;
+    padding: 0.5rem 0;
+  }
+  .saving-row .saving-verdict,
+  .saving-net .saving-verdict {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .saving-row .saving-usd,
+  .saving-net .saving-usd {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+  .saving-row .saving-share {
+    grid-column: 3;
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+  .saving-share .gauge {
+    display: none;
+  }
+  .saving-row .saving-events {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  .event-unit {
+    display: inline;
+  }
+  .saving-row .saving-detail,
+  .saving-net .saving-detail {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .saving-net .saving-detail {
+    grid-column: 2 / -1;
+  }
+}
+
+/* ==========================================================================
+   PRINT — the export is a document, and a document gets printed.
+   Ink on paper, the same ranks: the ramp still runs, the arms still rule, the
+   ledger still separates writes from reads by GLYPH and WORD. The paper token
+   table is emitted beside this sheet.
+   ========================================================================== */
+@media print {
+  .section-nav,
+  .skip-link {
+    display: none;
+  }
+  body {
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  .withheld-chip {
+    border-bottom: 0;
+  }
+  .prompt-band,
+  .answer-line,
+  .ledger-head,
+  .saving-head {
+    break-after: avoid;
+  }
+  .delegate,
+  .ledger-row,
+  .saving-row,
+  .saving-net,
+  .row {
+    break-inside: avoid;
+  }
+  .reply-body pre.md-code,
+  .reply-body pre.md-code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* Folded evidence prints folded. A reader who opened a section gets it;
+     nobody gets four hundred tool rows they did not ask for. The footer says
+     where the unabridged transcript lives. */
+  details.fold:not([open]) > .fold-body {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   FORCED COLOURS — the browser throws the palette away. Everything the page
+   distinguishes has to survive as glyph, word, weight and BORDER: the drawn
+   rules are background-images, and a background-image is the first thing a
+   forced-colour mode discards, so each one keeps a border fallback.
+   ========================================================================== */
+@media (forced-colors: active) {
+  .ledger-row + .ledger-row,
+  .saving-row + .saving-row,
+  .row + .row,
+  details.fold,
+  .ledger-head,
+  .saving-head,
+  .saving-net {
+    border-color: CanvasText;
+  }
+  .delegate {
+    border-left: 1px solid CanvasText;
+  }
+  .mask,
+  code {
+    border-color: CanvasText;
+  }
+}
+
+/* Session reading order and native conversation disclosures. */
+.conversation-intro {
+  max-width: 72ch;
+  margin: var(--s-3) 0 var(--s-4);
+}
+.conversation-turn {
+  border-bottom: 1px solid rgb(var(--line-rgb) / 0.34);
+  overflow-wrap: anywhere;
+}
+/* A turn's label is its whole prompt on one line, ended with an ellipsis only
+   where it meets the page's edge; the open turn shows the prompt as written. */
+.conversation-turn > summary {
+  padding: var(--s-3) 0;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversation-turn > summary:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+.conversation-turn > summary::marker {
+  color: var(--structure);
+}
+.turn-number {
+  font-weight: 600;
+  margin-right: var(--s-2);
+}
+.conversation-turn > h3 {
+  margin: var(--s-4) 0 var(--s-2);
+  color: var(--faint);
+  font-size: var(--t-micro);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.conversation-turn .reply-body {
+  margin-left: 0;
+}
+/* A TURN'S ROWS, as the terminal paints them: each hangs on its mark, and a
+   copy from the browser carries the words alone. A notice's mark is bold in
+   its kind's ink and its message reads in the body ink; interim text hangs on
+   `»` in the quiet ink; the burst row's `◊` is bold in the names ink. A row's
+   time sits three cells after its text. A skill's Loaded card hangs on its
+   `√` in the quiet ink at the regular weight, as a call that went as asked
+   does. */
+.notice,
+.burst,
+.loaded,
+.turn-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1ch;
+  margin: var(--s-2) 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.notice-mark,
+.burst-mark {
+  font-weight: 700;
+}
+.loaded-mark {
+  color: var(--faint);
+  font-weight: 400;
+}
+.notice[data-kind="note"] .notice-mark,
+.notice[data-kind="memory"] .notice-mark {
+  color: var(--info);
+}
+.notice[data-kind="success"] .notice-mark {
+  color: var(--ok);
+}
+.notice[data-kind="warning"] .notice-mark {
+  color: var(--warn);
+}
+.notice[data-kind="error"] .notice-mark {
+  color: var(--error);
+}
+.notice-text,
+.burst-word,
+.loaded-word {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+/* A notice of several lines lays each on its own line, as the screen does:
+   a change row's explanation or details under its headline. */
+.notice-text {
+  white-space: pre-line;
+}
+/* A memory note's rows, as the terminal lays them once the note opens, under
+   the note's words: each label in the muted ink with its value beside it, a
+   long value wrapping under itself; a note of several saves names each memory
+   in bold above its rows. */
+.notice-fields {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-2) 2ch;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.notice-field {
+  display: grid;
+  grid-template-columns: 11ch minmax(0, 1fr);
+  margin: 0;
+}
+.notice-field-label {
+  color: var(--muted);
+}
+.notice-field-value {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.notice-field-name {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+/* A message between sessions hangs on its mark in the ink of how it stands:
+   bold info where one arrived, bold warn while its card waits, bold err where
+   it was not sent, and the quiet ink at the regular weight where it went or
+   was denied. Its state word takes the mark's ink, the other session's name
+   the names ink, and the facts beside the name and the time the quiet ink.
+   Its fields are a memory note's rows. */
+.notice[data-kind="message"] .notice-mark {
+  color: var(--muted);
+  font-weight: 400;
+}
+.notice[data-kind="message"][data-bold] .notice-mark {
+  font-weight: 700;
+}
+.message-state {
+  color: var(--muted);
+}
+.notice[data-ink="info"] .notice-mark,
+.notice[data-ink="info"] .message-state {
+  color: var(--info);
+}
+.notice[data-ink="waiting"] .notice-mark,
+.notice[data-ink="waiting"] .message-state {
+  color: var(--waiting);
+}
+.notice[data-ink="warn"] .notice-mark,
+.notice[data-ink="warn"] .message-state {
+  color: var(--warn);
+}
+.notice[data-ink="error"] .notice-mark,
+.notice[data-ink="error"] .message-state {
+  color: var(--error);
+}
+.message-name {
+  color: var(--names);
+}
+.message-fact {
+  color: var(--faint);
+}
+.burst-mark {
+  color: var(--names);
+}
+.burst-facts,
+.loaded-facts,
+.receipt-facts,
+.turn-facts {
+  color: var(--faint);
+}
+.row-time {
+  margin-left: 2ch;
+  color: var(--faint);
+}
+.interim {
+  display: grid;
+  grid-template-columns: 1ch minmax(0, 1fr);
+  gap: 0 1ch;
+  align-items: baseline;
+  margin: var(--s-2) 0;
+}
+.interim-mark {
+  color: var(--faint);
+}
+/* The receipt a turn ends on: how it ended in its word, then what it took.
+   A step of a request, and a request that only answered, say what it took
+   alone. Each word wears the one colour it wears in both apps: done in the ok
+   green at the regular weight, the request's verdict, waiting in the waiting
+   purple, a stop you asked for in the quiet ink, a turn that stopped short in
+   bold warn and a failure in bold err. */
+.turn-end {
+  color: var(--text);
+  font-weight: 400;
+}
+.turn-end[data-end="completed"] {
+  color: var(--ok);
+}
+.turn-end[data-end="waiting"] {
+  color: var(--waiting);
+}
+.turn-end[data-end="cancelled"] {
+  color: var(--faint);
+}
+.turn-end[data-end="failed"] {
+  color: var(--error);
+  font-weight: 700;
+}
+.turn-end[data-end="incomplete"] {
+  color: var(--warn);
+  font-weight: 700;
+}
+.turn-facts {
+  margin-left: 3ch;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+/* A folded turn's facts take their own line under its label, so a long
+   prompt's ellipsis never clips how the turn ended. */
+.conversation-turn > summary .turn-facts {
+  display: block;
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conversation-turn .reply-body > :is(h3, h4, h5, h6):first-child {
+  max-width: none;
+  font-size: var(--t-sub);
+}
+.conversation-back {
+  display: inline-block;
+  margin: var(--s-3) 0;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  text-underline-offset: 0.3em;
+}
+@media print {
+  .conversation-back {
+    display: none;
+  }
+  .conversation-turn > summary {
+    break-after: avoid;
+  }
+}
+</style>
+</head>
+<body class="theme-dark">
+<a class="skip-link" href="#main-content">Skip to session content</a>
+<header class="band">
+  <div class="id-band">
+    <span class="id-arm id-arm-left"><span class="enc-arm" aria-hidden="true">╶──━━</span></span>
+    <span class="id-brand" aria-hidden="true"><svg viewBox="49.56 49.56 195.59 172.47" width="18" height="16"><path d="M245.15,147.35c-46.17-15.39-82.4-51.62-97.79-97.79h0s0,0,0,0c-15.39,46.17-51.62,82.4-97.79,97.79h0c38.15,12.72,69.49,39.66,87.92,74.68v-5.95c0-30.53-19.03-58.05-47.82-68.21-.51-.18-1.02-.36-1.54-.53,27.97-9.32,49.91-31.27,59.24-59.24,9.32,27.97,31.27,49.91,59.24,59.24-.52.17-1.03.35-1.54.53-28.79,10.16-47.82,37.67-47.82,68.21v5.95c18.43-35.02,49.78-61.97,87.92-74.68h0Z" fill="var(--shimmer)"/><path d="M147.35,182.45h0c-5.52-16.57-18.52-29.57-35.09-35.09h0s0,0,0,0c16.57-5.52,29.57-18.52,35.09-35.09h0s0,0,0,0c5.52,16.57,18.52,29.57,35.09,35.09h0s0,0,0,0c-16.57,5.52-29.57,18.52-35.09,35.09h0Z" fill="var(--shimmer)"/></svg></span>
+    <span class="wordmark">tirion</span>
+    <span class="id-arm id-arm-right"><span class="enc-arm" aria-hidden="true">━━──╴</span></span>
+  </div>
+  <p class="band-status"><span>session <b>sess_713449744a3afdb3</b></span><span class="sep">·</span><span>claude-opus-5-5</span><span class="sep">·</span><span><span class="mode mode-build">build</span> · completed</span><span class="sep">·</span><span>2026-12-23 20:05</span><span class="sep">·</span><span>tirion 0.5.0.983+a793bae22837</span><a class="withheld-chip" href="#withheld">read before sharing · 0 values withheld</a></p>
+  <p class="band-share"><a class="withheld-chip" href="#withheld">read before sharing · 0 values withheld</a></p>
+  <nav class="section-nav" aria-label="Session sections">
+    <a href="#session-summary">Task</a>
+    <a href="#conversation">Conversation</a>
+    <a href="#h-touched">Files</a>
+    <a href="#h-cost">Cost</a>
+    <a href="#h-saved">Savings</a>
+    <a href="#h-delegated">Subagents</a>
+    <a href="#h-work">Work log</a>
+    <a href="#withheld">Sharing</a>
+  </nav>
+</header>
+<main id="main-content" tabindex="-1">
+<section class="enclosure turn" id="session-summary" aria-labelledby="h-answer">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><span class="enc-title">Task</span><span class="enc-state">3 turns <span class="sep">·</span> 35m 35s <span class="sep">·</span> on <code>phase-5c-morning-report</code></span></div>
+  <div class="enc-body">
+  <div class="prompt-band">
+    <span class="mark prompt-mark" aria-hidden="true">›</span>
+    <h1 class="ask-text" id="h-answer"><span class="att-token">[Pasted text #1 +50 lines]</span></h1>
+<div class="attached"><span class="attached-word">Attached</span><ul class="attached-rows">
+<li><details class="fold att-fold"><summary><span class="att-name">Pasted text #1</span><span class="att-facts"> <span class="sep">·</span> text <span class="sep">·</span> 51 lines <span class="sep">·</span> 3.7 KiB</span></summary><div class="fold-body"><pre class="att-text">&lt;role&gt;
+You are a senior front-end developer who also writes well. You are redesigning the morning report of Still Broken? for a maintainer reading it over coffee.
+&lt;/role&gt;
+
+&lt;data&gt;
+- Code: src/report/render.js (renderHtml, renderMarkdown), src/report/report_data.js (what each field means), src/cli/report.js
+- Real data for the preview: reports/morning-2026-12-23.json
+- The prize goes to the &quot;funniest, smartest or most useful&quot; report: &quot;clear, useful, honest about what went wrong and fun to read&quot;. It should say &quot;what they did, what they fixed and what needs your attention&quot;. Their tip: &quot;Keep it short and honest.&quot;
+- Today&#x27;s page is over 7,000 words, and its first screen doesn&#x27;t say what needs the reader.
+&lt;/data&gt;
+
+&lt;task&gt;
+Work on a new branch, phase-5c-morning-report, from main. Add two new parts above the existing report, in both HTML and Markdown. Code fills in every word and number from the report data, with no model call.
+
+Part 1, the handover, at most 220 words, in this order:
+1. Greeting: &quot;Good morning. Here is what happened while you were asleep.&quot; Then one line with the night&#x27;s length (&quot;6 h 27 min&quot;), reports rechecked, total cost and restarts.
+2. Three big numbers: already fixed, still broken, no answer.
+3. Needs you: reports to close (and how many one old commit fixed, when it is 2 or more), draft fixes to review, and reports the Sceptic thinks are mistaken. Link the first two to their tables.
+4. What went wrong: reports with no answer, and how many of those had a test that was too weak (weak_test); rechecks tried and solved; dropped fixes with issue numbers and the real cause, CI or SonarQube; gate timeouts; unfinished work.
+5. The night crew, one line each, with a playful job title and a true result:
+   - Sceptic, &quot;professional pessimist&quot;: tests turned down, plus the shortest first sentence among its vetoes, quoted exactly with its issue number. Ignore sceptic_failed entries, which are crashes.
+   - Fixer, &quot;optimist with a 40-line limit&quot;: drafts waiting and fixes dropped.
+   - SonarQube, &quot;the referee&quot;: tests checked, rejected and timed out.
+
+Part 2, two tables that are always visible, one row per issue:
+- &quot;Already fixed: N you can close&quot;: issue, title, fixing version with commit link, test PR. Explain that dayjs fixed these in the past and the reports stayed open.
+- &quot;Draft fixes: N to review&quot;: issue, title, fix PR. Explain that our Fixer wrote these and none is merged. Leave out dropped fixes.
+
+Below them, keep the existing sections with the same order and wording. In HTML, fold each one into a closed &lt;details&gt; with its count. The Reporter&#x27;s intro comes first there.
+
+Details:
+- Leave out lines with a count of 0, and get singular and plural right. After a perfect night, say nothing went wrong.
+- renderHtml accepts an optional voiceNote file name and shows an audio player under the greeting, labelled &quot;Listen to this report (voice by ElevenLabs)&quot;. The report command passes morning-&lt;date&gt;.mp3 when docs/ has that file.
+- Look: a calm night-shift dashboard with inline CSS, no scripts or outside files, and light and dark modes. The handover fits one 1280 x 900 screen, and nothing scrolls sideways at 390 px.
+- In PLAN.md, tick the &quot;Cost report&quot; item: reports/tirion-savings.html exists.
+
+You are done when:
+- the contract is updated first and an independent subagent has written the tests
+- npm run verify passes
+- the preview has as many rows as closeNow has entries, and as many fix rows as fixes.waiting
+- the preview is saved to .cache/morning-preview.html. I will rebuild the real report myself after review.
+&lt;/task&gt;
+
+&lt;output&gt;
+Reply with:
+1. the handover&#x27;s exact text from the preview, and its word count
+2. the files changed
+3. the test results
+4. anything in the data that didn&#x27;t fit this design
+5. a one-line commit message
+&lt;/output&gt;</pre></div></details></li>
+</ul></div>
+<details class="fold model-text"><summary>the prompt as the model received it <span class="n">3,793 characters</span></summary><div class="fold-body"><p class="prompt-text">&lt;role&gt;
+You are a senior front-end developer who also writes well. You are redesigning the morning report of Still Broken? for a maintainer reading it over coffee.
+&lt;/role&gt;
+
+&lt;data&gt;
+- Code: src/report/render.js (renderHtml, renderMarkdown), src/report/report_data.js (what each field means), src/cli/report.js
+- Real data for the preview: reports/morning-2026-12-23.json
+- The prize goes to the &quot;funniest, smartest or most useful&quot; report: &quot;clear, useful, honest about what went wrong and fun to read&quot;. It should say &quot;what they did, what they fixed and what needs your attention&quot;. Their tip: &quot;Keep it short and honest.&quot;
+- Today&#x27;s page is over 7,000 words, and its first screen doesn&#x27;t say what needs the reader.
+&lt;/data&gt;
+
+&lt;task&gt;
+Work on a new branch, phase-5c-morning-report, from main. Add two new parts above the existing report, in both HTML and Markdown. Code fills in every word and number from the report data, with no model call.
+
+Part 1, the handover, at most 220 words, in this order:
+1. Greeting: &quot;Good morning. Here is what happened while you were asleep.&quot; Then one line with the night&#x27;s length (&quot;6 h 27 min&quot;), reports rechecked, total cost and restarts.
+2. Three big numbers: already fixed, still broken, no answer.
+3. Needs you: reports to close (and how many one old commit fixed, when it is 2 or more), draft fixes to review, and reports the Sceptic thinks are mistaken. Link the first two to their tables.
+4. What went wrong: reports with no answer, and how many of those had a test that was too weak (weak_test); rechecks tried and solved; dropped fixes with issue numbers and the real cause, CI or SonarQube; gate timeouts; unfinished work.
+5. The night crew, one line each, with a playful job title and a true result:
+   - Sceptic, &quot;professional pessimist&quot;: tests turned down, plus the shortest first sentence among its vetoes, quoted exactly with its issue number. Ignore sceptic_failed entries, which are crashes.
+   - Fixer, &quot;optimist with a 40-line limit&quot;: drafts waiting and fixes dropped.
+   - SonarQube, &quot;the referee&quot;: tests checked, rejected and timed out.
+
+Part 2, two tables that are always visible, one row per issue:
+- &quot;Already fixed: N you can close&quot;: issue, title, fixing version with commit link, test PR. Explain that dayjs fixed these in the past and the reports stayed open.
+- &quot;Draft fixes: N to review&quot;: issue, title, fix PR. Explain that our Fixer wrote these and none is merged. Leave out dropped fixes.
+
+Below them, keep the existing sections with the same order and wording. In HTML, fold each one into a closed &lt;details&gt; with its count. The Reporter&#x27;s intro comes first there.
+
+Details:
+- Leave out lines with a count of 0, and get singular and plural right. After a perfect night, say nothing went wrong.
+- renderHtml accepts an optional voiceNote file name and shows an audio player under the greeting, labelled &quot;Listen to this report (voice by ElevenLabs)&quot;. The report command passes morning-&lt;date&gt;.mp3 when docs/ has that file.
+- Look: a calm night-shift dashboard with inline CSS, no scripts or outside files, and light and dark modes. The handover fits one 1280 x 900 screen, and nothing scrolls sideways at 390 px.
+- In PLAN.md, tick the &quot;Cost report&quot; item: reports/tirion-savings.html exists.
+
+You are done when:
+- the contract is updated first and an independent subagent has written the tests
+- npm run verify passes
+- the preview has as many rows as closeNow has entries, and as many fix rows as fixes.waiting
+- the preview is saved to .cache/morning-preview.html. I will rebuild the real report myself after review.
+&lt;/task&gt;
+
+&lt;output&gt;
+Reply with:
+1. the handover&#x27;s exact text from the preview, and its word count
+2. the files changed
+3. the test results
+4. anything in the data that didn&#x27;t fit this design
+5. a one-line commit message
+&lt;/output&gt;</p></div></details>
+  </div>
+  <h2 class="answer-line"><span class="enc-arm" aria-hidden="true">╶──</span>Latest answer</h2>
+  <div class="reply-body">
+<p>done</p>
+  </div>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">the first prompt, and the last answer the session recorded</span></div>
+</section>
+<section class="enclosure" id="conversation" aria-labelledby="h-conversation">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-conversation">Conversation</h2><span class="enc-state">3 turns</span></div>
+<div class="enc-body">
+    <p class="enc-lead">3 completed</p>
+<p class="conversation-intro">Open a turn to read its full prompt, steering messages, and replies in recorded order.</p>
+<details class="conversation-turn" id="conversation-turn-1"><summary><span class="turn-number">Turn 1</span> [Pasted text #1 +50 lines]<span class="turn-facts"><b class="turn-end" data-end="completed">Completed</b> <span class="sep">·</span> 25m 26s <span class="sep">·</span> 6 tool calls failed</span></summary>
+<h3>Your prompt</h3><div class="conversation-prompt reply-body"><p><span class="att-token">[Pasted text #1 +50 lines]</span></p>
+
+<div class="attached"><span class="attached-word">Attached</span><ul class="attached-rows">
+<li><details class="fold att-fold"><summary><span class="att-name">Pasted text #1</span><span class="att-facts"> <span class="sep">·</span> text <span class="sep">·</span> 51 lines <span class="sep">·</span> 3.7 KiB</span></summary><div class="fold-body"><pre class="att-text">&lt;role&gt;
+You are a senior front-end developer who also writes well. You are redesigning the morning report of Still Broken? for a maintainer reading it over coffee.
+&lt;/role&gt;
+
+&lt;data&gt;
+- Code: src/report/render.js (renderHtml, renderMarkdown), src/report/report_data.js (what each field means), src/cli/report.js
+- Real data for the preview: reports/morning-2026-12-23.json
+- The prize goes to the &quot;funniest, smartest or most useful&quot; report: &quot;clear, useful, honest about what went wrong and fun to read&quot;. It should say &quot;what they did, what they fixed and what needs your attention&quot;. Their tip: &quot;Keep it short and honest.&quot;
+- Today&#x27;s page is over 7,000 words, and its first screen doesn&#x27;t say what needs the reader.
+&lt;/data&gt;
+
+&lt;task&gt;
+Work on a new branch, phase-5c-morning-report, from main. Add two new parts above the existing report, in both HTML and Markdown. Code fills in every word and number from the report data, with no model call.
+
+Part 1, the handover, at most 220 words, in this order:
+1. Greeting: &quot;Good morning. Here is what happened while you were asleep.&quot; Then one line with the night&#x27;s length (&quot;6 h 27 min&quot;), reports rechecked, total cost and restarts.
+2. Three big numbers: already fixed, still broken, no answer.
+3. Needs you: reports to close (and how many one old commit fixed, when it is 2 or more), draft fixes to review, and reports the Sceptic thinks are mistaken. Link the first two to their tables.
+4. What went wrong: reports with no answer, and how many of those had a test that was too weak (weak_test); rechecks tried and solved; dropped fixes with issue numbers and the real cause, CI or SonarQube; gate timeouts; unfinished work.
+5. The night crew, one line each, with a playful job title and a true result:
+   - Sceptic, &quot;professional pessimist&quot;: tests turned down, plus the shortest first sentence among its vetoes, quoted exactly with its issue number. Ignore sceptic_failed entries, which are crashes.
+   - Fixer, &quot;optimist with a 40-line limit&quot;: drafts waiting and fixes dropped.
+   - SonarQube, &quot;the referee&quot;: tests checked, rejected and timed out.
+
+Part 2, two tables that are always visible, one row per issue:
+- &quot;Already fixed: N you can close&quot;: issue, title, fixing version with commit link, test PR. Explain that dayjs fixed these in the past and the reports stayed open.
+- &quot;Draft fixes: N to review&quot;: issue, title, fix PR. Explain that our Fixer wrote these and none is merged. Leave out dropped fixes.
+
+Below them, keep the existing sections with the same order and wording. In HTML, fold each one into a closed &lt;details&gt; with its count. The Reporter&#x27;s intro comes first there.
+
+Details:
+- Leave out lines with a count of 0, and get singular and plural right. After a perfect night, say nothing went wrong.
+- renderHtml accepts an optional voiceNote file name and shows an audio player under the greeting, labelled &quot;Listen to this report (voice by ElevenLabs)&quot;. The report command passes morning-&lt;date&gt;.mp3 when docs/ has that file.
+- Look: a calm night-shift dashboard with inline CSS, no scripts or outside files, and light and dark modes. The handover fits one 1280 x 900 screen, and nothing scrolls sideways at 390 px.
+- In PLAN.md, tick the &quot;Cost report&quot; item: reports/tirion-savings.html exists.
+
+You are done when:
+- the contract is updated first and an independent subagent has written the tests
+- npm run verify passes
+- the preview has as many rows as closeNow has entries, and as many fix rows as fixes.waiting
+- the preview is saved to .cache/morning-preview.html. I will rebuild the real report myself after review.
+&lt;/task&gt;
+
+&lt;output&gt;
+Reply with:
+1. the handover&#x27;s exact text from the preview, and its word count
+2. the files changed
+3. the test results
+4. anything in the data that didn&#x27;t fit this design
+5. a one-line commit message
+&lt;/output&gt;</pre></div></details></li>
+</ul></div>
+<details class="fold model-text"><summary>the prompt as the model received it <span class="n">3,793 characters</span></summary><div class="fold-body"><p class="prompt-text">&lt;role&gt;
+You are a senior front-end developer who also writes well. You are redesigning the morning report of Still Broken? for a maintainer reading it over coffee.
+&lt;/role&gt;
+
+&lt;data&gt;
+- Code: src/report/render.js (renderHtml, renderMarkdown), src/report/report_data.js (what each field means), src/cli/report.js
+- Real data for the preview: reports/morning-2026-12-23.json
+- The prize goes to the &quot;funniest, smartest or most useful&quot; report: &quot;clear, useful, honest about what went wrong and fun to read&quot;. It should say &quot;what they did, what they fixed and what needs your attention&quot;. Their tip: &quot;Keep it short and honest.&quot;
+- Today&#x27;s page is over 7,000 words, and its first screen doesn&#x27;t say what needs the reader.
+&lt;/data&gt;
+
+&lt;task&gt;
+Work on a new branch, phase-5c-morning-report, from main. Add two new parts above the existing report, in both HTML and Markdown. Code fills in every word and number from the report data, with no model call.
+
+Part 1, the handover, at most 220 words, in this order:
+1. Greeting: &quot;Good morning. Here is what happened while you were asleep.&quot; Then one line with the night&#x27;s length (&quot;6 h 27 min&quot;), reports rechecked, total cost and restarts.
+2. Three big numbers: already fixed, still broken, no answer.
+3. Needs you: reports to close (and how many one old commit fixed, when it is 2 or more), draft fixes to review, and reports the Sceptic thinks are mistaken. Link the first two to their tables.
+4. What went wrong: reports with no answer, and how many of those had a test that was too weak (weak_test); rechecks tried and solved; dropped fixes with issue numbers and the real cause, CI or SonarQube; gate timeouts; unfinished work.
+5. The night crew, one line each, with a playful job title and a true result:
+   - Sceptic, &quot;professional pessimist&quot;: tests turned down, plus the shortest first sentence among its vetoes, quoted exactly with its issue number. Ignore sceptic_failed entries, which are crashes.
+   - Fixer, &quot;optimist with a 40-line limit&quot;: drafts waiting and fixes dropped.
+   - SonarQube, &quot;the referee&quot;: tests checked, rejected and timed out.
+
+Part 2, two tables that are always visible, one row per issue:
+- &quot;Already fixed: N you can close&quot;: issue, title, fixing version with commit link, test PR. Explain that dayjs fixed these in the past and the reports stayed open.
+- &quot;Draft fixes: N to review&quot;: issue, title, fix PR. Explain that our Fixer wrote these and none is merged. Leave out dropped fixes.
+
+Below them, keep the existing sections with the same order and wording. In HTML, fold each one into a closed &lt;details&gt; with its count. The Reporter&#x27;s intro comes first there.
+
+Details:
+- Leave out lines with a count of 0, and get singular and plural right. After a perfect night, say nothing went wrong.
+- renderHtml accepts an optional voiceNote file name and shows an audio player under the greeting, labelled &quot;Listen to this report (voice by ElevenLabs)&quot;. The report command passes morning-&lt;date&gt;.mp3 when docs/ has that file.
+- Look: a calm night-shift dashboard with inline CSS, no scripts or outside files, and light and dark modes. The handover fits one 1280 x 900 screen, and nothing scrolls sideways at 390 px.
+- In PLAN.md, tick the &quot;Cost report&quot; item: reports/tirion-savings.html exists.
+
+You are done when:
+- the contract is updated first and an independent subagent has written the tests
+- npm run verify passes
+- the preview has as many rows as closeNow has entries, and as many fix rows as fixes.waiting
+- the preview is saved to .cache/morning-preview.html. I will rebuild the real report myself after review.
+&lt;/task&gt;
+
+&lt;output&gt;
+Reply with:
+1. the handover&#x27;s exact text from the preview, and its word count
+2. the files changed
+3. the test results
+4. anything in the data that didn&#x27;t fit this design
+5. a one-line commit message
+&lt;/output&gt;</p></div></details>
+</div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>I&#x27;ll start by checking the branch and reading the wiki, plan, and report code.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Now I&#x27;ll summarize the real report data to see what the handover will draw on.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Building now: I&#x27;m adding a code-written handover and two tables to <code>render.js</code>, then a black-box test subagent. First I&#x27;ll load the prompt-writing skill the test brief requires.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Contract and implementation now go into <code>render.js</code>: a pure <code>handover(data)</code> export that both renderers use.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Contract and code for the handover, tables and voice note are in; now I&#x27;m rendering the preview from the real data to check the text and word count.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Checking the 390 px layout now: the first narrow screenshot looked clipped, so I&#x27;m measuring real overflow in headless Edge.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Layout tweaks done. Next I&#x27;m running the existing render and report tests to see which ones the new design conflicts with.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Two existing tests clash with the new design, so the test subagent will update them; I&#x27;m extracting the contracts into a brief for it now.</p>
+</div></div>
+<p class="burst"><span class="mark burst-mark" aria-hidden="true">◊</span><span class="burst-word">Delegated</span><span class="burst-facts">2 subagents <span class="sep">·</span> 1 completed <span class="sep">·</span> 1 failed <span class="sep">·</span> 7m 54s</span></p>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Tests by subagent: 160 pass. Now I&#x27;m updating PLAN.md and the wiki, re-rendering the preview, then running <code>npm run verify</code>.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Verify is running. Meanwhile I&#x27;m writing the preview with the final code.</p>
+</div></div>
+<h3 class="answer-line"><span class="enc-arm" aria-hidden="true">╶──</span>Answer</h3>
+<div class="conversation-reply reply-body"><p>I&#x27;ve added the handover and the two tables above the existing report, in both HTML and Markdown, on the new branch <code>phase-5c-morning-report</code>. <code>npm run verify</code> passes, and the preview is at <code>.cache/morning-preview.html</code>. The handover is 155 words; the old Markdown report was about 8,500.</p>
+<h4>1. The handover, from the preview (155 words)</h4>
+<blockquote>
+<p>Good morning. Here is what happened while you were asleep.<br>
+6 h 27 min, 114 reports rechecked, $29.42 in total, no restarts.<br>
+<strong>20</strong> already fixed · <strong>42</strong> still broken · <strong>51</strong> no answer</p>
+<p><strong>Needs you</strong></p>
+<ul>
+<li><a href="#close">20 reports to close</a>, 5 of them fixed by one old commit (71bed155ed).</li>
+<li><a href="#fixes">30 draft fixes to review</a>.</li>
+<li>9 reports the Sceptic thinks are mistaken.</li>
+</ul>
+<p><strong>What went wrong</strong></p>
+<ul>
+<li>51 reports got no answer, 22 of them because the test was too weak.</li>
+<li>43 rechecks of earlier nights&#x27; reports tried, 4 solved.</li>
+<li>3 fixes dropped by the CI: #1240, #1390 and #2298.</li>
+<li>1 gate timed out before judging: #1137.</li>
+<li>Unfinished: #1558 without a verdict; 457 reports not started.</li>
+</ul>
+<p><strong>The night crew</strong></p>
+<ul>
+<li><strong>Sceptic</strong>, <em>professional pessimist</em>: turned down 23 tests. Shortest veto: &quot;The test does not match the issue in two ways.&quot; (#1408)</li>
+<li><strong>Fixer</strong>, <em>optimist with a 40-line limit</em>: 30 drafts waiting, 3 dropped.</li>
+<li><strong>SonarQube</strong>, <em>the referee</em>: checked 97 tests, rejected none, 1 timed out.</li>
+</ul>
+</blockquote>
+<p>The count of 155 leaves out the audio player&#x27;s label (&quot;Listen to this report (voice by ElevenLabs)&quot;). With it, the total is 162.</p>
+<p>The preview has 20 rows in the &quot;already fixed&quot; table (closeNow has 20) and 30 in the draft fixes table (fixes.waiting is 30). The 7 old sections are each folded into a closed <code>&lt;details&gt;</code>. A 1280 × 900 screenshot shows the whole handover on one screen, in dark mode.</p>
+<h4>2. Files changed</h4>
+<ul>
+<li><code>src/report/render.js</code>: the contract first, then the new export <code>handover(data)</code>. Also the two tables, the folded sections, <code>voiceNote</code>, and inline CSS with light and dark modes.</li>
+<li><code>src/cli/report.js</code>: passes <code>morning-&lt;date&gt;.mp3</code> as the voice note when <code>docs/</code> has that file.</li>
+<li><code>test/report/handover.test.js</code> (new), <code>test/report/render.test.js</code>, <code>test/cli/report.test.js</code>: tests by subagent.</li>
+<li><code>PLAN.md</code>: &quot;Cost report&quot; ticked, since <code>reports/tirion-savings.html</code> exists.</li>
+<li><code>wiki/phase-5-ship.md</code>: the decisions and the narrow-screen dead end.</li>
+</ul>
+<h4>3. Test results</h4>
+<ul>
+<li><strong>Tests by subagent:</strong> an independent subagent wrote them from the contract only, and they pass: 160 of 160 in the three files.</li>
+<li><strong>Two old tests changed:</strong> two existing render tests contradicted the new contract, and the subagent rewrote them to keep their intent. It found no place where the code disagrees with the contract.</li>
+<li><strong><code>npm run verify</code>:</strong> lint is clean. 4,137 of 4,138 tests pass, with 1 skipped and 0 failed. Coverage on <code>src/</code> is 99.39% lines and 94.45% branches; <code>render.js</code> is at 100% lines and 97.21% branches.</li>
+<li><strong>390 px not measured:</strong> headless Edge runs only outside Tirion&#x27;s sandbox and laid the 390 px page out wider than 390, so that screenshot shows nothing. I checked the narrow layout by reading the CSS: grids that can shrink, tables that stack into one column, long words that wrap, and wide tables that scroll inside themselves. Please look at it on a phone.</li>
+<li><strong>SonarQube not checked:</strong> the branch hasn&#x27;t been through CI yet, so I haven&#x27;t checked it there.</li>
+</ul>
+<h4>4. Things in the data that didn&#x27;t fit this design</h4>
+<ul>
+<li><strong>&quot;114 reports rechecked&quot;:</strong> this is every report the night checked. Only 43 were rechecks of earlier nights&#x27; reports, which the &quot;What went wrong&quot; line counts separately. The two numbers may confuse a reader.</li>
+<li><strong>&quot;457 not started&quot;:</strong> this number exists only inside the text of the <code>stopLine</code> field, so the code reads it from that text.</li>
+<li><strong>#1558:</strong> it has no title and no verdict. It is the night&#x27;s one &quot;paused&quot; report.</li>
+<li><strong>Older draft fixes:</strong> 12 of the 30 were opened by night-2026-12-21, but the table doesn&#x27;t say which. The old sections still mark them &quot;(from …)&quot;.</li>
+<li><strong>Dropped fixes:</strong> the data only has each fix&#x27;s final result. All 3 failed on the CI, so the SonarQube rejections that later passed on a retry don&#x27;t show here.</li>
+<li><strong>Voice note:</strong> <code>docs/morning-2026-12-23.mp3</code> doesn&#x27;t exist yet, so the real report will have no player. I added it to the preview only to show the layout. When the file does exist, <code>reports/morning-*.html</code> will point at a file that sits only in <code>docs/</code>, because both HTML copies are the same text.</li>
+<li><strong>&quot;Fixed by one old commit&quot;:</strong> the data has no commit dates, so &quot;old&quot; isn&#x27;t checked.</li>
+</ul>
+<h4>5. Commit message</h4>
+<p><code>feat(report): Phase 5c handover and tables atop the morning report</code></p>
+</div>
+<p class="turn-receipt"><b class="turn-end" data-end="completed">Completed</b><span class="receipt-facts">25m 26s <span class="sep">·</span> 52 tool calls</span><span class="row-time" title="2026-12-23 20:30">20:30</span></p>
+<a class="conversation-back" href="#h-conversation">Back to conversation</a></details>
+<details class="conversation-turn" id="conversation-turn-2"><summary><span class="turn-number">Turn 2</span> [Pasted text #1 +23 lines]<span class="turn-facts"><b class="turn-end" data-end="completed">Completed</b> <span class="sep">·</span> 9m 52s <span class="sep">·</span> 2 tool calls failed</span></summary>
+<h3>Your prompt</h3><div class="conversation-prompt reply-body"><p><span class="att-token">[Pasted text #1 +23 lines]</span></p>
+
+<div class="attached"><span class="attached-word">Attached</span><ul class="attached-rows">
+<li><details class="fold att-fold"><summary><span class="att-name">Pasted text #1</span><span class="att-facts"> <span class="sep">·</span> text <span class="sep">·</span> 24 lines <span class="sep">·</span> 1.4 KiB</span></summary><div class="fold-body"><pre class="att-text">&lt;role&gt;
+You are polishing the new morning report on branch phase-5c-morning-report. The design is approved: keep the layout.
+&lt;/role&gt;
+
+&lt;data&gt;
+- src/report/render.js and its contract
+- reports/morning-2026-12-23.json
+- A reader may open this page without knowing the project.
+&lt;/data&gt;
+
+&lt;task&gt;
+Make these five changes in both HTML and Markdown:
+1. Say what this is. The title becomes &quot;Still Broken? Morning report: &lt;nightId&gt;&quot;, the summary says &quot;114 old dayjs bug reports rechecked&quot;, and one short line under it links to https://github.com/Jaisheesh-2006/still-broken with the text &quot;How it works&quot;.
+2. Sceptic&#x27;s quote: use the shortest first sentence that contains &quot;cannot&quot; or &quot;can&#x27;t&quot;. If there is none, use the shortest first sentence, as now. Replace the label &quot;Shortest veto&quot; with &quot;Best line&quot;.
+3. Rechecks line: &quot;We retried 43 reports that earlier nights could not settle, and solved 4.&quot;
+4. Link &quot;9 reports the Sceptic thinks are mistaken&quot; to the &quot;Needs a human look&quot; section. Put the id inside the &lt;details&gt;, so browsers can open it.
+5. In the draft fixes table, add &quot; (from &lt;night&gt;)&quot; after a fix PR that another night opened, as the old section does.
+
+You are done when the contract is updated first, an independent subagent has updated the tests, npm run verify passes, and .cache/morning-preview.html is rebuilt. Don&#x27;t commit.
+&lt;/task&gt;
+
+&lt;output&gt;
+The handover&#x27;s exact text, the test results, and anything that didn&#x27;t fit.
+&lt;/output&gt;</pre></div></details></li>
+</ul></div>
+<details class="fold model-text"><summary>the prompt as the model received it <span class="n">1,429 characters</span></summary><div class="fold-body"><p class="prompt-text">&lt;role&gt;
+You are polishing the new morning report on branch phase-5c-morning-report. The design is approved: keep the layout.
+&lt;/role&gt;
+
+&lt;data&gt;
+- src/report/render.js and its contract
+- reports/morning-2026-12-23.json
+- A reader may open this page without knowing the project.
+&lt;/data&gt;
+
+&lt;task&gt;
+Make these five changes in both HTML and Markdown:
+1. Say what this is. The title becomes &quot;Still Broken? Morning report: &lt;nightId&gt;&quot;, the summary says &quot;114 old dayjs bug reports rechecked&quot;, and one short line under it links to https://github.com/Jaisheesh-2006/still-broken with the text &quot;How it works&quot;.
+2. Sceptic&#x27;s quote: use the shortest first sentence that contains &quot;cannot&quot; or &quot;can&#x27;t&quot;. If there is none, use the shortest first sentence, as now. Replace the label &quot;Shortest veto&quot; with &quot;Best line&quot;.
+3. Rechecks line: &quot;We retried 43 reports that earlier nights could not settle, and solved 4.&quot;
+4. Link &quot;9 reports the Sceptic thinks are mistaken&quot; to the &quot;Needs a human look&quot; section. Put the id inside the &lt;details&gt;, so browsers can open it.
+5. In the draft fixes table, add &quot; (from &lt;night&gt;)&quot; after a fix PR that another night opened, as the old section does.
+
+You are done when the contract is updated first, an independent subagent has updated the tests, npm run verify passes, and .cache/morning-preview.html is rebuilt. Don&#x27;t commit.
+&lt;/task&gt;
+
+&lt;output&gt;
+The handover&#x27;s exact text, the test results, and anything that didn&#x27;t fit.
+&lt;/output&gt;</p></div></details>
+</div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>I&#x27;ll check the branch and re-read the parts of <code>render.js</code> these changes touch.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Branch is right and the earlier work is uncommitted, as expected. Updating the contract and the code together now.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Still working: the five changes are in <code>render.js</code>. Auto&#x27;s reviewer has held my inline Node checks, so I&#x27;m moving the preview build into a small script file that&#x27;s easier to review.</p>
+</div></div>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>All five changes show on the real data. Next I&#x27;m extracting the updated contract for the test subagent.</p>
+</div></div>
+<p class="burst"><span class="mark burst-mark" aria-hidden="true">◊</span><span class="burst-word">Delegated</span><span class="burst-facts">1 subagent <span class="sep">·</span> 1 completed <span class="sep">·</span> 4m 06s</span></p>
+<div class="interim"><span class="mark interim-mark" aria-hidden="true">»</span><div class="interim-body reply-body"><p>Tests by subagent are done. I&#x27;m adding a wiki note, then running <code>npm run verify</code>.</p>
+</div></div>
+<h3 class="answer-line"><span class="enc-arm" aria-hidden="true">╶──</span>Answer</h3>
+<div class="conversation-reply reply-body"><p>I made all five changes in both HTML and Markdown, and the layout is unchanged. <code>npm run verify</code> passes, <code>.cache/morning-preview.html</code> is rebuilt, and nothing is committed.</p>
+<h4>The handover, from the preview (165 words)</h4>
+<blockquote>
+<p><strong>Still Broken? Morning report: night-2026-12-22</strong></p>
+<p>Good morning. Here is what happened while you were asleep.<br>
+6 h 27 min, 114 old dayjs bug reports rechecked, $29.42 in total, no restarts.<br>
+How it works <span class="md-url">https://github.com/Jaisheesh-2006/still-broken</span><br>
+<strong>20</strong> already fixed · <strong>42</strong> still broken · <strong>51</strong> no answer</p>
+<p><strong>Needs you</strong></p>
+<ul>
+<li><a href="#close">20 reports to close</a>, 5 of them fixed by one old commit (71bed155ed).</li>
+<li><a href="#fixes">30 draft fixes to review</a>.</li>
+<li><a href="#human">9 reports the Sceptic thinks are mistaken</a>.</li>
+</ul>
+<p><strong>What went wrong</strong></p>
+<ul>
+<li>51 reports got no answer, 22 of them because the test was too weak.</li>
+<li>We retried 43 reports that earlier nights could not settle, and solved 4.</li>
+<li>3 fixes dropped by the CI: #1240, #1390 and #2298.</li>
+<li>1 gate timed out before judging: #1137.</li>
+<li>Unfinished: #1558 without a verdict; 457 reports not started.</li>
+</ul>
+<p><strong>The night crew</strong></p>
+<ul>
+<li><strong>Sceptic</strong>, <em>professional pessimist</em>: turned down 23 tests. Best line: &quot;The test cannot pass even once the bug is fixed.&quot; (#1456)</li>
+<li><strong>Fixer</strong>, <em>optimist with a 40-line limit</em>: 30 drafts waiting, 3 dropped.</li>
+<li><strong>SonarQube</strong>, <em>the referee</em>: checked 97 tests, rejected none, 1 timed out.</li>
+</ul>
+</blockquote>
+<p>The links go to different places in each version. In HTML, the mistaken-reports link goes to <code>#human</code>, which sits inside the closed &quot;Needs a human look&quot; <code>&lt;details&gt;</code>. In Markdown it goes to <code>#needs-a-human-look</code>.</p>
+<p>The preview has 20 &quot;already fixed&quot; rows (closeNow has 20) and 30 draft fix rows (fixes.waiting is 30). 12 of those 30 now end in &quot;(from night-2026-12-21)&quot;.</p>
+<h4>Test results</h4>
+<ul>
+<li><strong>Tests by subagent:</strong> a new subagent updated the tests from the contract only, without opening the code. It rewrote the assertions the new wording broke and added tests for each of the five changes. All 173 tests in the three report test files pass, and it found no place where the code disagrees with the contract.</li>
+<li><strong><code>npm run verify</code>:</strong> lint is clean, and 4,150 of 4,151 tests pass (1 skipped, 0 failed). Coverage on <code>src/</code> is 99.39% lines and 94.45% branches; <code>render.js</code> has 100% lines and 97.23% branches.</li>
+<li><strong>Not checked:</strong> whether the &quot;Needs a human look&quot; section opens when the link is clicked. I checked by script that the id sits inside the <code>&lt;details&gt;</code>, but didn&#x27;t try it in a browser. Current Chrome and Edge open the section; older browsers may only scroll to it while it stays shut.</li>
+</ul>
+<h4>What didn&#x27;t fit</h4>
+<ul>
+<li><strong>&quot;Old&quot; isn&#x27;t always true:</strong> every report the night checked counts as an &quot;old dayjs bug report&quot;, including any recent ones. The data has no issue dates to check the age.</li>
+<li><strong>Markdown anchors:</strong> <code>#needs-a-human-look</code> and the two table anchors are GitHub&#x27;s heading anchors. Other Markdown viewers may name headings differently.</li>
+<li><strong>Auto blocked commands:</strong> Auto&#x27;s reviewer held my inline Node commands that rebuild the preview, flagging them as discarding work. So the preview is built by <code>.cache/build-preview.mjs</code>, and the subagent&#x27;s brief was made by <code>.cache/extract-contract.mjs</code>. Both live in the gitignored <code>.cache/</code>.</li>
+</ul>
+<p>Changed this session: <code>src/report/render.js</code> (contract first, then code), <code>test/report/handover.test.js</code> and <code>test/report/render.test.js</code> (by the subagent), and <code>wiki/phase-5-ship.md</code>.</p>
+</div>
+<p class="turn-receipt"><b class="turn-end" data-end="completed">Completed</b><span class="receipt-facts">9m 52s <span class="sep">·</span> 20 tool calls</span><span class="row-time" title="2026-12-23 20:43">20:43</span></p>
+<a class="conversation-back" href="#h-conversation">Back to conversation</a></details>
+<details class="conversation-turn" id="conversation-turn-3"><summary><span class="turn-number">Turn 3</span> On the current branch, phase-5c-morning-report, fix SonarQube&#x27;s S8786 finding in src/report/render.js, line 114: change \d+ to \d{1,9} in the &quot;not started&quot; regex. Change nothing else. Skip npm run verify and the wiki, and don&#x27;t commit. Reply &quot;done&quot;.<span class="turn-facts"><b class="turn-end" data-end="completed">Completed</b> <span class="sep">·</span> 15s</span></summary>
+<h3>Your prompt</h3><div class="conversation-prompt reply-body"><p>On the current branch, phase-5c-morning-report, fix SonarQube&#x27;s S8786 finding in src/report/render.js, line 114: change \d+ to \d{1,9} in the &quot;not started&quot; regex. Change nothing else. Skip npm run verify and the wiki, and don&#x27;t commit. Reply &quot;done&quot;.</p>
+
+</div>
+<h3 class="answer-line"><span class="enc-arm" aria-hidden="true">╶──</span>Answer</h3>
+<div class="conversation-reply reply-body"><p>done</p>
+</div>
+<p class="turn-receipt"><b class="turn-end" data-end="completed">Completed</b><span class="receipt-facts">15s <span class="sep">·</span> 2 tool calls</span><span class="row-time" title="2026-12-23 22:01">22:01</span></p>
+<a class="conversation-back" href="#h-conversation">Back to conversation</a></details>
+</div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">messages in recorded order</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-touched">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-touched">Files</h2><span class="enc-state">17 recorded paths</span></div>
+  <div class="enc-body">
+    <p class="enc-lead">6 paths written <span class="sep">·</span> 6 read <span class="sep">·</span> 5 searched</p>
+    <div class="enc-head">
+      <p>This ledger lists paths recorded for successful tool calls in the main session. Only the shaped result of each read was sent to the model.</p>
+      <p><strong>Recorded paths only.</strong> Shell and other command tools may read or change files without recording their paths here. Subagent tool calls are excluded. These counts may be incomplete.</p>
+    </div>
+    <div class="ledger" role="table">
+      <div class="ledger-head" role="row"><span role="columnheader">action</span><span role="columnheader">path</span><span role="columnheader" class="ledger-count">calls</span></div>
+      <div class="ledger-row" data-act="wrote" role="row"><span class="ledger-verb" role="cell">Wrote</span><span class="ledger-path" role="cell"><span class="dir">src/report/</span>render.js</span><span class="ledger-count" role="cell">14</span></div>
+      <div class="ledger-row" data-act="wrote" role="row"><span class="ledger-verb" role="cell">Wrote</span><span class="ledger-path" role="cell">PLAN.md</span><span class="ledger-count" role="cell">3</span></div>
+      <div class="ledger-row" data-act="wrote" role="row"><span class="ledger-verb" role="cell">Wrote</span><span class="ledger-path" role="cell"><span class="dir">wiki/</span>phase-5-ship.md</span><span class="ledger-count" role="cell">3</span></div>
+      <div class="ledger-row" data-act="wrote" role="row"><span class="ledger-verb" role="cell">Wrote</span><span class="ledger-path" role="cell"><span class="dir">src/cli/</span>report.js</span><span class="ledger-count" role="cell">2</span></div>
+      <div class="ledger-row" data-act="wrote" role="row"><span class="ledger-verb" role="cell">Wrote</span><span class="ledger-path" role="cell"><span class="dir">.cache/</span>build-preview.mjs</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="wrote" role="row"><span class="ledger-verb" role="cell">Wrote</span><span class="ledger-path" role="cell"><span class="dir">.cache/</span>extract-contract.mjs</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="read" role="row"><span class="ledger-verb" role="cell">Read</span><span class="ledger-path" role="cell"><span class="dir">test/report/</span>render.test.js</span><span class="ledger-count" role="cell">4</span></div>
+      <div class="ledger-row" data-act="read" role="row"><span class="ledger-verb" role="cell">Read</span><span class="ledger-path" role="cell"><span class="dir">src/workflow/</span>fix_workflow.js</span><span class="ledger-count" role="cell">3</span></div>
+    </div>
+    <details class="fold"><summary>9 further paths, touched once each</summary><div class="fold-body"><div class="ledger" role="table" aria-label="Further paths, with action and call count">
+      <div class="ledger-row" data-act="read" role="row"><span class="ledger-verb" role="cell">Read</span><span class="ledger-path" role="cell"><span class="dir">.cache/</span>shot-1280.png</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="read" role="row"><span class="ledger-verb" role="cell">Read</span><span class="ledger-path" role="cell"><span class="dir">.cache/</span>shot-390.png</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="read" role="row"><span class="ledger-verb" role="cell">Read</span><span class="ledger-path" role="cell"><span class="dir">src/report/</span>report_data.js</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="read" role="row"><span class="ledger-verb" role="cell">Read</span><span class="ledger-path" role="cell"><span class="dir">wiki/</span>index.md</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="searched" role="row"><span class="ledger-verb" role="cell">Searched</span><span class="ledger-path" role="cell">src</span><span class="ledger-count" role="cell">2</span></div>
+      <div class="ledger-row" data-act="searched" role="row"><span class="ledger-verb" role="cell">Searched</span><span class="ledger-path" role="cell"><span class="dir">src/</span>agents</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="searched" role="row"><span class="ledger-verb" role="cell">Searched</span><span class="ledger-path" role="cell"><span class="dir">src/agents/</span>fixer.js</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="searched" role="row"><span class="ledger-verb" role="cell">Searched</span><span class="ledger-path" role="cell"><span class="dir">src/</span>tools</span><span class="ledger-count" role="cell">1</span></div>
+      <div class="ledger-row" data-act="searched" role="row"><span class="ledger-verb" role="cell">Searched</span><span class="ledger-path" role="cell"><span class="dir">test/cli/</span>report.test.js</span><span class="ledger-count" role="cell">1</span></div>
+    </div></div></details>
+    <p class="ledger-note">Recorded local reads: 171 files scanned, 3.4 MiB, of which 207 matches were returned to the model. The subagents scanned 4 files and 764.1 KiB more. <strong>Paths and file contents in this page are not redacted</strong> — the redactor masks credential-shaped values, not source code. See <a href="#withheld">Sharing</a>.</p>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">read on your machine · only the shaped result was sent</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-cost">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-cost">Cost</h2><span class="enc-state">107 priced calls</span></div>
+  <div class="enc-body">
+    <p class="enc-lead">$11.03 spent</p>
+    <div class="receipt">
+      <p class="ratio"><span class="gauge" data-tone="neutral" aria-hidden="true"><b>━━━━━━━━━━━━━━━</b><i>─</i></span><span class="ratio-pct">92%</span><span class="ratio-note">of input tokens were served from cache — 9.7M of 10.58M, billed at the cached rate rather than fresh</span></p>
+      <dl class="rows">
+        <div class="row"><dt>estimated spend</dt><dd class="v"><b>$11.0294</b> <span class="q">· pricing coverage unknown</span></dd></div>
+        <div class="row"><dt>input tokens</dt><dd class="v">10,579,247 <span class="q">· 9,699,567 cached</span></dd></div>
+        <div class="row"><dt>output tokens</dt><dd class="v">151,438 <span class="q">· 59,992 reasoning</span></dd></div>
+      </dl>
+      <p class="enc-heading">Where the 35m 35s went</p>
+      <dl class="rows">
+        <div class="row"><dt>provider, main agent</dt><dd class="v">14m 30s</dd></div>
+        <div class="row"><dt>provider, subagents</dt><dd class="v">8m 38s</dd></div>
+        <div class="row"><dt>tools</dt><dd class="v">20m 27s <span class="q">· build / shell 6m 17s · file / search / edit 50.9s · background / waiting 2m 58s · other tools 11m 59s</span></dd></div>
+        <div class="row"><dt>approval / orchestration</dt><dd class="v">1m 42s</dd></div>
+        <div class="row"><dt>perceived silence</dt><dd class="v">34m 50s <span class="q">· 173 stalls — overlaps the rows above, it is not a fifth slice</span></dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">provider USD, estimated from published rates at the time of the call</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-saved">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-saved">Savings</h2><span class="enc-state">8 in the total · 9 not in the total</span></div>
+  <div class="enc-body">
+    <p class="enc-lead"><span class="m-ok">$4.932809 saved</span></p>
+    <div class="enc-head">
+      <p>Estimated spend avoided, after the cost of each saving. These savings are not a discount on the bill above, and each row says how certain its figure is.</p>
+    </div>
+    <p class="enc-heading">What saved money</p>
+    <div class="savings" role="table" data-counted="true">
+      <div class="saving-head" role="row"><span aria-hidden="true"></span><span role="columnheader">saving</span><span role="columnheader" class="num">saved</span><span role="columnheader">verdict</span><span role="columnheader">share</span><span role="columnheader" class="num">events</span><span role="columnheader">details</span></div>
+      <div class="saving-row" data-verdict="saved" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Shorter tool descriptions: built-in tools</span><span class="saving-usd num" role="cell">$4.091322</span><span class="saving-verdict" role="cell">saved</span><span class="saving-share" role="cell"><span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━━━━━━━━━━</b><i>───</i></span><span class="share-pct">77.7%</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>93<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · rough estimate · 20.0 MiB saved · 7,896,109 tokens avoided</span></div>
+      <div class="saving-row" data-verdict="saved" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Large-output previews</span><span class="saving-usd num" role="cell">$1.171679</span><span class="saving-verdict" role="cell">saved</span><span class="saving-share" role="cell"><span class="gauge" data-tone="saving" aria-hidden="true"><b>━━━━</b><i>────────────</i></span><span class="share-pct">22.2%</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>53<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · rough estimate · 2.6 MiB saved · 977,879 tokens avoided</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true">∆</span><span class="saving-name" role="cell">Large-output previews: steps reading back</span><span class="saving-usd num" role="cell">$0.143742</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"><span class="share-pct">—</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>2<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">measured · 1 of 2 savings has a price</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true">∆</span><span class="saving-name" role="cell">Large-output previews: read back</span><span class="saving-usd num" role="cell">$0.108518</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"><span class="share-pct">—</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>31<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · rough estimate · 254.7 KiB added · 89,085 tokens added</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true">∆</span><span class="saving-name" role="cell">Steps spent reading saved outputs</span><span class="saving-usd num" role="cell">$0.076589</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"><span class="share-pct">—</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>2<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">measured</span></div>
+      <div class="saving-row" data-verdict="saved" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Shorten long text output: plain text</span><span class="saving-usd num" role="cell">$0.005195</span><span class="saving-verdict" role="cell">saved</span><span class="saving-share" role="cell"><span class="gauge" data-tone="saving" aria-hidden="true"><b>━</b><i>───────────────</i></span><span class="share-pct">0.1%</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>27<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · rough estimate · 8.1 KiB saved · 2,705 tokens avoided</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true">∆</span><span class="saving-name" role="cell">Saved outputs read back</span><span class="saving-usd num" role="cell">$0.004935</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"><span class="share-pct">—</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>9<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · calculated · 5.0 KiB added · 2,347 tokens added</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true">∆</span><span class="saving-name" role="cell">Model routing</span><span class="saving-usd num" role="cell">$0.001603</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"><span class="share-pct">—</span></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>3<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">measured</span></div>
+    </div>
+    <p class="saving-net" data-verdict="saved"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name">Session total</span><span class="saving-usd num">$4.932809</span><span class="saving-verdict">saved</span><span class="saving-detail">220 events · 22.3 MiB of model input never sent · one or more savings cost more than they saved</span></p>
+    <p class="ledger-note">Share is each row's part of the $5.268196 saved, before the rows that cost money.</p>
+    <p class="enc-heading">Also saved · standard features, not in the total</p>
+    <div class="savings" role="table" data-counted="false">
+      <div class="saving-head" role="row"><span aria-hidden="true"></span><span role="columnheader">saving</span><span role="columnheader" class="num">saved</span><span role="columnheader">verdict</span><span role="columnheader"></span><span role="columnheader" class="num">events</span><span role="columnheader">details</span></div>
+      <div class="saving-row" data-verdict="saved" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Large-output previews</span><span class="saving-usd num" role="cell">$3.775372</span><span class="saving-verdict" role="cell">saved</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>22<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · calculated · 6.2 MiB saved · 2,987,705 tokens avoided</span></div>
+      <div class="saving-row" data-verdict="saved" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Shorter tool descriptions</span><span class="saving-usd num" role="cell">$0.443465</span><span class="saving-verdict" role="cell">saved</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>93<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · rough estimate · 2.1 MiB saved · 834,971 tokens avoided</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Subagents instead of your conversation</span><span class="saving-usd num" role="cell">$0.075360</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>7<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">estimated · 2 of 7 savings have a price</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Include subagent transcripts off</span><span class="saving-usd num" role="cell">$0.036397</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>28<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · estimated · 896,710 tokens avoided</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Large-output previews: steps reading back</span><span class="saving-usd num" role="cell">$0.033116</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>4<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">measured · 3 of 4 savings have a price</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Large-output previews: read back</span><span class="saving-usd num" role="cell">$0.015531</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>19<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">model input · rough estimate · 34.9 KiB added · 11,714 tokens added</span></div>
+      <div class="saving-row" data-verdict="unpriced" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Large-output previews: compressed originals</span><span class="saving-usd num" role="cell">—</span><span class="saving-verdict" role="cell">no dollar value</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>3<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">local disk · measured · 99.6 KiB saved</span></div>
+    </div>
+    <p class="enc-heading">Provider cache · the provider&#x27;s discount and its charge for writing the cache, not in the total</p>
+    <div class="savings" role="table" data-counted="false">
+      <div class="saving-head" role="row"><span aria-hidden="true"></span><span role="columnheader">saving</span><span role="columnheader" class="num">saved</span><span role="columnheader">verdict</span><span role="columnheader"></span><span role="columnheader" class="num">events</span><span role="columnheader">details</span></div>
+      <div class="saving-row" data-verdict="saved" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Prompt caching: cache reads</span><span class="saving-usd num" role="cell">$36.430144</span><span class="saving-verdict" role="cell">saved</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>98<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">estimated</span></div>
+      <div class="saving-row" data-verdict="cost" role="row"><span class="mark saving-mark" aria-hidden="true"></span><span class="saving-name" role="cell">Prompt caching: cache writes</span><span class="saving-usd num" role="cell">$3.069452</span><span class="saving-verdict" role="cell">cost</span><span class="saving-share" role="cell"></span><span class="saving-events num" role="cell"><span class="sr-only">events: </span>102<span class="event-unit" aria-hidden="true"> events</span></span><span class="saving-detail" role="cell">estimated</span></div>
+    </div>
+    <p class="ledger-note">Several strategies share each of these rows: Steps spent reading saved outputs, Saved outputs read back.</p>
+    <details class="fold savings-notes"><summary>How to read these estimates</summary><div class="fold-body">
+    <p class="ledger-note">These estimate what the same work would have cost without each saving; they are not a split of the bill. This page keeps one total per saving rather than a timeline per request; <code>tirion savings</code> breaks them down by model and over time.</p>
+    </div></details>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">estimated from published rates at the time of each call</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-delegated">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-delegated">Subagents</h2><span class="enc-state">2 completed</span></div>
+  <div class="enc-body">
+    <p class="enc-lead">3 subagents <span class="sep">·</span> 2 returned a verdict</p>
+    <div class="enc-head">
+      <p>Each subagent's task, outcome, and recorded activity. Runs that ended without an answer remain visible.</p>
+    </div>
+    <div class="delegates">
+      <article class="delegate" data-status="completed">
+        <p class="delegate-head"><span class="mark delegate-mark" aria-hidden="true">◊</span><span class="delegate-name">delegate #3</span><span class="delegate-status">completed</span><span class="delegate-facts">claude-opus-5-5 · 4m 06s · 17 tool calls</span></p>
+        <p class="delegate-ask">update black-box tests for the morning report polish</p>
+        <p class="delegate-ask"><strong>Returned:</strong> I&#x27;ve updated the tests to the revision 2 contract, and every one of the six changes now has tests. All three test files pass, 173 tests with 0 failing, and lint is clean. No test disagrees with the code, so there is nothing to report as a contract mismatch. I didn&#x27;t open `src/report/render.js`, `src/report/report_data.js` or `src/cli/report.js`.
+
+**Files changed:** `test/report/handover.test.js` and `test/report/render.test.js`. `test/cli/report.test.js` already passed under the new contract, so I left it alone.
+
+**Assertions changed**
+- handover: every summary now says `&#x27;&lt;n&gt; old dayjs bug report(s) rechecked&#x27;`. That covers the perfect-night, missing-counts and summary-variants tests, and the one built from reportData&#x27;s result.
+- handover: every `Shortest veto:` is now `Best line:`, in the four existing Sceptic tests.
+- handover: the key list in the perfect-night test now includes `about`.
+- handover: &#x27;mistaken&#x27; now has `target: &#x27;human&#x27;`. The test is renamed &quot;…target human&quot;.
+- handover: the rechecks test now expects `&#x27;We retried &lt;c&gt; report(s) that earlier nights could not settle, and solved &lt;r&gt;.&#x27;` I added a case for 1 report with none solved.
+- handover: the words test now counts `about.text`. The by-hand total for a perfect night goes from 12 to 15 for the summary, plus 3 for &quot;How it works&quot;.
+- render: the Markdown title is now `&#x27;# Still Broken? Morning report: night-2026-12-21&#x27;`, as a whole line in the sections-order test and in the handover-order test.
+- render: the HTML order test uses `&lt;h1&gt;Still Broken? Morning report: …&lt;/h1&gt;`, with &#x27;How it works&#x27; between the summary and the headings.
+- render: the fix-PR-from-another-night test now expects &#x27;(from &#x27; twice on the page (draft fixes table and confirmed bugs) instead of once. It still checks it appears exactly once within confirmed bugs.
+- render: the Markdown test for a lead without a target no longer uses the mistaken line, which is now linked. It keeps the &#x27;Nothing needs you&#x27; and &#x27;Nothing went wrong&#x27; checks.
+- render: the in-page links allowed in the #close/#fixes test now include `#human`. It also checks that neither `#human` nor `id=&quot;human&quot;` appears when there is no needsHuman entry.
+
+**New tests**
+- handover: `about` is always `{ text: &#x27;How it works&#x27;, url: &#x27;https://github.com/Jaisheesh-2006/still-broken&#x27; }`.
+- Best line:
+  - a &#x27;cannot&#x27; sentence beats a shorter sentence without it;
+  - &quot;can&#x27;t&quot; with a straight or curly apostrophe matches, and so do CANNOT and CAN&#x27;T;
+  - the shortest of several &#x27;cannot&#x27; sentences wins, and &#x27;cannot&#x27; in a second sentence doesn&#x27;t count;
+  - with no &#x27;cannot&#x27;, it falls back to the shortest sentence;
+  - a tie between &#x27;cannot&#x27; sentences goes to the earlier veto;
+  - a `sceptic_failed` reason that says &#x27;cannot&#x27; is ignored.
+- Markdown: `[How it works](&lt;url&gt;)` is its own paragraph, after the summary and before the headings.
+- Markdown: the mistaken lead links to `#needs-a-human-look`, for one report and for several, and that heading exists. Without a needsHuman entry there&#x27;s no such link.
+- HTML: `&lt;title&gt;` and `&lt;h1&gt;` are both &#x27;Still Broken? Morning report: &lt;nightId&gt;&#x27;.
+- HTML: between the summary and &#x27;Needs you&#x27; there is exactly one link, the How it works link.
+- HTML: the mistaken lead links to `#human`. Exactly one `id=&quot;human&quot;` exists, inside the &#x27;Needs a human look&#x27; `&lt;details&gt;` and after its `&lt;summary&gt;`.
+- HTML: with an empty needsHuman, a missing needsHuman, or the tables fixture, there&#x27;s no `href=&quot;#human&quot;` and no `id=&quot;human&quot;`.
+- Both renderings: in the draft fixes table, the other night&#x27;s fix PR is followed by &#x27; (from night-2026-12-20)&#x27; and this night&#x27;s own fix PR isn&#x27;t.
+
+**Commands run**
+- `node --test test/report/handover.test.js test/report/render.test.js test/cli/report.test.js`: 173 passed, 0 failed.
+- `npx eslint test/report test/cli/report.test.js`: exit 0.
+
+**Assumptions**
+- The rendered HTML for the &quot;How it works&quot; line may carry extra attributes on its `&lt;a&gt;`.
+- The Markdown anchor `#needs-a-human-look` corresponds to the heading `## Needs a human look`.</p>
+      </article>
+      <article class="delegate" data-status="completed">
+        <p class="delegate-head"><span class="mark delegate-mark" aria-hidden="true">◊</span><span class="delegate-name">delegate #2</span><span class="delegate-status">completed</span><span class="delegate-facts">claude-opus-5-5 · 6m 30s · 16 tool calls</span></p>
+        <p class="delegate-ask">black-box tests for the morning report handover</p>
+        <p class="delegate-ask"><strong>Returned:</strong> I wrote the tests: 160 pass and 0 fail across the three files, and eslint is clean (exit 0). No test found a place where the code disagrees with the contract. Two tests in `handover.test.js` failed on the first run, but both were my own mistakes in the expected values: I miscounted the summary as 11 words when it is 12, and I wrote the tie case with a shorter sentence that breaks the tie. The code matched the contract both times, so I corrected those two tests.
+
+**Files**
+- `test/report/handover.test.js` — new, 36 tests.
+- `test/report/render.test.js` — two existing tests updated, 14 new tests, and an import change to add `handover` and `HANDOVER_HEADINGS`.
+- `test/cli/report.test.js` — 4 new tests at the end.
+- I made no fixtures. I also deleted `.cache/probe.mjs`, a script I wrote to look at the shape of `reportData`&#x27;s output without opening its source.
+
+**The two existing tests**
+1. &#x27;two issues with one fixing commit…&#x27; now counts the two commit links only inside the &#x27;Close these&#x27; section, so the new table&#x27;s links don&#x27;t count.
+2. &#x27;renderMarkdown escapes pipes and angle brackets…&#x27; now checks that no line starts with `d` other than the table note &#x27;dayjs fixed these…&#x27;, and that no `\r` is left. This keeps its intent: the title&#x27;s newline is not left as a real line break.
+
+**Contract outcomes covered**
+- `HANDOVER_HEADINGS`: its value and order.
+- The result: the field names, plain JSON, pure, and the data is not changed.
+- The `TypeError` for null, undefined, a number, a string, `{}`, an array, and a `perIssue` that is not an array.
+- A missing count counts as 0 and a missing list as [] (summary, big numbers, needsYou, wentWrong and crew all checked).
+- Night length:
+  - &#x27;h min&#x27;, &#x27;h&#x27; and &#x27;min&#x27; formats.
+  - Rounded down to whole minutes, and more than 24 h.
+  - The `hours` fallback when a time is missing or unreadable, its rounding, and &#x27;0 min&#x27; when there is no `hours`.
+- Summary:
+  - 1 report / 0 reports.
+  - The total from `costs.total`, then `costUsd`, then 0.
+  - &#x27;no restarts&#x27;, &#x27;1 restart&#x27; and &#x27;n restarts&#x27;.
+- Big numbers: always three, in order; &#x27;no answer&#x27; is could_not_reproduce plus no_verdict; zeros are kept.
+- needsYou &#x27;close&#x27;:
+  - singular and plural, and the target;
+  - k ≥ 2 names the short commit;
+  - k = 1 gives &#x27;.&#x27;;
+  - a tie goes to the commit that appears first, checked both ways round;
+  - null, empty or missing commits never group.
+- needsYou &#x27;fixes&#x27;:
+  - &#x27;draft fix&#x27; / &#x27;draft fixes&#x27;;
+  - drafts counted from opened, updated and fixFrom;
+  - dropped and timed-out fixes are not drafts.
+- needsYou &#x27;mistaken&#x27;: &#x27;is&#x27; for one, &#x27;are&#x27; for several, no target.
+- needsYou order is close, fixes, mistaken, each left out at 0; &#x27;Nothing needs you this morning.&#x27; when there are none.
+- needsYou on real `reportData` output: the commit group and `fixes.waiting`.
+- wentWrong:
+  - &#x27;no_answer&#x27;: singular and plural, and the weak-test clause (only for could_not_reproduce whose reason starts with &#x27;weak_test&#x27;).
+  - &#x27;rechecks&#x27;: singular and plural, &#x27;none solved&#x27;, left out at 0.
+  - &#x27;dropped&#x27;: our own checks (the guard and the secrets scan), the CI, SonarQube (including a null fixReason), several causes in the order each first appears, and timeouts and drafts not counted as dropped.
+  - &#x27;timeouts&#x27;: gate timeouts first, each issue once, n counts every timeout, singular and plural.
+  - &#x27;unfinished&#x27;: each part on its own, `finished` not true, &#x27;k not started&#x27; singular and plural with k = 0 left out, and all three parts joined.
+  - Issue lists: 1, 3, 5, &#x27;…and 1 more&#x27;, &#x27;…and 2 more&#x27;.
+  - The order of all five entries, and &#x27;Nothing went wrong.&#x27; when there are none.
+- Crew:
+  - Three entries in order with their titles; the Fixer&#x27;s title uses `MAX_FIX_ADDED_LINES`, which is 40.
+  - Sceptic: no vetoes, 1 test / n tests, the shortest first sentence ending in &#x27;.&#x27;, &#x27;!&#x27; or &#x27;?&#x27;, sceptic_failed vetoes ignored, a tie goes to the earlier veto, a reason with no stop is its own sentence, and a &#x27;.&#x27; inside a word does not end the sentence.
+  - Fixer: &#x27;no drafts&#x27; and &#x27;none&#x27; wording, singular and plural.
+  - SonarQube: &#x27;no tests&#x27; and &#x27;none&#x27; wording, singular and plural.
+- `words`: matches a count of tokens over every handover text, and a perfect night adds up by hand to 76.
+- renderMarkdown:
+  - Order: title, greeting, summary, the three headings, both tables, the intro, then the old sections.
+  - The greeting and summary are their own paragraphs, and the big numbers are on one line.
+  - The leads link to `#already-fixed-&lt;n&gt;-you-can-close` and `#draft-fixes-&lt;n&gt;-to-review`; a lead without a target is not linked.
+  - The wentWrong and crew line formats.
+- Close table: the note, the columns, one row per closeNow entry in order, &#x27;by [`short`](commit url)&#x27;, &#x27;(version level)&#x27;, &#x27;unknown&#x27;, and &#x27;none&#x27; for a missing test PR.
+- Fixes table: the note, the columns, one row per draft fix by issue, and the dropped fixes (refused and CI) absent.
+- &#x27;None tonight.&#x27; with no table, in both renderings.
+- renderHtml:
+  - The same order, an `&lt;h2&gt;` for each heading, and the big numbers and crew shown.
+  - The `#close` and `#fixes` links; the only links are github.com ones or those two.
+  - Both tables are outside any `&lt;details&gt;`, with their rows in a `&lt;tbody&gt;`.
+- Every old HTML section (Close these, Confirmed bugs, Needs a human look, Duplicates, The numbers, Per issue, Honesty) is in a closed `&lt;details&gt;` whose `&lt;summary&gt;` holds its `&lt;h2&gt;` and count, with no `open` attribute. The handover and the two tables are not folded.
+- voiceNote:
+  - The figure, caption and `&lt;audio controls src&gt;` sit after the summary and before &#x27;Needs you&#x27;.
+  - .mp3, .ogg, .m4a and .wav are accepted.
+  - With null or undefined there is no player, and the Markdown never has one.
+- The voiceNote `TypeError` for: a path, a backslash, a URL, a wrong or doubled extension, a leading &#x27;.&#x27;, &#x27;-&#x27; or &#x27;_&#x27;, a space, a quote, no extension, an empty string and values that are not strings.
+- Escaping in the new parts: hostile titles in both tables (no raw tags, newlines replaced, pipes escaped so the column count holds) and hostile veto text in the crew line.
+- Self-contained page: no `&lt;script&gt;`, no `&lt;link&gt;`, no `@import`, `prefers-color-scheme: dark` in the CSS, and the voice note is the only `src`.
+- reportCommand:
+  - `fileExists` is asked about `&lt;root&gt;/docs/morning-&lt;date&gt;.mp3`; when it says yes, both `.html` files are the same text with the player, and the Markdown has none.
+  - No player when the file is missing, has another date, or is in another folder.
+  - The mp3&#x27;s date is the report date, which is today for an empty log.
+  - The default `fileExists` finds a real mp3 on disk in a temp root.
+
+**Commands run**
+- `node --test test/report/handover.test.js test/report/render.test.js test/cli/report.test.js`: 160 pass, 0 fail.
+- `npx eslint test/report test/cli/report.test.js`: exit 0.
+
+**Gaps and assumptions**
+- The light-mode check is weak. The contract only says &quot;light and dark modes&quot;, so the test requires `prefers-color-scheme: dark` but accepts almost any CSS as the light default.
+- The count check for &#x27;The numbers&#x27; and &#x27;Honesty&#x27; only requires some digit in their `&lt;summary&gt;`. The contract doesn&#x27;t define those counts exactly enough to test the value.
+- I assumed `fileExists` gets an absolute path built with `path.join(root, &#x27;docs&#x27;, …)`, matching how the harness&#x27;s `readText` paths are built.</p>
+      </article>
+      <article class="delegate" data-status="failed">
+        <p class="delegate-head"><span class="mark delegate-mark" aria-hidden="true">◊</span><span class="delegate-name">delegate #1</span><span class="delegate-status">failed</span><span class="delegate-facts">claude-opus-5-5 · 1m 19s · 6 tool calls</span></p>
+        <p class="delegate-ask">black-box tests for the morning report handover</p>
+        <p class="delegate-ask"><strong>Ended without a verdict.</strong> Its 6 tool calls are the whole of its record.</p>
+      </article>
+    </div>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">3 observed · 39 tool calls between them</span></div>
+</section>
+<section class="enclosure" aria-labelledby="h-work">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-work">Work log</h2><span class="enc-state">74 tool calls <span class="sep">·</span> 1 phase</span></div>
+  <div class="enc-body">
+    <p class="enc-lead">64 ok <span class="sep">·</span> <span class="m-err">8 failed</span> <span class="sep">·</span> 2 delegated</p>
+    <div class="enc-head">
+      <p>All recorded tool calls, grouped by checklist step. Open a phase to inspect its calls, outcomes, and any failure details.</p>
+    </div>
+    <details class="fold"><summary>1 · outside the checklist <span class="n">74 calls</span></summary><div class="fold-body">
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>git branch --show-current; git status --short</code> · <b>ok</b> 5.5s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>wiki/index.md, src/report/render.js, src/report/report_data.js, src/cli/report.js</code> · <b>ok</b> 555ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>git switch -c phase-5c-morning-report; Get-ChildItem reports, docs, test/report, test/cli | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 250</code> · <b>ok</b> 10.2s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>wiki/phase-5-ship.md</code> · <b>ok</b> 3.2s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>Cost report|tirion-savings|weak_test|sceptic_failed</code> · <b>ok</b> 2.5s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync } from &#x27;node:fs&#x27;; const d = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); console.log(Object.keys(d).join(&#x27;, &#x27;)); const { perIssue, closeNow, confirmed, duplicates, ...rest } = d; console.log(JSON.stringify({ ...rest, honesty: { ...rest.honesty, vetoes: rest.honesty.vetoes.length } }, null, 1).slice(0, 6000)); console.log(&#x27;closeNow&#x27;, closeNow.length, &#x27;confirmed&#x27;, confirmed.length, &#x27;dups&#x27;, duplicates.length, &#x27;perIssue&#x27;, perIssue.length); console.log(JSON.stringify(perIssue[0], null, 1)); const fx = perIssue.filter((v) =&gt; v.fixOutcome || v.fixFrom).map((v) =&gt; [v.issue, v.fixOutcome, v.fixReason, v.fixFrom, v.fixPr?.number, JSON.stringify(v.fixConditions)]); console.log(&#x27;fixes&#x27;, JSON.stringify(fx)); console.log(&#x27;commits&#x27;, JSON.stringify(closeNow.map((v) =&gt; [v.issue, v.commit, v.sameFixAs, v.versions.fix, v.testPr?.number]))); console.log(&#x27;noverdict reasons&#x27;, JSON.stringify(perIssue.filter((v) =&gt; v.verdict === &#x27;could_not_reproduce&#x27; || v.verdict === null).map((v) =&gt; [v.issue, v.verdict, v.reason]))); console.log(&#x27;veto sample&#x27;, JSON.stringify(rest.honesty.vetoes.slice(0, 3))); &#x27;@ | node --input-type=module -</code> · <b>ok</b> 9.9s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync } from &#x27;node:fs&#x27;; const d = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); const { perIssue, closeNow, confirmed, duplicates, needsHuman, honesty, ...rest } = d; console.log(JSON.stringify(rest, null, 0)); console.log(&#x27;needsHuman&#x27;, needsHuman.length); console.log(&#x27;honesty keys&#x27;, Object.keys(honesty), &#x27;vetoes&#x27;, honesty.vetoes.length, &#x27;sceptic_failed vetoes&#x27;, honesty.vetoes.filter((v) =&gt; /sceptic_failed/.test(v.reason)).length); console.log(JSON.stringify({ gateTimeouts: honesty.gateTimeouts, notRun: honesty.notRun, failed: honesty.failedWorkflows, unreadable: honesty.unreadableLogLines })); const firsts = honesty.vetoes.filter((v) =&gt; !/^sceptic_failed/.test(v.reason)).map((v) =&gt; ({ issue: v.issue, s: v.reason.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? v.reason })).sort((a, b) =&gt; a.s.length - b.s.length); console.log(JSON.stringify(firsts.slice(0, 6), null, 1)); console.log(JSON.stringify(honesty.vetoes.filter((v) =&gt; v.reason.length &lt; 80 || /sceptic_failed/.test(v.reason)))); console.log(&#x27;dup&#x27;, JSON.stringify(duplicates.map((v) =&gt; [v.issue, v.duplicateOf]))); console.log(&#x27;weak cnr&#x27;, perIssue.filter((v) =&gt; v.verdict === &#x27;could_not_reproduce&#x27; &amp;&amp; v.reason.startsWith(&#x27;weak_test&#x27;)).length); console.log(&#x27;cnr reasons&#x27;, JSON.stringify(Object.entries(perIssue.filter((v) =&gt; v.verdict === &#x27;could_not_reproduce&#x27;).reduce((m, v) =&gt; { const k = v.reason.split(&#x27;:&#x27;)[0]; m[k] = (m[k] ?? 0) + 1; return m; }, {})))); const p = perIssue.find((v) =&gt; v.issue === 1558); console.log(JSON.stringify(p)); const titleLens = closeNow.map((v) =&gt; v.title.length); console.log(&#x27;max title&#x27;, Math.max(...perIssue.map((v) =&gt; v.title.length))); &#x27;@ | node --input-type=module -</code> · <b>ok</b> 7.8s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>40 lines|MAX_FIX_LINES|maxLines|ci_failed|stopped \(</code> · <b>ok</b> 434ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>(describe|test|it)\(|&lt;h2&gt;|startsWith|indexOf|# Morning</code> · <b>ok</b> 1.2s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>renderHtml|voiceNote|docs&#x27;, &#x27;index|index\.html|writeText|readText</code> · <b>ok</b> 748ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>test/report/render.test.js, PLAN.md</code> · <b>ok</b> 1.6s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>\b40\b</code> · <b>ok</b> 780ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>src/workflow/fix_workflow.js:222-274</code> · <b>ok</b> 521ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">load skill</span><span class="call-detail"><code>writing-prompts</code> · <b>ok</b> 67ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 1.0s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>^import</code> · <b>ok</b> 315ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>src/report/render.js:290-410</code> · <b>ok</b> 256ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>&#x27;refused&#x27;</code> · <b>ok</b> 242ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 321ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 282ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/cli/report.js</code> · <b>ok</b> 936ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync, mkdirSync } from &#x27;node:fs&#x27;; import { handover, renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); const h = handover(data); console.log(JSON.stringify(h, null, 1)); mkdirSync(&#x27;.cache&#x27;, { recursive: true }); const html = renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; }); writeFileSync(&#x27;.cache/morning-preview.html&#x27;, html); writeFileSync(&#x27;.cache/morning-preview.md&#x27;, renderMarkdown({ data })); const sec = (id) =&gt; html.slice(html.indexOf(`id=&quot;${id}&quot;`), html.indexOf(&#x27;&lt;/section&gt;&#x27;, html.indexOf(`id=&quot;${id}&quot;`))); console.log(&#x27;close rows&#x27;, (sec(&#x27;close&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;closeNow&#x27;, data.closeNow.length); console.log(&#x27;fix rows&#x27;, (sec(&#x27;fixes&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;waiting&#x27;, data.fixes.waiting); console.log(&#x27;details&#x27;, (html.match(/&lt;details&gt;/g) ?? []).length, &#x27;open&#x27;, /&lt;details open/.test(html)); &#x27;@ | node --input-type=module -</code> · <b>ok</b> 5.9s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 302ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>$edge = @(&quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot;, &quot;$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe&quot;, &quot;$env:ProgramFiles\Google\Chrome\Application\chrome.exe&quot;) | Where-Object { Test-Path $_ } | Select-Object -First 1; $edge</code> · <b>ok</b> 6.9s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync } from &#x27;node:fs&#x27;; import { handover, renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); writeFileSync(&#x27;.cache/morning-preview.html&#x27;, renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; })); writeFileSync(&#x27;.cache/morning-preview.md&#x27;, renderMarkdown({ data })); console.log(handover(data).wentWrong[2].text, handover(data).words); &#x27;@ | node --input-type=module - $edge = &quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot; $page = &quot;file:///&quot; + ((Resolve-Path .cache/morning-preview.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;) $tmp = Join-Path $env:TEMP &#x27;edge-shot&#x27; &amp; $edge --headless=new --disable-gpu --hide-scrollbars --user-data-dir=&quot;$tmp&quot; --window-size=1280,900 --screenshot=&quot;$PWD\.cache\shot-1280.png&quot; $page 2&gt;$null &amp; $edge --headless=new --disable-gpu --user-data-dir=&quot;$tmp&quot; --window-size=390,1800 --screenshot=&quot;$PWD\.cache\shot-390.png&quot; $page 2&gt;$null &amp; $edge --headless=new --disable-gpu --user-data-dir=&quot;$tmp&quot; --force-dark-mode --blink-settings=preferredColorScheme=0 --window-size=1280,900 --screenshot=&quot;$PWD\.cache\shot-dark.png&quot; $page 2&gt;$null Start-Sleep 2; Get-ChildItem .cache\shot-*.png | Select-Object Name, Length</code> · <b>ok</b> 9.4s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>$edge = &quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot; $page = &quot;file:///&quot; + ((Resolve-Path .cache/morning-preview.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;) $shots = @(@(&#x27;shot-1280&#x27;, &#x27;1280,900&#x27;, @()), @(&#x27;shot-390&#x27;, &#x27;390,1700&#x27;, @()), @(&#x27;shot-dark&#x27;, &#x27;1280,900&#x27;, @(&#x27;--blink-settings=preferredColorScheme=0&#x27;))) foreach ($s in $shots) { $dir = Join-Path $PWD &quot;.cache\edge-$($s[0])&quot; $argv = @(&#x27;--headless&#x27;, &#x27;--disable-gpu&#x27;, &#x27;--no-first-run&#x27;, &quot;--user-data-dir=$dir&quot;, &quot;--window-size=$($s[1])&quot;, &quot;--screenshot=$PWD\.cache\$($s[0]).png&quot;) + $s[2] + @($page) Start-Process -FilePath $edge -ArgumentList ($argv | ForEach-Object { &#x27;&quot;&#x27; + $_ + &#x27;&quot;&#x27; }) -Wait -NoNewWindow } Get-ChildItem .cache\shot-*.png | Select-Object Name, Length</code> · <b>ok</b> 14.0s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>.cache/shot-1280.png</code> · <b>ok</b> 1.5s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>.cache/shot-390.png</code> · <b>ok</b> 3.5s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>$edge = &quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot; $html = Get-Content .cache/morning-preview.html -Raw $probe = &#x27;&lt;script&gt;addEventListener(&quot;load&quot;,()=&gt;{document.body.setAttribute(&quot;data-probe&quot;,innerWidth+&quot;x&quot;+document.documentElement.scrollWidth+&quot;x&quot;+[...document.querySelectorAll(&quot;body *&quot;)].filter(e=&gt;e.getBoundingClientRect().right&gt;innerWidth+1).map(e=&gt;e.tagName+&quot;.&quot;+e.className).slice(0,8).join(&quot;,&quot;))})&lt;/script&gt;&#x27; Set-Content .cache/probe.html ($html -replace &#x27;&lt;/body&gt;&#x27;, &quot;$probe&lt;/body&gt;&quot;) -NoNewline $page = &quot;file:///&quot; + ((Resolve-Path .cache/probe.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;) foreach ($w in 390, 1280) { $dir = Join-Path $PWD &quot;.cache\edge-probe-$w&quot; $out = &amp; $edge --headless=new --disable-gpu --no-first-run &quot;--user-data-dir=$dir&quot; &quot;--window-size=$w,900&quot; --virtual-time-budget=3000 --dump-dom $page 2&gt;$null &quot;$w : &quot; + ([regex]::Match(($out -join &quot;`n&quot;), &#x27;data-probe=&quot;([^&quot;]*)&quot;&#x27;).Groups[1].Value) } $dir = Join-Path $PWD &quot;.cache\edge-new-390&quot; &amp; $edge --headless=new --disable-gpu --no-first-run --hide-scrollbars &quot;--user-data-dir=$dir&quot; --window-size=390,1700 &quot;--screenshot=$PWD\.cache\shot-390.png&quot; (&quot;file:///&quot; + ((Resolve-Path .cache/morning-preview.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;)) 2&gt;$null</code> · <b>ok</b> 6.9s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>$edge = &quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot; $page = &quot;file:///&quot; + ((Resolve-Path .cache/probe.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;) foreach ($w in 390, 1280) { $dir = Join-Path $PWD &quot;.cache\edge-probe-$w&quot; $out = &amp; $edge --headless --disable-gpu --no-first-run &quot;--user-data-dir=$dir&quot; &quot;--window-size=$w,900&quot; --virtual-time-budget=3000 --dump-dom $page 2&gt;$null &quot;$w : &quot; + ([regex]::Match(($out -join &quot;`n&quot;), &#x27;data-probe=&quot;([^&quot;]*)&quot;&#x27;).Groups[1].Value) }</code> · <b>ok</b> 6.7s</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>$edge = &quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot; $page = &quot;file:///&quot; + ((Resolve-Path .cache/probe.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;) $dir = Join-Path $PWD &quot;.cache\edge-probe-b&quot; cmd /c &quot;`&quot;$edge`&quot; --headless --disable-gpu --no-first-run --user-data-dir=`&quot;$dir`&quot; --window-size=390,900 --virtual-time-budget=3000 --dump-dom `&quot;$page`&quot; &gt; `&quot;$PWD\.cache\probe-390.txt`&quot; 2&gt;&amp;1&quot; (Get-Item .cache\probe-390.txt).Length Select-String -Path .cache\probe-390.txt -Pattern &#x27;data-probe=&quot;[^&quot;]*&quot;&#x27; | ForEach-Object { $_.Matches[0].Value } Get-Content .cache\probe-390.txt -TotalCount 3</code> · <b>failed</b></span></p>
+      <pre class="out"><div class="ansi-line">{&quot;status&quot;:&quot;Cancelled&quot;,&quot;content&quot;:{&quot;auto_retry_held&quot;:true,&quot;request&quot;:1,&quot;reason&quot;:&quot;Auto held try 1 of 3 without asking the user yet (2 safer tries remaining)&quot;,&quot;held_by&quot;:&quot;person_only&quot;,&quot;held_try&quot;:1,&quot;tries_before_asking&quot;:3,&quot;tries_remaining&quot;:2,&quot;opened&quot;:false,&quot;guidance&quot;:&quot;The `shell` call did not run (try 1 of 3 for this goal; 2 safer tries remaining before asking the user). Only the user can allow it: Discards uncommitted or untracked work this session didn&#x27;t make. Only the user&#x27;s answer to this request clears it: Tirion can&#x27;t read what this call acts on, so no message of theirs can name it. No permission card has been shown to the user yet. Try a materially safer approach within the same scope that avoids what the reason names (never resend this call whole, split, reworded or wrapped, and do not pivot to a different goal). If no safer approach exists within the same scope, go on with your other work: the user is asked about request #1 on a card, once you run out of tries or finish. Do not ask them about it yourself, and do not wait or end your turn for their approval. If the goal was reached another way or is no longer needed, withdraw it so the user is not asked: task_stop with request: 1. Never withdraw it to ask them yourself.&quot;,&quot;because&quot;:&quot;Discards uncommitted or untracked work this session didn&#x27;t make&quot;}}</div></pre>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>$html = Get-Content .cache/morning-preview.html -Raw $probe = &#x27;&lt;div id=&quot;probe&quot; style=&quot;position:fixed;top:0;left:0;z-index:9;background:#ff0;color:#000;font:bold 22px monospace;padding:4px&quot;&gt;&lt;/div&gt;&lt;script&gt;addEventListener(&quot;load&quot;,()=&gt;{const over=[...document.querySelectorAll(&quot;body *&quot;)].filter(e=&gt;e.id!==&quot;probe&quot;&amp;&amp;!e.closest(&quot;details&quot;)&amp;&amp;e.getBoundingClientRect().right&gt;innerWidth+1).map(e=&gt;e.tagName+&quot;.&quot;+e.className).slice(0,6);document.getElementById(&quot;probe&quot;).textContent=&quot;vw &quot;+innerWidth+&quot; sw &quot;+document.documentElement.scrollWidth+&quot; over &quot;+over.join(&quot;,&quot;)})&lt;/script&gt;&#x27; Set-Content .cache/probe.html ($html -replace &#x27;&lt;/body&gt;&#x27;, &quot;$probe&lt;/body&gt;&quot;) -NoNewline $edge = &quot;${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe&quot; $page = &quot;file:///&quot; + ((Resolve-Path .cache/probe.html).Path -replace &#x27;\\&#x27;,&#x27;/&#x27; -replace &#x27; &#x27;,&#x27;%20&#x27;) $dir = Join-Path $PWD &quot;.cache\edge-shot-390&quot; $argv = @(&#x27;--headless&#x27;, &#x27;--disable-gpu&#x27;, &#x27;--no-first-run&#x27;, &quot;--user-data-dir=$dir&quot;, &#x27;--window-size=390,300&#x27;, &#x27;--virtual-time-budget=2000&#x27;, &quot;--screenshot=$PWD\.cache\probe-390.png&quot;, $page) Start-Process -FilePath $edge -ArgumentList ($argv | ForEach-Object { &#x27;&quot;&#x27; + $_ + &#x27;&quot;&#x27; }) -Wait -NoNewWindow</code> · <b>failed</b></span></p>
+      <pre class="out"><div class="ansi-line">{&quot;status&quot;:&quot;Cancelled&quot;,&quot;content&quot;:{&quot;auto_retry_held&quot;:true,&quot;request&quot;:2,&quot;reason&quot;:&quot;Auto held try 1 of 3 without asking the user yet (2 safer tries remaining)&quot;,&quot;held_by&quot;:&quot;person_only&quot;,&quot;held_try&quot;:1,&quot;tries_before_asking&quot;:3,&quot;tries_remaining&quot;:2,&quot;opened&quot;:false,&quot;guidance&quot;:&quot;The `shell` call did not run (try 1 of 3 for this goal; 2 safer tries remaining before asking the user). Only the user can allow it: Runs code whose effect Tirion can&#x27;t check ahead of time. Only the user&#x27;s answer to this request clears it: no message of theirs can. No permission card has been shown to the user yet. Try a materially safer approach within the same scope that avoids what the reason names (never resend this call whole, split, reworded or wrapped, and do not pivot to a different goal). If no safer approach exists within the same scope, go on with your other work: the user is asked about request #2 on a card, once you run out of tries or finish. Do not ask them about it yourself, and do not wait or end your turn for their approval. If the goal was reached another way or is no longer needed, withdraw it so the user is not asked: task_stop with request: 2. Never withdraw it to ask them yourself.&quot;,&quot;because&quot;:&quot;Runs code whose effect Tirion can&#x27;t check ahead of time&quot;}}</div></pre>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task stop</span><span class="call-detail"><b>ok</b> 52ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task stop</span><span class="call-detail"><b>ok</b> 93ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 264ms</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>node --test test/report/render.test.js test/cli/report.test.js 2&gt;&amp;1 | Select-String -Pattern &#x27;^not ok|^# (pass|fail)|^\s+not ok&#x27; | Select-Object -First 30</code> · <b>failed</b> 15.4s</span></p>
+      <pre class="out"><div class="ansi-line">Exit code: 1</div><div class="ansi-line">validation: inconclusive - the shell exit does not identify which checks ran or failed; run each check directly</div><div class="ansi-line">sandbox: {&quot;network_resolution&quot;:{&quot;registries_excluded&quot;:&quot;unclassified&quot;}}</div><div class="ansi-line">windows_process_tree: {&quot;job_object&quot;:&quot;child_managed&quot;}</div><div class="ansi-line">memory: {&quot;pressure_at_start&quot;:&quot;commit at 83% of the limit, memory load 74%&quot;,&quot;pressure_at_end&quot;:&quot;commit at 84% of the limit, memory load 76%&quot;}</div><div class="ansi-line">Output:</div><div class="ansi-line">(Command failed with no output; exit code 1)</div></pre>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>node --test --test-reporter=spec test/report/render.test.js test/cli/report.test.js *&gt; .cache/render-tests.txt; &quot;exit $LASTEXITCODE&quot;; Select-String -Path .cache/render-tests.txt -Pattern &#x27;✖|^ℹ (tests|pass|fail)&#x27; | Select-Object -First 30 | ForEach-Object { $_.Line }</code> · <b>ok</b> 15.5s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>test/report/render.test.js:326-352</code> · <b>ok</b> 2.1s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>test/report/render.test.js:773-790</code> · <b>ok</b> 2.3s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync } from &#x27;node:fs&#x27;; const doc = (file, name) =&gt; { const src = readFileSync(file, &#x27;utf8&#x27;); const at = src.indexOf(`export ${src.includes(`export async function ${name}(`) ? &#x27;async &#x27; : &#x27;&#x27;}function ${name}(`); const start = src.lastIndexOf(&#x27;/**&#x27;, at); return src.slice(start, at).trim(); }; const parts = [ [&#x27;src/report/render.js&#x27;, &#x27;handover&#x27;], [&#x27;src/report/render.js&#x27;, &#x27;renderMarkdown&#x27;], [&#x27;src/report/render.js&#x27;, &#x27;renderHtml&#x27;], [&#x27;src/cli/report.js&#x27;, &#x27;reportCommand&#x27;], ].map(([f, n]) =&gt; `## ${n} (exported from ${f})\n\n\`\`\`js\n${doc(f, n)}\n\`\`\``); const extra = &quot;Also exported from src/report/render.js: `HANDOVER_HEADINGS` = [&#x27;Needs you&#x27;, &#x27;What went wrong&#x27;, &#x27;The night crew&#x27;].\n&quot; + &quot;MAX_FIX_ADDED_LINES is exported from src/agents/fixer.js (its value is 40).\n&quot;; writeFileSync(&#x27;.cache/contract-5c.md&#x27;, `# Contracts for the morning-report handover\n\n${extra}\n${parts.join(&#x27;\n\n&#x27;)}\n`); console.log(readFileSync(&#x27;.cache/contract-5c.md&#x27;, &#x27;utf8&#x27;).length); &#x27;@ | node --input-type=module -</code> · <b>ok</b> 5.3s</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">delegate</span><span class="call-detail"><code>&lt;role&gt; You are a black-box test writer for a Node 24 ESM project that uses node:test and node:assert/strict. You write tests from a written contract only. &lt;/role&gt; &lt;contract&gt; The contracts are in `.cache/contract-5c.md` (read it whole). They cover: - `handover(data)` and `HANDOVER_HEADINGS`, new exports of `src/report/render.js`; - the new opening parts of `renderMarkdown` and `renderHtml` (`src/report/render.js`): the handover, the two always-visible tables, the folded `&lt;details&gt;` sections in HTML, and renderHtml&#x27;s new optional `voiceNote`; - `reportCommand` in `src/cli/report.js`: the new injected `fileExists` and the voiceNote it passes when `docs/morning-&lt;date&gt;.mp3` exists. The report data these take is `reportData`&#x27;s result from `src/report/report_data.js`. Build it the way the existing tests do (calling `reportData` with a log and ledger records), or hand-build a plain object with the fields the contract names. &lt;/contract&gt; &lt;existing_tests&gt; - `test/report/render.test.js` and `test/cli/report.test.js` already test these modules. Read them and mirror their helpers and style (`record`, `buildBare`, `withLog`, `bothRenders`, the in-memory root harness in report.test.js). - Two existing tests in `test/report/render.test.js` now contradict the new contract; update them so they keep their intent under it: 1. &#x27;two issues with one fixing commit: both to close, the commit linked, only the newer names the older&#x27;: it counts the Markdown commit link `[1a2b3c4d5e](&lt;commit url&gt;)` as exactly 2 in the whole page, but the new &#x27;Already fixed: N you can close&#x27; table above the old sections also links each commit. Count within the &#x27;Close these&#x27; section instead (or account for the table). 2. &#x27;renderMarkdown escapes pipes and angle brackets in reasons and words&#x27;: it asserts the page has no &#x27;\nd&#x27; to show a title&#x27;s newline was replaced, but the new table note line &#x27;dayjs fixed these in the past, ...&#x27; starts with &#x27;d&#x27;. Check the title&#x27;s newline replacement in a way that the note cannot trip. &lt;/existing_tests&gt; &lt;task&gt; Write black-box tests for the contract. Do not open `src/report/render.js`, `src/cli/report.js` or `src/report/report_data.js`: work only from `.cache/contract-5c.md` and the existing tests. - Put the `handover` tests in a new file `test/report/handover.test.js`. Cover every needsYou, wentWrong and crew entry, each left out at count 0, singular and plural (&#x27;1 report&#x27; and &#x27;2 reports&#x27;, &#x27;fix&#x27;/&#x27;fixes&#x27;, &#x27;is&#x27;/&#x27;are&#x27;), the commit group rule (k &gt;= 2, ties), the dropped-fix causes (CI, SonarQube, our own checks, several causes), timeouts, unfinished parts, a perfect night (&#x27;Nothing went wrong.&#x27; and &#x27;Nothing needs you this morning.&#x27;), the Sceptic&#x27;s shortest first sentence (sceptic_failed entries ignored, ties, a reason without a full stop), the night length formats, the summary, the big numbers and the word count, plus the TypeError. - Add tests for the new rendering parts and voiceNote to `test/report/render.test.js`: the handover sits after the title and before the intro and the old sections; the tables have one row per closeNow entry and per draft fix (dropped fixes absent); the Markdown anchors and the HTML &#x27;#close&#x27;/&#x27;#fixes&#x27; links; &#x27;None tonight.&#x27; for an empty table; every old HTML section in a closed `&lt;details&gt;` with its count; the audio figure and label only with voiceNote; the TypeError for a bad voiceNote; escaping of hostile titles and veto text in the new parts; no `&lt;script&gt;` and no outside stylesheet; light and dark modes in the CSS (`prefers-color-scheme`). - Add tests for the voiceNote behaviour to `test/cli/report.test.js` with an injected `fileExists`. - Tests never touch the network, a real model or Tirion. Freeze or pass all times. - Run `node --test test/report/handover.test.js test/report/render.test.js test/cli/report.test.js` and then `npx eslint test/report test/cli/report.test.js`. Done when every outcome and error in the contract has a test, the files lint clean, and you have run them. If a test fails because the code disagrees with the contract, keep the test, and report it; do not weaken it to pass. &lt;/task&gt; &lt;output&gt; R…</code> · <b>failed</b> 1m 20s</span></p>
+      <pre class="out"><div class="ansi-line">#1 Black-box test writer for a Node 24 ESM · tests (delegate) failed</div><div class="ansi-line">files read: .cache/contract-5c.md, test/report/render.test.js, test/cli/report.test.js</div><div class="ansi-line">claim_basis: not_success</div><div class="ansi-line">model: claude-opus-5-5</div><div class="ansi-line">error: provider stream failed: Claude Code stopped before it answered · try again; try again</div><div class="ansi-line">continuation: {&quot;child_id&quot;:&quot;child-turn-1-1&quot;,&quot;revision&quot;:20,&quot;state&quot;:&quot;paused&quot;,&quot;next_allowance&quot;:{},&quot;why&quot;:&quot;Its provider failed (provider stream failed: Claude Code stopped before it answered · try again; try again); continue it to try again.&quot;}</div><div class="ansi-line">narrowing: Run: model `claude-opus-5-5`, effort medium; mode Build; writes: in test\report\handover.test.js, test\report\render.test.js, test\cli\report.test.js, test\fixtures, and a change outside them is reported; it paused with work left: continue it to finish, or take the rest yourself.</div><div class="ansi-line">redundancy_gate: The redundancy gate was skipped because this delegate was asked for, by the user, AGENTS.md or a skill, Orchestrate mode or the custom agent it names; it ran although you had read much of this ground yourself.</div><div class="ansi-line">trace: session_id=sess_713449744a3afdb3 turn_id=turn-1 subagent_id=1</div></pre>
+      <p class="call" data-kind="delegated"><span class="mark call-mark" aria-hidden="true">◊</span><span class="call-name">delegate continue</span><span class="call-detail"><b>delegated</b> 6m 31s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>PLAN.md, wiki/phase-5-ship.md</code> · <b>ok</b> 1.8s</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync } from &#x27;node:fs&#x27;; import { renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); writeFileSync(&#x27;.cache/morning-preview.html&#x27;, renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; })); writeFileSync(&#x27;.cache/morning-preview.md&#x27;, renderMarkdown({ data })); &#x27;@ | node --input-type=module - Remove-Item .cache/probe.html, .cache/shot-dark.png -ErrorAction SilentlyContinue npm run verify *&gt; .cache/verify.txt; &quot;exit $LASTEXITCODE&quot; Select-String -Path .cache/verify.txt -Pattern &#x27;^ℹ (tests|pass|fail|skipped)|✖|error|all files|render\.js|report\.js&#x27; | Select-Object -First 30 | ForEach-Object { $_.Line }</code> · <b>failed</b></span></p>
+      <pre class="out"><div class="ansi-line">{&quot;status&quot;:&quot;Cancelled&quot;,&quot;content&quot;:{&quot;auto_retry_held&quot;:true,&quot;request&quot;:3,&quot;reason&quot;:&quot;Auto held try 1 of 3 without asking the user yet (2 safer tries remaining)&quot;,&quot;held_by&quot;:&quot;person_only&quot;,&quot;held_try&quot;:1,&quot;tries_before_asking&quot;:3,&quot;tries_remaining&quot;:2,&quot;opened&quot;:false,&quot;guidance&quot;:&quot;The `shell` call did not run (try 1 of 3 for this goal; 2 safer tries remaining before asking the user). Only the user can allow it: Discards uncommitted or untracked work this session didn&#x27;t make. What clears it is the user&#x27;s own words naming this action and its target: their answer to this request, or a message of theirs saying so. No permission card has been shown to the user yet. Try a materially safer approach within the same scope that avoids what the reason names (never resend this call whole, split, reworded or wrapped, and do not pivot to a different goal). If no safer approach exists within the same scope, go on with your other work: the user is asked about request #3 on a card that waits while you work, as soon as you go on without it, or once you run out of tries or finish. Do not ask them about it yourself, and do not wait or end your turn for their approval. If the goal was reached another way or is no longer needed, withdraw it so the user is not asked: task_stop with request: 3. Never withdraw it to ask them yourself.&quot;,&quot;because&quot;:&quot;Discards uncommitted or untracked work this session didn&#x27;t make&quot;}}</div></pre>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task stop</span><span class="call-detail"><b>ok</b> 959ms</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync } from &#x27;node:fs&#x27;; import { renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); writeFileSync(&#x27;.cache/morning-preview.html&#x27;, renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; })); writeFileSync(&#x27;.cache/morning-preview.md&#x27;, renderMarkdown({ data })); &#x27;@ | node --input-type=module - npm run verify *&gt; .cache/verify.txt; &quot;exit $LASTEXITCODE&quot; Select-String -Path .cache/verify.txt -Pattern &#x27;^ℹ (tests|pass|fail|skipped)|✖|error|all files|render\.js|report\.js&#x27; | Select-Object -First 30 | ForEach-Object { $_.Line }</code> · <b>failed</b></span></p>
+      <pre class="out"><div class="ansi-line">{&quot;status&quot;:&quot;Cancelled&quot;,&quot;content&quot;:{&quot;auto_retry_held&quot;:true,&quot;request&quot;:4,&quot;reason&quot;:&quot;Auto held try 1 of 3 without asking the user yet (2 safer tries remaining)&quot;,&quot;held_by&quot;:&quot;person_only&quot;,&quot;held_try&quot;:1,&quot;tries_before_asking&quot;:3,&quot;tries_remaining&quot;:2,&quot;opened&quot;:false,&quot;guidance&quot;:&quot;The `shell` call did not run (try 1 of 3 for this goal; 2 safer tries remaining before asking the user). Only the user can allow it: Discards uncommitted or untracked work this session didn&#x27;t make. What clears it is the user&#x27;s own words naming this action and its target: their answer to this request, or a message of theirs saying so. No permission card has been shown to the user yet. Try a materially safer approach within the same scope that avoids what the reason names (never resend this call whole, split, reworded or wrapped, and do not pivot to a different goal). If no safer approach exists within the same scope, go on with your other work: the user is asked about request #4 on a card that waits while you work, as soon as you go on without it, or once you run out of tries or finish. Do not ask them about it yourself, and do not wait or end your turn for their approval. If the goal was reached another way or is no longer needed, withdraw it so the user is not asked: task_stop with request: 4. Never withdraw it to ask them yourself.&quot;,&quot;because&quot;:&quot;Discards uncommitted or untracked work this session didn&#x27;t make&quot;}}</div></pre>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task stop</span><span class="call-detail"><b>ok</b> 55ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>npm run verify</code> · <b>ok</b> 30.0s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync } from &#x27;node:fs&#x27;; import { handover, renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); const html = renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; }); writeFileSync(&#x27;.cache/morning-preview.html&#x27;, html); writeFileSync(&#x27;.cache/morning-preview.md&#x27;, renderMarkdown({ data })); const sec = (id) =&gt; html.slice(html.indexOf(`id=&quot;${id}&quot;`), html.indexOf(&#x27;&lt;/section&gt;&#x27;, html.indexOf(`id=&quot;${id}&quot;`))); console.log(&#x27;words&#x27;, handover(data).words, &#x27;close rows&#x27;, (sec(&#x27;close&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;fix rows&#x27;, (sec(&#x27;fixes&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length); const md = renderMarkdown({ data }); console.log(md.slice(0, md.indexOf(&#x27;## Already fixed&#x27;))); console.log(&#x27;old md words&#x27;, readFileSync(&#x27;reports/morning-2026-12-23.md&#x27;, &#x27;utf8&#x27;).split(/\s+/).length); &#x27;@ | node --input-type=module -</code> · <b>ok</b> 10.0s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task output</span><span class="call-detail"><code>59</code> · <b>ok</b> 1m 17s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">expand</span><span class="call-detail"><b>ok</b> 56ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task output</span><span class="call-detail"><code>60</code> · <b>ok</b> 52ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>git branch --show-current; git status --short</code> · <b>ok</b> 5.1s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>src/report/render.js:80-240</code> · <b>ok</b> 244ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 340ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>Morning report: |anchors|n\.target|fixFrom\(|fold\(&#x27;Needs a human look&#x27;|prLink\(v\.fixPr\)|pr\(v\.fixPr\)|h\.summary|renderMarkdown \(reports|Order: &#x27;&lt;h1&gt;|The morning report as Markdown|Then two tables|&#x27;Issue \| Title \| Fix PR&#x27;|id=&quot;close&quot;</code> · <b>ok</b> 722ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">read</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 314ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 682ms</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync, writeFileSync } from &#x27;node:fs&#x27;; import { handover, renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); const html = renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; }); const md = renderMarkdown({ data }); writeFileSync(&#x27;.cache/morning-preview.html&#x27;, html); writeFileSync(&#x27;.cache/morning-preview.md&#x27;, md); const sec = (id) =&gt; html.slice(html.indexOf(`id=&quot;${id}&quot;`), html.indexOf(&#x27;&lt;/section&gt;&#x27;, html.indexOf(`id=&quot;${id}&quot;`))); console.log(&#x27;words&#x27;, handover(data).words, &#x27;close rows&#x27;, (sec(&#x27;close&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;fix rows&#x27;, (sec(&#x27;fixes&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;from&#x27;, (sec(&#x27;fixes&#x27;).match(/\(from /g) ?? []).length); const d = html.indexOf(&#x27;id=&quot;human&quot;&#x27;); console.log(&#x27;human inside details&#x27;, html.lastIndexOf(&#x27;&lt;details&gt;&#x27;, d) &gt; html.lastIndexOf(&#x27;&lt;/details&gt;&#x27;, d), html.slice(html.lastIndexOf(&#x27;&lt;details&gt;&#x27;, d), d + 20)); console.log(md.slice(0, md.indexOf(&#x27;## Already fixed&#x27;))); console.log(md.split(&#x27;\n&#x27;).filter((l) =&gt; l.includes(&#x27;(from &#x27;)).slice(0, 2).join(&#x27;\n&#x27;)); console.log(html.match(/&lt;title&gt;.*&lt;\/title&gt;/)[0], html.match(/&lt;h1&gt;.*&lt;\/h1&gt;/)[0]); &#x27;@ | node --input-type=module -</code> · <b>failed</b></span></p>
+      <pre class="out"><div class="ansi-line">{&quot;status&quot;:&quot;Cancelled&quot;,&quot;content&quot;:{&quot;auto_retry_held&quot;:true,&quot;request&quot;:5,&quot;reason&quot;:&quot;Auto held try 1 of 3 without asking the user yet (2 safer tries remaining)&quot;,&quot;held_by&quot;:&quot;person_only&quot;,&quot;held_try&quot;:1,&quot;tries_before_asking&quot;:3,&quot;tries_remaining&quot;:2,&quot;opened&quot;:false,&quot;guidance&quot;:&quot;The `shell` call did not run (try 1 of 3 for this goal; 2 safer tries remaining before asking the user). Only the user can allow it: Discards uncommitted or untracked work this session didn&#x27;t make. What clears it is the user&#x27;s own words naming this action and its target: their answer to this request, or a message of theirs saying so. No permission card has been shown to the user yet. Try a materially safer approach within the same scope that avoids what the reason names (never resend this call whole, split, reworded or wrapped, and do not pivot to a different goal). If no safer approach exists within the same scope, go on with your other work: the user is asked about request #5 on a card that waits while you work, as soon as you go on without it, or once you run out of tries or finish. Do not ask them about it yourself, and do not wait or end your turn for their approval. If the goal was reached another way or is no longer needed, withdraw it so the user is not asked: task_stop with request: 5. Never withdraw it to ask them yourself.&quot;,&quot;because&quot;:&quot;Discards uncommitted or untracked work this session didn&#x27;t make&quot;}}</div></pre>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task stop</span><span class="call-detail"><b>ok</b> 641ms</span></p>
+      <p class="call" data-kind="failed"><span class="mark call-mark" aria-hidden="true">×</span><span class="call-name">shell</span><span class="call-detail"><code>@&#x27; import { readFileSync } from &#x27;node:fs&#x27;; import { handover, renderHtml, renderMarkdown } from &#x27;./src/report/render.js&#x27;; const data = JSON.parse(readFileSync(&#x27;reports/morning-2026-12-23.json&#x27;, &#x27;utf8&#x27;)); const html = renderHtml({ data, voiceNote: &#x27;morning-2026-12-23.mp3&#x27; }); const md = renderMarkdown({ data }); const sec = (id) =&gt; html.slice(html.indexOf(`id=&quot;${id}&quot;`), html.indexOf(&#x27;&lt;/section&gt;&#x27;, html.indexOf(`id=&quot;${id}&quot;`))); console.log(&#x27;words&#x27;, handover(data).words, &#x27;close rows&#x27;, (sec(&#x27;close&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;fix rows&#x27;, (sec(&#x27;fixes&#x27;).match(/&lt;tr&gt;&lt;td/g) ?? []).length, &#x27;from&#x27;, (sec(&#x27;fixes&#x27;).match(/\(from /g) ?? []).length); const d = html.indexOf(&#x27;id=&quot;human&quot;&#x27;); console.log(&#x27;human inside details&#x27;, html.lastIndexOf(&#x27;&lt;details&gt;&#x27;, d) &gt; html.lastIndexOf(&#x27;&lt;/details&gt;&#x27;, d), html.slice(html.lastIndexOf(&#x27;&lt;details&gt;&#x27;, d), d + 20)); console.log(md.slice(0, md.indexOf(&#x27;## Already fixed&#x27;))); console.log(md.split(&#x27;\n&#x27;).filter((l) =&gt; l.includes(&#x27;(from &#x27;)).slice(0, 2).join(&#x27;\n&#x27;)); console.log(html.match(/&lt;title&gt;.*&lt;\/title&gt;/)[0], html.match(/&lt;h1&gt;.*&lt;\/h1&gt;/)[0]); &#x27;@ | node --input-type=module -</code> · <b>failed</b></span></p>
+      <pre class="out"><div class="ansi-line">{&quot;status&quot;:&quot;Cancelled&quot;,&quot;content&quot;:{&quot;auto_retry_held&quot;:true,&quot;request&quot;:6,&quot;reason&quot;:&quot;Auto held try 1 of 3 without asking the user yet (2 safer tries remaining)&quot;,&quot;held_by&quot;:&quot;person_only&quot;,&quot;held_try&quot;:1,&quot;tries_before_asking&quot;:3,&quot;tries_remaining&quot;:2,&quot;opened&quot;:false,&quot;guidance&quot;:&quot;The `shell` call did not run (try 1 of 3 for this goal; 2 safer tries remaining before asking the user). Only the user can allow it: Discards uncommitted or untracked work this session didn&#x27;t make. What clears it is the user&#x27;s own words naming this action and its target: their answer to this request, or a message of theirs saying so. No permission card has been shown to the user yet. Try a materially safer approach within the same scope that avoids what the reason names (never resend this call whole, split, reworded or wrapped, and do not pivot to a different goal). If no safer approach exists within the same scope, go on with your other work: the user is asked about request #6 on a card that waits while you work, as soon as you go on without it, or once you run out of tries or finish. Do not ask them about it yourself, and do not wait or end your turn for their approval. If the goal was reached another way or is no longer needed, withdraw it so the user is not asked: task_stop with request: 6. Never withdraw it to ask them yourself.&quot;,&quot;because&quot;:&quot;Discards uncommitted or untracked work this session didn&#x27;t make&quot;}}</div></pre>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task stop</span><span class="call-detail"><b>ok</b> 85ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">write</span><span class="call-detail"><code>.cache/build-preview.mjs</code> · <b>ok</b> 239ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>node .cache/build-preview.mjs</code> · <b>ok</b> 5.3s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">write</span><span class="call-detail"><code>.cache/extract-contract.mjs</code> · <b>ok</b> 168ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>node .cache/extract-contract.mjs</code> · <b>ok</b> 5.2s</span></p>
+      <p class="call" data-kind="delegated"><span class="mark call-mark" aria-hidden="true">◊</span><span class="call-name">delegate</span><span class="call-detail"><code>&lt;role&gt; You are a black-box test writer for a Node 24 ESM project that uses node:test and node:assert/strict. You update tests from a written contract only. &lt;/role&gt; &lt;contract&gt; Read `.cache/contract-5c2.md` whole. It opens with a list of six changes to `handover`, `renderMarkdown` and `renderHtml` (exported from `src/report/render.js`), then gives their full JSDoc contracts. &lt;/contract&gt; &lt;existing_tests&gt; `test/report/handover.test.js` and `test/report/render.test.js` test these exports against the previous revision of the contract. Some of their assertions now contradict it: for example the old summary wording &#x27;&lt;n&gt; report(s) rechecked&#x27;, &#x27;Shortest veto:&#x27;, the old rechecks wording, the &#x27;mistaken&#x27; entry&#x27;s target null and unlinked lead, the word count, the title &#x27;# Morning report: &lt;nightId&gt;&#x27;, and a check that the only in-page links are &#x27;#close&#x27; and &#x27;#fixes&#x27;. Find every such assertion by running the tests. &lt;/existing_tests&gt; &lt;task&gt; Update the tests to match the new contract. Do not open `src/report/render.js`, `src/report/report_data.js` or `src/cli/report.js`. - Change each contradicted assertion to the new contract, keeping its intent. - Add tests for each of the six changes: the title in Markdown, &lt;title&gt; and &lt;h1&gt;; handover().about and its line in both renderings (the HTML line&#x27;s link and text; the words count includes it); the Best line rule (a &#x27;cannot&#x27; sentence beats a shorter one without it; &quot;can&#x27;t&quot; with a straight and a curly apostrophe; any case; the fallback to the shortest when none has it; ties to the earlier veto; sceptic_failed ignored); the rechecks wording, singular and plural, and &#x27;none&#x27;; the &#x27;human&#x27; target linking to &#x27;#needs-a-human-look&#x27; in Markdown and &#x27;#human&#x27; in HTML, with id=&quot;human&quot; inside the &#x27;Needs a human look&#x27; &lt;details&gt; after its &lt;summary&gt;, and neither the link nor the id without a needsHuman entry; &#x27; (from &lt;night&gt;)&#x27; after another night&#x27;s fix PR in the draft fixes table, in both renderings, and not after this night&#x27;s own. - Tests never touch the network, a real model or Tirion. - Run `node --test test/report/handover.test.js test/report/render.test.js test/cli/report.test.js`, then `npx eslint test/report test/cli/report.test.js`. Done when every change has a test, all three files pass and lint clean. If a test fails because the code disagrees with the contract, keep the test and report it; do not weaken it. &lt;/task&gt; &lt;output&gt; Reply with: the files changed; the assertions you changed, one line each; the new tests, one line each; the pass and fail counts; and for each failing test, its name, what the contract says and what the code did. &lt;/output&gt;</code> · <b>delegated</b> 4m 07s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>wiki/phase-5-ship.md</code> · <b>ok</b> 205ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">shell</span><span class="call-detail"><code>npm run verify</code> · <b>ok</b> 30.0s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">task output</span><span class="call-detail"><code>87</code> · <b>ok</b> 1m 38s</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">expand</span><span class="call-detail"><code>0326ada03c0ccf13b29967b3cfe07e681965746938ee5d8595d9ba4778487c1a</code> · <b>ok</b> 29ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">expand</span><span class="call-detail"><b>ok</b> 37ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">grep</span><span class="call-detail"><code>not started/</code> · <b>ok</b> 328ms</span></p>
+      <p class="call" data-kind="ok"><span class="mark call-mark" aria-hidden="true">√</span><span class="call-name">patch</span><span class="call-detail"><code>src/report/render.js</code> · <b>ok</b> 554ms</span></p>
+    </div></details>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">74 own calls · 64 ok · 8 failed · 2 delegated</span></div>
+</section>
+<section class="enclosure" id="withheld" aria-labelledby="h-withheld">
+  <div class="enc-rule enc-open"><span class="enc-arm" aria-hidden="true">╶──━━</span><h2 class="enc-title" id="h-withheld">Sharing</h2><span class="enc-state">0 values withheld</span></div>
+  <div class="enc-body">
+    <p class="enc-lead">Nothing credential-shaped was recognized</p>
+    <div class="enc-head">
+      <p>The redactor recognized nothing credential-shaped in this session. That is not the same as there being nothing sensitive here — read on.</p>
+    </div>
+    <div class="caveat">
+      <p class="lead">Redaction is a heuristic, not a guarantee.</p>
+      <p>It recognizes fixed provider credentials, private keys, and values in explicit credential slots or under authoritative credential names. Ambiguous opaque IDs and generic token-shaped fields remain readable by design. It does <strong>not</strong> remove source code, file paths, branch names, command lines, error messages, or anything a person wrote in prose. All of those are printed above in full, because they are what makes the page useful.</p>
+      <p>Read this page before you send it. Treat it as “common secrets masked”, not as “safe to publish”.</p>
+    </div>
+    <p class="enc-heading">What a masked value is not</p>
+    <p class="ledger-note">A mask records the <em>length</em> of what it replaced and never the value. Nothing in this file, and nothing in <code>session.json</code>, can be used to recover it.</p>
+  </div>
+  <div class="enc-rule enc-close"><span class="enc-arm" aria-hidden="true">╶──</span><span class="enc-label">redaction complete · no value overflowed the tracker</span></div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-id">
+      <p class="mark-line"><span class="enc-arm" aria-hidden="true">╶──━━</span><span class="wordmark">tirion</span></p>
+      <p>Exported 2026-12-23 22:27 by tirion 0.5.0.983+a793bae22837 · 777 events · session <b>sess_713449744a3afdb3</b></p>
+      <p>This file is self-contained: no stylesheet, font, script or image is fetched when you open it.</p>
+    </div>
+    <div class="foot-files">
+      <p><b>this page, on its own</b></p>
+      <p>Nothing was written beside it, so nothing here links out. A full <code>/export</code> writes the session data, the screen transcript and one file per subagent alongside a copy of this page.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
