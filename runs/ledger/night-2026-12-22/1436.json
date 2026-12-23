@@ -95,12 +95,23 @@
     },
     "merge": null,
     "coverage": null,
-    "publish": "left_open"
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 386,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/386"
+      },
+      "attempts": 1,
+      "costUsd": 0.072617,
+      "conditions": []
+    }
   },
   "nightId": "night-2026-12-22",
   "costUsd": 0.191882,
   "sameFixAs": null,
   "recheckOf": null,
   "decidedAt": "2026-12-22T23:20:11.610Z",
-  "updatedAt": "2026-12-22T23:20:11.610Z"
+  "updatedAt": "2026-12-23T05:42:23.127Z"
 }

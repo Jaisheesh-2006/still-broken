@@ -1,0 +1,4073 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "entryId": "audit-000000000000-09b3e733491b",
+      "recordedAt": "2026-12-23T04:37:43.803Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-0",
+        "fingerprint": "09b3e733491b012b215815e05fba8a56076e3583c7dc524a1bf52aca3a94e34f",
+        "at": "2026-12-23T04:37:43.803Z",
+        "principalId": "still-broken-night",
+        "action": "fix_start",
+        "resource": "night",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": null,
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f41a5e361f579c1c7f8804d3b24dbf89f579e3f42f741f0186ff4fb2d6863629"
+    },
+    {
+      "entryId": "audit-000000000001-0fff7bbb9800",
+      "recordedAt": "2026-12-23T04:37:43.824Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-1",
+        "fingerprint": "0fff7bbb9800f3d581163524aa5e3a5112abfd976af9b4d452672c280beed43c",
+        "at": "2026-12-23T04:37:43.824Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "684",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f41a5e361f579c1c7f8804d3b24dbf89f579e3f42f741f0186ff4fb2d6863629",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "d297066c726c3ffd16fd78cbc0da06c137cd4e9a7e5b1f2082a97e26b881a7f7"
+    },
+    {
+      "entryId": "audit-000000000002-44f6d4112947",
+      "recordedAt": "2026-12-23T04:38:45.420Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-2",
+        "fingerprint": "44f6d4112947740b94dc6ef3ec90f68ccef9a11f9c6bb07304a53dc37defe2fa",
+        "at": "2026-12-23T04:38:45.420Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "755",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "d297066c726c3ffd16fd78cbc0da06c137cd4e9a7e5b1f2082a97e26b881a7f7",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "75409e162be03084a4eda1ee13c47d5f5158898579eccc1bba7d0b8faafbc973"
+    },
+    {
+      "entryId": "audit-000000000003-9df09e5eca84",
+      "recordedAt": "2026-12-23T04:38:54.281Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-3",
+        "fingerprint": "9df09e5eca84ae0eb75210f9122cd1c3ab7269bbd6331acbc99a2f992654991e",
+        "at": "2026-12-23T04:38:54.281Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "755",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "75409e162be03084a4eda1ee13c47d5f5158898579eccc1bba7d0b8faafbc973",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7aa4d792451c43ff7179ba2a12fbf8e659081c5952bcdccfd7619de756645807"
+    },
+    {
+      "entryId": "audit-000000000004-21bd6203acee",
+      "recordedAt": "2026-12-23T04:40:29.039Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-4",
+        "fingerprint": "21bd6203acee6b661e81ca284a8b7d5750a27ae557ed1fa565b14f1cd904980a",
+        "at": "2026-12-23T04:40:29.039Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "755",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7aa4d792451c43ff7179ba2a12fbf8e659081c5952bcdccfd7619de756645807",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b235911a20eb036031b0d1c0aa21e4fde0af6ea8cd75658e2ac851bde4d95eb8"
+    },
+    {
+      "entryId": "audit-000000000005-e3fef85ed0e6",
+      "recordedAt": "2026-12-23T04:40:29.061Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-5",
+        "fingerprint": "e3fef85ed0e65267df09cc004b6915559e2497a6d1c5d4edffb3882c29a71fd4",
+        "at": "2026-12-23T04:40:29.061Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "755",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b235911a20eb036031b0d1c0aa21e4fde0af6ea8cd75658e2ac851bde4d95eb8",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "cb0d91df841497a66a34bd298ae78620ab0f2175d8584436b689d0062153218e"
+    },
+    {
+      "entryId": "audit-000000000006-f68598a7dd68",
+      "recordedAt": "2026-12-23T04:40:29.088Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-6",
+        "fingerprint": "f68598a7dd6818df9f87914bec42e65040443acb06a5b4d4ae5ead5bbeb765a0",
+        "at": "2026-12-23T04:40:29.088Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "755",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "cb0d91df841497a66a34bd298ae78620ab0f2175d8584436b689d0062153218e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "422aeb1c2f53af76bc17e15e5731afc6977ca0661ab5538dde434db52b80715c"
+    },
+    {
+      "entryId": "audit-000000000007-7f0f2b87c8c7",
+      "recordedAt": "2026-12-23T04:40:29.117Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-7",
+        "fingerprint": "7f0f2b87c8c762ceb687d2bf0f28d39c261dbe8e5e68a13445d652ff1fe56545",
+        "at": "2026-12-23T04:40:29.117Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "755",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "422aeb1c2f53af76bc17e15e5731afc6977ca0661ab5538dde434db52b80715c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e71f2c6dec09c0f54d1eb4e79ac1871bd3297c27ebabd00b14dfe98ecf0c40b6"
+    },
+    {
+      "entryId": "audit-000000000008-42a64a328e56",
+      "recordedAt": "2026-12-23T04:40:59.195Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-8",
+        "fingerprint": "42a64a328e56a41174799282c51fcda1b06b74e38b0208d00b455f5f9f13893b",
+        "at": "2026-12-23T04:40:59.195Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "902",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e71f2c6dec09c0f54d1eb4e79ac1871bd3297c27ebabd00b14dfe98ecf0c40b6",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "c9238dca80027cdac3979f8b4fc84f8bfa4837fd2b3da881d819131628b641c4"
+    },
+    {
+      "entryId": "audit-000000000009-fa6ba3f5e27a",
+      "recordedAt": "2026-12-23T04:41:07.512Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-9",
+        "fingerprint": "fa6ba3f5e27a8eabd5bd7a6b1d10614851e2ccd384762d31f1b49574b5b354bf",
+        "at": "2026-12-23T04:41:07.512Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "902",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "c9238dca80027cdac3979f8b4fc84f8bfa4837fd2b3da881d819131628b641c4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "60cd64b3c82eabd45f185808400b10174d0d2c9a1501758d04cd0c994ff9532f"
+    },
+    {
+      "entryId": "audit-000000000010-8cf9e6dd827b",
+      "recordedAt": "2026-12-23T04:43:12.574Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-10",
+        "fingerprint": "8cf9e6dd827b11eba2f1287ac088d56da5e05f32fe76c6a2f673fafd308f0c86",
+        "at": "2026-12-23T04:43:12.574Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "902",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "60cd64b3c82eabd45f185808400b10174d0d2c9a1501758d04cd0c994ff9532f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "05cae62eafb68c42e846cc4f4ca1f0f8f7c9c58520dfb1a72e979d661d6c78dc"
+    },
+    {
+      "entryId": "audit-000000000011-8b22218e7d0a",
+      "recordedAt": "2026-12-23T04:43:12.593Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-11",
+        "fingerprint": "8b22218e7d0ac16badda77c826f839ce6ddec67ba4b8a84cd4f16098943e78c2",
+        "at": "2026-12-23T04:43:12.593Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "902",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "05cae62eafb68c42e846cc4f4ca1f0f8f7c9c58520dfb1a72e979d661d6c78dc",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "8e140480a63d068bccb0f5f2fcb6c83effd68446f12ae8b9a9e29ace1b420098"
+    },
+    {
+      "entryId": "audit-000000000012-c7fd7ef95dcb",
+      "recordedAt": "2026-12-23T04:43:12.616Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-12",
+        "fingerprint": "c7fd7ef95dcb9baf52dd75b3128f5ed94c43b0c2e6601bc66946ded7fc317e33",
+        "at": "2026-12-23T04:43:12.616Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "902",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "8e140480a63d068bccb0f5f2fcb6c83effd68446f12ae8b9a9e29ace1b420098",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "8e18ba73e93520265047f3ce44e123cc0fd266bc4df866edb800b0ea59372375"
+    },
+    {
+      "entryId": "audit-000000000013-44657f8a798f",
+      "recordedAt": "2026-12-23T04:43:12.642Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-13",
+        "fingerprint": "44657f8a798f2a0ee1ca3e7fd3ffe316cb090ba0cc7120b1c7872a85bb2b06d7",
+        "at": "2026-12-23T04:43:12.642Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "902",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "8e18ba73e93520265047f3ce44e123cc0fd266bc4df866edb800b0ea59372375",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "2862201d76cc607ddb05e5020460d2b435b369fdce16ca420bfec0e0bb56335e"
+    },
+    {
+      "entryId": "audit-000000000014-7c1b4c7cca96",
+      "recordedAt": "2026-12-23T04:43:12.660Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-14",
+        "fingerprint": "7c1b4c7cca96958ca872ca7320f78d0d429327440c9e42a3fc276512d48ecad2",
+        "at": "2026-12-23T04:43:12.660Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "929",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "2862201d76cc607ddb05e5020460d2b435b369fdce16ca420bfec0e0bb56335e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ad0f1ff97e7fa03945321d5660e8bba2316845e982094e41f167eb37ccc3ef45"
+    },
+    {
+      "entryId": "audit-000000000015-2a8b8953a448",
+      "recordedAt": "2026-12-23T04:43:12.673Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-15",
+        "fingerprint": "2a8b8953a44807771c1d0cde78fe65a945438d1c30912007fa5457cc4eaa533e",
+        "at": "2026-12-23T04:43:12.673Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "934",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ad0f1ff97e7fa03945321d5660e8bba2316845e982094e41f167eb37ccc3ef45",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9b623556a61c511657d4feab1090d08ef6e171e139232ba0942cafd6fcbab62d"
+    },
+    {
+      "entryId": "audit-000000000016-fcbbea8d16ab",
+      "recordedAt": "2026-12-23T04:43:12.689Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-16",
+        "fingerprint": "fcbbea8d16abbb9fb75d1cc4be85c8e4709079ac508500915480af46ec2620a8",
+        "at": "2026-12-23T04:43:12.689Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1001",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9b623556a61c511657d4feab1090d08ef6e171e139232ba0942cafd6fcbab62d",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7d8da6f10efb75d4f545adf34f6a462e6fd30d42075f0c5cd72a9d6b2cf1e9bd"
+    },
+    {
+      "entryId": "audit-000000000017-fd350d2a6155",
+      "recordedAt": "2026-12-23T04:43:12.708Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-17",
+        "fingerprint": "fd350d2a61559da2245f14dee75ceefcc460e54078d7da20d2ca6cf8b94a6003",
+        "at": "2026-12-23T04:43:12.708Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1137",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7d8da6f10efb75d4f545adf34f6a462e6fd30d42075f0c5cd72a9d6b2cf1e9bd",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e2e185ed52d6a2fe8c6504601895134f8b73202c8c60a704a56adb9d79095c5c"
+    },
+    {
+      "entryId": "audit-000000000018-a81bfdda5533",
+      "recordedAt": "2026-12-23T04:43:49.235Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-18",
+        "fingerprint": "a81bfdda5533f931916d98ebc95eaf5d2bb70f35f849093ef744cf0470acc964",
+        "at": "2026-12-23T04:43:49.235Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1154",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e2e185ed52d6a2fe8c6504601895134f8b73202c8c60a704a56adb9d79095c5c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e72b1604f41a1887dc5192209a0d8afa9c71fcecec8a564cfc49000304b10dd7"
+    },
+    {
+      "entryId": "audit-000000000019-b0ef8f5bac87",
+      "recordedAt": "2026-12-23T04:43:57.591Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-19",
+        "fingerprint": "b0ef8f5bac872503e2c0adee3694895674689cc99f4f5fc35bfd1123d1d90145",
+        "at": "2026-12-23T04:43:57.591Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1154",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e72b1604f41a1887dc5192209a0d8afa9c71fcecec8a564cfc49000304b10dd7",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "cc00e696ee99e20013a5636c7fda3096fa78b39ad39f9495fae57622d1e4df34"
+    },
+    {
+      "entryId": "audit-000000000020-78663ad9998e",
+      "recordedAt": "2026-12-23T04:45:33.583Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-20",
+        "fingerprint": "78663ad9998e5311b96d99d9d41dc49940c9dd2aa9fe43d11f34464ff59e3f20",
+        "at": "2026-12-23T04:45:33.583Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1154",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "cc00e696ee99e20013a5636c7fda3096fa78b39ad39f9495fae57622d1e4df34",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7af17169c862cb36226dd07d0e0ccfae9462e0b14b7313bdb6198604f87184e6"
+    },
+    {
+      "entryId": "audit-000000000021-2e55c8717e50",
+      "recordedAt": "2026-12-23T04:45:33.602Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-21",
+        "fingerprint": "2e55c8717e503b28a908fd3ddb15b56f359165e89137c79147009cc55cfe8075",
+        "at": "2026-12-23T04:45:33.602Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1154",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7af17169c862cb36226dd07d0e0ccfae9462e0b14b7313bdb6198604f87184e6",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9202ea17ab45ec77ce16f573c29c7d151b72756d7a4a9e8b3575bef08af8edfe"
+    },
+    {
+      "entryId": "audit-000000000022-bcdb5d3f9c02",
+      "recordedAt": "2026-12-23T04:45:33.629Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-22",
+        "fingerprint": "bcdb5d3f9c0224de161a08db2b0ae12fa2ef834b5db3b39a98dad4331516c0be",
+        "at": "2026-12-23T04:45:33.629Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1154",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9202ea17ab45ec77ce16f573c29c7d151b72756d7a4a9e8b3575bef08af8edfe",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "cf31803dd82c2d2bae5e2cbd58e5be19f3c174abc63641427b88e6ae77bf1d74"
+    },
+    {
+      "entryId": "audit-000000000023-26cd42ff0c45",
+      "recordedAt": "2026-12-23T04:45:33.659Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-23",
+        "fingerprint": "26cd42ff0c4554a24f1f1038ee4eff81339306da6bba36af2163986679013c47",
+        "at": "2026-12-23T04:45:33.659Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1154",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "cf31803dd82c2d2bae5e2cbd58e5be19f3c174abc63641427b88e6ae77bf1d74",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f9d8e8457c002d58033fdd89583ac465eb8a90ef863a1dcd9d65e1e1c647155c"
+    },
+    {
+      "entryId": "audit-000000000024-30bf362ea2f7",
+      "recordedAt": "2026-12-23T04:45:56.257Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-24",
+        "fingerprint": "30bf362ea2f7bed78df904888c42c5d789266b392ca02eacd62c988bce88abbc",
+        "at": "2026-12-23T04:45:56.257Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1193",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f9d8e8457c002d58033fdd89583ac465eb8a90ef863a1dcd9d65e1e1c647155c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "afe4c2c34cc244761b9550e8f0194873f94663ba078460723fb7804c26695fb8"
+    },
+    {
+      "entryId": "audit-000000000025-91a025fa7383",
+      "recordedAt": "2026-12-23T04:46:04.866Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-25",
+        "fingerprint": "91a025fa73831c1e4e25ec44529bb3e7f578c89d40115bce6fa7786e1bbfc788",
+        "at": "2026-12-23T04:46:04.866Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1193",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "afe4c2c34cc244761b9550e8f0194873f94663ba078460723fb7804c26695fb8",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9d705a464b3322807aef2e7187225e11f60faeb1420b11f513fc21d45148ba9b"
+    },
+    {
+      "entryId": "audit-000000000026-76dd17851849",
+      "recordedAt": "2026-12-23T04:47:39.269Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-26",
+        "fingerprint": "76dd17851849b8104f46931f12392aeb38872fd93f528a0702192960ba8129b3",
+        "at": "2026-12-23T04:47:39.269Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1193",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9d705a464b3322807aef2e7187225e11f60faeb1420b11f513fc21d45148ba9b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "dc9c775c9256e3dc01190c317fd48f19b0a0beecd76f9864624aea9b79bd7695"
+    },
+    {
+      "entryId": "audit-000000000027-e5b1313da338",
+      "recordedAt": "2026-12-23T04:47:39.288Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-27",
+        "fingerprint": "e5b1313da3381e9eec1ab6bad9aad4a10806ca955ade7964ff25f9df0ae60f3a",
+        "at": "2026-12-23T04:47:39.288Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1193",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "dc9c775c9256e3dc01190c317fd48f19b0a0beecd76f9864624aea9b79bd7695",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "666ae70854e9d4d457253f97aae23158614836c6526e31c7035641bdf7bd82fe"
+    },
+    {
+      "entryId": "audit-000000000028-63a0be9c5265",
+      "recordedAt": "2026-12-23T04:47:39.313Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-28",
+        "fingerprint": "63a0be9c52654b33e63894bab82ee1e4b730a862845bd5bfe10e59c94d3b4daf",
+        "at": "2026-12-23T04:47:39.313Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1193",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "666ae70854e9d4d457253f97aae23158614836c6526e31c7035641bdf7bd82fe",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9914c1123ef3d709465d84a51405dc2f2959cb20430123e3ced42ffce9331472"
+    },
+    {
+      "entryId": "audit-000000000029-5c5b2ab3db65",
+      "recordedAt": "2026-12-23T04:47:39.341Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-29",
+        "fingerprint": "5c5b2ab3db657cfbc6d4aaf80bdb149bef5fa424fa757360f9f7ded188ca88e9",
+        "at": "2026-12-23T04:47:39.341Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1193",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9914c1123ef3d709465d84a51405dc2f2959cb20430123e3ced42ffce9331472",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "c3f0861a2fac0b42cfedf40860cf79b7d53263dbc2a890a3bf5c569c18587c45"
+    },
+    {
+      "entryId": "audit-000000000030-32704ef6f3c5",
+      "recordedAt": "2026-12-23T04:47:39.357Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-30",
+        "fingerprint": "32704ef6f3c5ffdb3f44be5d47761820731a02dd2740c3af8d6c478614e68487",
+        "at": "2026-12-23T04:47:39.357Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1195",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "c3f0861a2fac0b42cfedf40860cf79b7d53263dbc2a890a3bf5c569c18587c45",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "aa46155a7263d9e0b3f22476024afde1ed8fd34b1f047c8d86450e0294d08471"
+    },
+    {
+      "entryId": "audit-000000000031-fadcf7efcf76",
+      "recordedAt": "2026-12-23T04:47:39.377Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-31",
+        "fingerprint": "fadcf7efcf76f5616af9cba7ee0404dc4fbfc2f434e9be511124917a8939b98c",
+        "at": "2026-12-23T04:47:39.377Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1208",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "aa46155a7263d9e0b3f22476024afde1ed8fd34b1f047c8d86450e0294d08471",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "5592424b405741c35319365f94e65c58faeda61891a2fdad5e4852374e5331b1"
+    },
+    {
+      "entryId": "audit-000000000032-5adf45235ef9",
+      "recordedAt": "2026-12-23T04:47:39.400Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-32",
+        "fingerprint": "5adf45235ef98d60e09ac7da93cbc465a1330bbada5725746baf6b2f2ce47baf",
+        "at": "2026-12-23T04:47:39.400Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1217",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "5592424b405741c35319365f94e65c58faeda61891a2fdad5e4852374e5331b1",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e8be503ce87848e878b8d49b77e58550a054c42b4b580844bf511fa4c2cc8876"
+    },
+    {
+      "entryId": "audit-000000000033-94111194e570",
+      "recordedAt": "2026-12-23T04:47:39.424Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-33",
+        "fingerprint": "94111194e5700b27baf5147e3d61a61ff267678b4055de54b21c83d8520a1080",
+        "at": "2026-12-23T04:47:39.424Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1223",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e8be503ce87848e878b8d49b77e58550a054c42b4b580844bf511fa4c2cc8876",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7f3281df2953f4a990072e320f1a236d52a6c11a888fb810476624949f08d723"
+    },
+    {
+      "entryId": "audit-000000000034-acb086a58d3d",
+      "recordedAt": "2026-12-23T04:48:13.239Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-34",
+        "fingerprint": "acb086a58d3d0ee13bbd7a2a2128462159c4f3ed2a1c14cff93bb437ab28436e",
+        "at": "2026-12-23T04:48:13.239Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1231",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7f3281df2953f4a990072e320f1a236d52a6c11a888fb810476624949f08d723",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "982078185d1e214a8c58f1ca688d7ca77ad7c431b06c7281b764c04ff6f7cabd"
+    },
+    {
+      "entryId": "audit-000000000035-12987170d41f",
+      "recordedAt": "2026-12-23T04:48:22.430Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-35",
+        "fingerprint": "12987170d41f89eaff7f576faa143cc7d6ae8128c52cf5f15484990a78daad9e",
+        "at": "2026-12-23T04:48:22.430Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1231",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "982078185d1e214a8c58f1ca688d7ca77ad7c431b06c7281b764c04ff6f7cabd",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "32affeb98c5ec0975cfa243a1ca22a2aad293a3a2e5d8ce00447c23f17558774"
+    },
+    {
+      "entryId": "audit-000000000036-ec52b81473c8",
+      "recordedAt": "2026-12-23T04:50:27.370Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-36",
+        "fingerprint": "ec52b81473c86c5bf4bca5b2aaf68842540fc2abbe07c8122732c06866898a13",
+        "at": "2026-12-23T04:50:27.370Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1231",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "32affeb98c5ec0975cfa243a1ca22a2aad293a3a2e5d8ce00447c23f17558774",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "cd451d95f30174990d64b634e3a78d7953c2623466d07ea18d9b0f6ed95b7d18"
+    },
+    {
+      "entryId": "audit-000000000037-410d73e98495",
+      "recordedAt": "2026-12-23T04:50:27.390Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-37",
+        "fingerprint": "410d73e984955b5b356015c1a5d888bbc1a065ad18c5b350977422e1fcf128bd",
+        "at": "2026-12-23T04:50:27.390Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1231",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "cd451d95f30174990d64b634e3a78d7953c2623466d07ea18d9b0f6ed95b7d18",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a3febf5f609620920aaf6a0306376eebfdc8ccd35e21a3ed1e2c9a73f5d276c4"
+    },
+    {
+      "entryId": "audit-000000000038-c99bb7340c74",
+      "recordedAt": "2026-12-23T04:50:27.432Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-38",
+        "fingerprint": "c99bb7340c74836b323d344ad86b47c1e6ccf98ae09dab475586747539cb7d53",
+        "at": "2026-12-23T04:50:27.432Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1231",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a3febf5f609620920aaf6a0306376eebfdc8ccd35e21a3ed1e2c9a73f5d276c4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "73af909e035a3070f6790e6dfadc84c639eea3d67564d7ef81acf1a20665fded"
+    },
+    {
+      "entryId": "audit-000000000039-7b008a74d4aa",
+      "recordedAt": "2026-12-23T04:50:27.450Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-39",
+        "fingerprint": "7b008a74d4aa4135f9925ff0b64d38a742d4b357ecdb0ca400d36ceb92ed92f5",
+        "at": "2026-12-23T04:50:27.450Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1231",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "73af909e035a3070f6790e6dfadc84c639eea3d67564d7ef81acf1a20665fded",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "d8a16d859d42ef3d2e2e24a09f37d6a17b687859f6e9dcc239d83a0e7cd0b951"
+    },
+    {
+      "entryId": "audit-000000000040-c2568e33f411",
+      "recordedAt": "2026-12-23T04:51:00.026Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-40",
+        "fingerprint": "c2568e33f4111471a5f913e5d4369be3ce12c304330b58518856241ab99d95a3",
+        "at": "2026-12-23T04:51:00.026Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1237",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "d8a16d859d42ef3d2e2e24a09f37d6a17b687859f6e9dcc239d83a0e7cd0b951",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "5b805f55b91faf8cb807011a19d2dde911e20f60fc5f617e70426b25d079d562"
+    },
+    {
+      "entryId": "audit-000000000041-d3cf79c40eb3",
+      "recordedAt": "2026-12-23T04:51:08.525Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-41",
+        "fingerprint": "d3cf79c40eb3fbdd6cd788a94809eba07c6b1fc11883fbe1a4c370171d0d56ea",
+        "at": "2026-12-23T04:51:08.525Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1237",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "5b805f55b91faf8cb807011a19d2dde911e20f60fc5f617e70426b25d079d562",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "2460d1a3164e582d5ad122b0f89cafc171167b5fb0f61b387039951cf0fb1e96"
+    },
+    {
+      "entryId": "audit-000000000042-482b78267581",
+      "recordedAt": "2026-12-23T04:53:13.723Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-42",
+        "fingerprint": "482b782675819ff469875d7519a96564af3d49fb94c2bc870923c0a8a0076d2c",
+        "at": "2026-12-23T04:53:13.723Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1237",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "2460d1a3164e582d5ad122b0f89cafc171167b5fb0f61b387039951cf0fb1e96",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "d8ef2b42afb8129dc9093b7325b753dc9750b83e56264ce5116b2409cc627719"
+    },
+    {
+      "entryId": "audit-000000000043-51b83310347f",
+      "recordedAt": "2026-12-23T04:53:13.743Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-43",
+        "fingerprint": "51b83310347f2a10429cbd6b64552fdb5fce88d77afd40580dd0da3dddd30fef",
+        "at": "2026-12-23T04:53:13.743Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1237",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "d8ef2b42afb8129dc9093b7325b753dc9750b83e56264ce5116b2409cc627719",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "184b8913325ff686117edb07d6846cbcc715ebbb56f4f49b3d8806fddabbfbbc"
+    },
+    {
+      "entryId": "audit-000000000044-b126b128e662",
+      "recordedAt": "2026-12-23T04:53:13.769Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-44",
+        "fingerprint": "b126b128e66265876fe87eb6452721d69e95d35c135ec664963a64df5484f63b",
+        "at": "2026-12-23T04:53:13.769Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1237",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "184b8913325ff686117edb07d6846cbcc715ebbb56f4f49b3d8806fddabbfbbc",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f6fbf2b3bd68d1d9688e571e9734ed9cf9c611fef101aefee2c05f1dd989344f"
+    },
+    {
+      "entryId": "audit-000000000045-03142d3d9dc7",
+      "recordedAt": "2026-12-23T04:53:13.803Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-45",
+        "fingerprint": "03142d3d9dc74eaa1188aa23fa4dc510ed16281dc0b75a061275698b764de1eb",
+        "at": "2026-12-23T04:53:13.803Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1237",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f6fbf2b3bd68d1d9688e571e9734ed9cf9c611fef101aefee2c05f1dd989344f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "2d7276d68828a1aa6564a9a2f7566debb932d446dfed9632ca399c583db9d78a"
+    },
+    {
+      "entryId": "audit-000000000046-8d12910e6b93",
+      "recordedAt": "2026-12-23T04:53:34.553Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-46",
+        "fingerprint": "8d12910e6b93ec0f18882bf77091b78fc51eb87dc1308fd091574c59b46b296c",
+        "at": "2026-12-23T04:53:34.553Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "2d7276d68828a1aa6564a9a2f7566debb932d446dfed9632ca399c583db9d78a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "61a844fa9e01df08cad936feaf34ab168b80646da4999c7959b3d21290ab6c2e"
+    },
+    {
+      "entryId": "audit-000000000047-2fc67edae743",
+      "recordedAt": "2026-12-23T04:53:43.211Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-47",
+        "fingerprint": "2fc67edae74371412691928a8600867e746d7fee5e26b65be8139d3b90bf4d04",
+        "at": "2026-12-23T04:53:43.211Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "61a844fa9e01df08cad936feaf34ab168b80646da4999c7959b3d21290ab6c2e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "98f551527ba29bae19b769f3490792c7c49a758d5e8965fd4f93e0eacd17c66e"
+    },
+    {
+      "entryId": "audit-000000000048-f79bd9f88fce",
+      "recordedAt": "2026-12-23T04:55:17.412Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-48",
+        "fingerprint": "f79bd9f88fce6ac495acc65e25432ec0b80ed59b9193035893208dad872e8a92",
+        "at": "2026-12-23T04:55:17.412Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "98f551527ba29bae19b769f3490792c7c49a758d5e8965fd4f93e0eacd17c66e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "cae86f6fb94e89b8b59a9a9c6f0bc510fcb15f2d7c0c1be24aa103c899674259"
+    },
+    {
+      "entryId": "audit-000000000049-71c3e870356d",
+      "recordedAt": "2026-12-23T04:55:17.430Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-49",
+        "fingerprint": "71c3e870356dcef2edbfb47edecf57bf9c62d322bbc08f451b1b70fd8c853e7a",
+        "at": "2026-12-23T04:55:17.430Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "cae86f6fb94e89b8b59a9a9c6f0bc510fcb15f2d7c0c1be24aa103c899674259",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "c2dd3e4df01aa29ae624388efc8178cf1d6f7a737e5abf088101d9d02ea4664a"
+    },
+    {
+      "entryId": "audit-000000000050-91e6e278a4d0",
+      "recordedAt": "2026-12-23T04:55:55.440Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-50",
+        "fingerprint": "91e6e278a4d09b24fb5b0624f4ccd27f64fd0f526b70c021cf54b1c8d0610195",
+        "at": "2026-12-23T04:55:55.440Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "c2dd3e4df01aa29ae624388efc8178cf1d6f7a737e5abf088101d9d02ea4664a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9ec25d3a66a95812a6cf6a5ed6cc58bd6008cc3a0dd79ef5db7157531885b2fe"
+    },
+    {
+      "entryId": "audit-000000000051-85e0351a1532",
+      "recordedAt": "2026-12-23T04:56:04.291Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-51",
+        "fingerprint": "85e0351a15321157468b72fade28c53f0634c2cf8c9841b3fc4eae680a6cb8ad",
+        "at": "2026-12-23T04:56:04.291Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9ec25d3a66a95812a6cf6a5ed6cc58bd6008cc3a0dd79ef5db7157531885b2fe",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b7a017fad1899d338f8574cc2c38783e9a25330966ee5c93bf42e500a2d22fba"
+    },
+    {
+      "entryId": "audit-000000000052-5bdebe7a1b8f",
+      "recordedAt": "2026-12-23T04:58:09.255Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-52",
+        "fingerprint": "5bdebe7a1b8f00b9fb0ba896cbf7fa58fd8d09fcba334f444e2e5a021021f694",
+        "at": "2026-12-23T04:58:09.255Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b7a017fad1899d338f8574cc2c38783e9a25330966ee5c93bf42e500a2d22fba",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "6f475fd699e11efe137b9a8b1253414b31c302209482e77eb1b6119bd79936de"
+    },
+    {
+      "entryId": "audit-000000000053-35a893bda376",
+      "recordedAt": "2026-12-23T04:58:09.290Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-53",
+        "fingerprint": "35a893bda3768c4a42f1feb412e84402d448745eab5c9670264f3b8e146ba329",
+        "at": "2026-12-23T04:58:09.290Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "6f475fd699e11efe137b9a8b1253414b31c302209482e77eb1b6119bd79936de",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0afecd60926d5d2fb5326f0a96701c19803ffa366ac0732794cef27cc83a134b"
+    },
+    {
+      "entryId": "audit-000000000054-b9b33e669234",
+      "recordedAt": "2026-12-23T04:58:39.600Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-54",
+        "fingerprint": "b9b33e669234a2f565aa06601386dc8dc5916cdb926188ad0a21534d22e29f4b",
+        "at": "2026-12-23T04:58:39.600Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0afecd60926d5d2fb5326f0a96701c19803ffa366ac0732794cef27cc83a134b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "61935a1431c0a6d0c6417c8a6778e57775db002d17455e8eb112b951f23458d9"
+    },
+    {
+      "entryId": "audit-000000000055-135436a4e9bc",
+      "recordedAt": "2026-12-23T04:58:46.745Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-55",
+        "fingerprint": "135436a4e9bca7a2bab9b38ba65c3de44f14886f3fad8a1753f0fd6f67a1750d",
+        "at": "2026-12-23T04:58:46.745Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "61935a1431c0a6d0c6417c8a6778e57775db002d17455e8eb112b951f23458d9",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "79806146489f5409b9ed61c15288f8e8fd7aa0470cd42f7e07b2332424ba0792"
+    },
+    {
+      "entryId": "audit-000000000056-ec966831c635",
+      "recordedAt": "2026-12-23T04:58:48.589Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-56",
+        "fingerprint": "ec966831c635832491c9e226cb927e459c7158d14a2ede7b02838f7358a4c043",
+        "at": "2026-12-23T04:58:48.589Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "79806146489f5409b9ed61c15288f8e8fd7aa0470cd42f7e07b2332424ba0792",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "305cf0b6bc7cb1b4ad089d7ce05f5b8c834d5d7401b32dfed2b8447a7ae8ef7b"
+    },
+    {
+      "entryId": "audit-000000000057-25dd5cbec671",
+      "recordedAt": "2026-12-23T04:58:48.612Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-57",
+        "fingerprint": "25dd5cbec671c3b3b2b835e56dd98cc90e65ec75cdaee5000e76f1b696e19052",
+        "at": "2026-12-23T04:58:48.612Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "305cf0b6bc7cb1b4ad089d7ce05f5b8c834d5d7401b32dfed2b8447a7ae8ef7b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ae67f0ad9ec3e4750e573301200980d65e1ef701dca51bfa14c8f5800db5058b"
+    },
+    {
+      "entryId": "audit-000000000058-41061b90ee1b",
+      "recordedAt": "2026-12-23T04:58:48.659Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-58",
+        "fingerprint": "41061b90ee1b13c31e79c4cd8fa556da4ea7f8eaa56dd693449c7ce8d3e7d1f6",
+        "at": "2026-12-23T04:58:48.659Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ae67f0ad9ec3e4750e573301200980d65e1ef701dca51bfa14c8f5800db5058b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "50a0b08dc7a2063482a63d064347947a3469e72cf9edbb72341a02b14dcf178b"
+    },
+    {
+      "entryId": "audit-000000000059-f5f720139dd3",
+      "recordedAt": "2026-12-23T04:58:48.696Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-59",
+        "fingerprint": "f5f720139dd3facbce40c97a474e419c9e0bda83e10afc979eb4974e03aa8b26",
+        "at": "2026-12-23T04:58:48.696Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1240",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "50a0b08dc7a2063482a63d064347947a3469e72cf9edbb72341a02b14dcf178b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0d4f1d0fdd7d37593e413d33f9b92ca0f620382d2e401c3a03de851dfe3f46ac"
+    },
+    {
+      "entryId": "audit-000000000060-c27db63c91d9",
+      "recordedAt": "2026-12-23T04:59:13.216Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-60",
+        "fingerprint": "c27db63c91d9c4c561f65c4359e4ad778986ba98c5052903d07fd9420fec717d",
+        "at": "2026-12-23T04:59:13.216Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1265",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0d4f1d0fdd7d37593e413d33f9b92ca0f620382d2e401c3a03de851dfe3f46ac",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "96397718dbccaf872ae246c1993ea9e82c4132db603bc63a1a15089d70f542bf"
+    },
+    {
+      "entryId": "audit-000000000061-e8bc04898124",
+      "recordedAt": "2026-12-23T04:59:21.543Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-61",
+        "fingerprint": "e8bc048981249e6e187b310a000cfb8f3a82ab3b235edbf92b1e7edea8bec56f",
+        "at": "2026-12-23T04:59:21.543Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1265",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "96397718dbccaf872ae246c1993ea9e82c4132db603bc63a1a15089d70f542bf",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "c5cea3b8e839ceb4371d13c466894bceab4d5cef973bb0daac974584efff5c42"
+    },
+    {
+      "entryId": "audit-000000000062-98ede42ddc61",
+      "recordedAt": "2026-12-23T05:01:26.596Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-62",
+        "fingerprint": "98ede42ddc610bb49746e38c37eccb578b89ff504fd6cc9a92e9576bab59939f",
+        "at": "2026-12-23T05:01:26.596Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1265",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "c5cea3b8e839ceb4371d13c466894bceab4d5cef973bb0daac974584efff5c42",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7a8aaf78b1f57acb2085475f6c7be585edb2d1c1212d364abe3f79b365875bde"
+    },
+    {
+      "entryId": "audit-000000000063-5a14e36d5c04",
+      "recordedAt": "2026-12-23T05:01:26.620Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-63",
+        "fingerprint": "5a14e36d5c043b87ef93cee2ac6e802f9e7fd790f6478415453f19d2f1ef60a0",
+        "at": "2026-12-23T05:01:26.620Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1265",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7a8aaf78b1f57acb2085475f6c7be585edb2d1c1212d364abe3f79b365875bde",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a9a55b7ee608a1f6a921bad160516326241da58389921a4979a94ca150c8c00b"
+    },
+    {
+      "entryId": "audit-000000000064-90ed1033b293",
+      "recordedAt": "2026-12-23T05:01:26.642Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-64",
+        "fingerprint": "90ed1033b293d4fbc0bbd79ceb40a9690fa43081a083e50d1dfc3f5fafd0262f",
+        "at": "2026-12-23T05:01:26.642Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1265",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a9a55b7ee608a1f6a921bad160516326241da58389921a4979a94ca150c8c00b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a5ff962d4ff9f9f5eaeb4b3eb70e875bd343eefb47109cf4f2b9f5917318157e"
+    },
+    {
+      "entryId": "audit-000000000065-5e6b81734bb8",
+      "recordedAt": "2026-12-23T05:01:26.669Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-65",
+        "fingerprint": "5e6b81734bb8544b25cbe2963d196ac068cbf7422f9ff464ab943508ef936e96",
+        "at": "2026-12-23T05:01:26.669Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1265",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a5ff962d4ff9f9f5eaeb4b3eb70e875bd343eefb47109cf4f2b9f5917318157e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "256323f44807fa99466292690c4ffafcc67aff2db7488398f05bede4f5058a4e"
+    },
+    {
+      "entryId": "audit-000000000066-02e3284ee0b4",
+      "recordedAt": "2026-12-23T05:02:05.160Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-66",
+        "fingerprint": "02e3284ee0b43f7e1d1b533bcd57b48d353556d99bd1c5804013c899140c3afb",
+        "at": "2026-12-23T05:02:05.160Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1271",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "256323f44807fa99466292690c4ffafcc67aff2db7488398f05bede4f5058a4e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "34248dc5692a0d76f6a9bc8bda038e4297ebe6468280ee5fb4c79678488ba310"
+    },
+    {
+      "entryId": "audit-000000000067-763ef416ed56",
+      "recordedAt": "2026-12-23T05:02:13.172Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-67",
+        "fingerprint": "763ef416ed56ee255f90f4339ced3464c8f6c4c77c9ef336677b000979ba8041",
+        "at": "2026-12-23T05:02:13.172Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1271",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "34248dc5692a0d76f6a9bc8bda038e4297ebe6468280ee5fb4c79678488ba310",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a1ae64ff7787aac3233ef206bcab5c0371d63668e072fad82144456d3b5cd306"
+    },
+    {
+      "entryId": "audit-000000000068-f2f195053d5c",
+      "recordedAt": "2026-12-23T05:03:47.540Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-68",
+        "fingerprint": "f2f195053d5cc0a06db1c343f594cacd7b26e86da92fb2ee098a56cb9a55649f",
+        "at": "2026-12-23T05:03:47.540Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1271",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a1ae64ff7787aac3233ef206bcab5c0371d63668e072fad82144456d3b5cd306",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "39b53bfd1abeb78bb5cfb276e95285dd9df6a39c01334ef0b7d51f1528d33ca3"
+    },
+    {
+      "entryId": "audit-000000000069-ce74093e9155",
+      "recordedAt": "2026-12-23T05:03:47.562Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-69",
+        "fingerprint": "ce74093e915568766936bcf68f29d940dacf22629609e333e7766c41cc5a82ba",
+        "at": "2026-12-23T05:03:47.562Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1271",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "39b53bfd1abeb78bb5cfb276e95285dd9df6a39c01334ef0b7d51f1528d33ca3",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ea2cfd44bc6f4fc65d2f9682f7622e3e7a23b297d49a313d8ec68c0c73290531"
+    },
+    {
+      "entryId": "audit-000000000070-40eae1e5288c",
+      "recordedAt": "2026-12-23T05:03:47.585Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-70",
+        "fingerprint": "40eae1e5288c9c50381e49c5121e5b62e97d624bb7b2d061c10e20f1c6b915f6",
+        "at": "2026-12-23T05:03:47.585Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1271",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ea2cfd44bc6f4fc65d2f9682f7622e3e7a23b297d49a313d8ec68c0c73290531",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "61acbd044b6e6ba2136bb2a8e62965d87efdd4981c77556feb7408f5960b9dab"
+    },
+    {
+      "entryId": "audit-000000000071-0e3df216bc8d",
+      "recordedAt": "2026-12-23T05:03:47.611Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-71",
+        "fingerprint": "0e3df216bc8d245503b35c78aef34b8f2f9db6b66188740e77e6e66c397c4c16",
+        "at": "2026-12-23T05:03:47.611Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1271",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "61acbd044b6e6ba2136bb2a8e62965d87efdd4981c77556feb7408f5960b9dab",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a50fc5e9aef19b153a4e4ad005f9cb25b032261a347159470bea64d9f159ae61"
+    },
+    {
+      "entryId": "audit-000000000072-3c9cbe7a3100",
+      "recordedAt": "2026-12-23T05:06:30.630Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-72",
+        "fingerprint": "3c9cbe7a3100c6b0ac684ffa6ab811e98ce4e4dc09dd6dcc3b02785c1d36b2a9",
+        "at": "2026-12-23T05:06:30.630Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1275",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a50fc5e9aef19b153a4e4ad005f9cb25b032261a347159470bea64d9f159ae61",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "c1f21f938fc11ec632b31c23cdb944996f73c5cc7526cf464e02cc794d42f60b"
+    },
+    {
+      "entryId": "audit-000000000073-4223992de5de",
+      "recordedAt": "2026-12-23T05:06:39.115Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-73",
+        "fingerprint": "4223992de5ded5b2983b2e618d9960894dd87c06fc1006f4ef827ecb215d1804",
+        "at": "2026-12-23T05:06:39.115Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1275",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "c1f21f938fc11ec632b31c23cdb944996f73c5cc7526cf464e02cc794d42f60b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "1fb9c2cb2d7d4f2702d17f348b2869008114d8976590c2fb852e953ab7baa2b8"
+    },
+    {
+      "entryId": "audit-000000000074-d93e6180560f",
+      "recordedAt": "2026-12-23T05:08:13.580Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-74",
+        "fingerprint": "d93e6180560fc0c835a07ecdc22c3b414fe43f5dcf315e7ffeb5f3a18907f3ee",
+        "at": "2026-12-23T05:08:13.580Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1275",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "1fb9c2cb2d7d4f2702d17f348b2869008114d8976590c2fb852e953ab7baa2b8",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a1a0fda46212d3306650d0ab7c5db44fbd701bcba0041783ffd14028e7134fcc"
+    },
+    {
+      "entryId": "audit-000000000075-f126b58b91f1",
+      "recordedAt": "2026-12-23T05:08:13.607Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-75",
+        "fingerprint": "f126b58b91f15678fee363457e75582d05d45b32ebc265ae1fadc2dfb0b4e7d0",
+        "at": "2026-12-23T05:08:13.607Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1275",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a1a0fda46212d3306650d0ab7c5db44fbd701bcba0041783ffd14028e7134fcc",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "1b4af3b040ef8bd31713b1852bcd9915db7f2b2e6d43963e54d0314550733c5f"
+    },
+    {
+      "entryId": "audit-000000000076-18ed76b9b70f",
+      "recordedAt": "2026-12-23T05:08:13.629Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-76",
+        "fingerprint": "18ed76b9b70f3b7c9c9331818a210c05d554cdc71684a6270e65917776c4370b",
+        "at": "2026-12-23T05:08:13.629Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1275",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "1b4af3b040ef8bd31713b1852bcd9915db7f2b2e6d43963e54d0314550733c5f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "11894357c5bb032fcfd7890440cd8871de76cf55d06777e9bad5ee14be3a09d5"
+    },
+    {
+      "entryId": "audit-000000000077-560ca625a866",
+      "recordedAt": "2026-12-23T05:08:13.655Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-77",
+        "fingerprint": "560ca625a866d9bc83bb9f532eb8f5465604ede063bd60056a8490a1c7660136",
+        "at": "2026-12-23T05:08:13.655Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1275",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "11894357c5bb032fcfd7890440cd8871de76cf55d06777e9bad5ee14be3a09d5",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f410f50bf46a3dfaf10dd6a5853a29a1e2344c3f460b720484d68982df99e873"
+    },
+    {
+      "entryId": "audit-000000000078-f4b74932f528",
+      "recordedAt": "2026-12-23T05:08:42.568Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-78",
+        "fingerprint": "f4b74932f528174c1a287e91a87776f14649aadb94bec4190e022173873e3538",
+        "at": "2026-12-23T05:08:42.568Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1318",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f410f50bf46a3dfaf10dd6a5853a29a1e2344c3f460b720484d68982df99e873",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "373bcb7737aac044f7d687f2ffecb41a6dfc74e1b3f3c52d4be1f10d1ca72440"
+    },
+    {
+      "entryId": "audit-000000000079-998ce30c42b1",
+      "recordedAt": "2026-12-23T05:08:52.301Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-79",
+        "fingerprint": "998ce30c42b12c7c3ff6ed03f5ee551210e8dee376aa2a43f1cedd7a0f934be7",
+        "at": "2026-12-23T05:08:52.301Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1318",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "373bcb7737aac044f7d687f2ffecb41a6dfc74e1b3f3c52d4be1f10d1ca72440",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "27567fbd774d399855bbb64d5cf190faecc151a5f4203ea196f96e292a1656ea"
+    },
+    {
+      "entryId": "audit-000000000080-5d0482360959",
+      "recordedAt": "2026-12-23T05:10:56.975Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-80",
+        "fingerprint": "5d0482360959dbca71bcfcab1724dc517883c998843c45efdb21cd79f359e0b8",
+        "at": "2026-12-23T05:10:56.975Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1318",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "27567fbd774d399855bbb64d5cf190faecc151a5f4203ea196f96e292a1656ea",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0a2ae71469c8784b16d845fd9197c9acddc02c2771e9bd7fd030d944ee5afaef"
+    },
+    {
+      "entryId": "audit-000000000081-72ddb170f561",
+      "recordedAt": "2026-12-23T05:10:57.000Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-81",
+        "fingerprint": "72ddb170f56191c4ec26fbd3a5d5d3a2c77b01f019fa2e1c47ce60bea40d441b",
+        "at": "2026-12-23T05:10:57.000Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1318",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0a2ae71469c8784b16d845fd9197c9acddc02c2771e9bd7fd030d944ee5afaef",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0283599bc965f8902cc21a3261955c8318a1856d2f886d7ef2b6388886af383e"
+    },
+    {
+      "entryId": "audit-000000000082-483b3b8abc28",
+      "recordedAt": "2026-12-23T05:10:57.026Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-82",
+        "fingerprint": "483b3b8abc2894d85c2f9c6f3a7d7882572e15423e2d6ae5a4e0e2a982b688bc",
+        "at": "2026-12-23T05:10:57.026Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1318",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0283599bc965f8902cc21a3261955c8318a1856d2f886d7ef2b6388886af383e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "80a86021ce1e774da24499b960e38c85d451afd9dbea005704a580a90a9142bc"
+    },
+    {
+      "entryId": "audit-000000000083-c68f30969eba",
+      "recordedAt": "2026-12-23T05:10:57.055Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-83",
+        "fingerprint": "c68f30969eba8b52b9835759b1c467e42aad704e1d7e81e278b3d31102ccf8d1",
+        "at": "2026-12-23T05:10:57.055Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1318",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "80a86021ce1e774da24499b960e38c85d451afd9dbea005704a580a90a9142bc",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "d4d012b3267eedeb8bac53c54422a91b0c90b1aab16fbe65d0d929e427cce967"
+    },
+    {
+      "entryId": "audit-000000000084-a7cc712703ad",
+      "recordedAt": "2026-12-23T05:11:44.286Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-84",
+        "fingerprint": "a7cc712703ad418ea5cf7c32f8d603b4a622b705e9e9f6a2e12a2cb540b8ca3f",
+        "at": "2026-12-23T05:11:44.286Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "d4d012b3267eedeb8bac53c54422a91b0c90b1aab16fbe65d0d929e427cce967",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "d955a1fcd25cd52bc117e851cffb38c38127404dfcff22f8559c28a7b65d6fb6"
+    },
+    {
+      "entryId": "audit-000000000085-b763b9f3d005",
+      "recordedAt": "2026-12-23T05:11:58.972Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-85",
+        "fingerprint": "b763b9f3d0056716869473d9e4e2240787b7388bf58b003fe3d12c09063484e8",
+        "at": "2026-12-23T05:11:58.972Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "d955a1fcd25cd52bc117e851cffb38c38127404dfcff22f8559c28a7b65d6fb6",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b46bad581875c8df0d8ec8803977589c58e00e42bd4f634bf3a77b87b5fd9871"
+    },
+    {
+      "entryId": "audit-000000000086-c7a37ce70157",
+      "recordedAt": "2026-12-23T05:13:32.877Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-86",
+        "fingerprint": "c7a37ce701575cb7befdfd5a5feef4bad710866472fa2177e9becc11d73f3224",
+        "at": "2026-12-23T05:13:32.877Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b46bad581875c8df0d8ec8803977589c58e00e42bd4f634bf3a77b87b5fd9871",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e48906c6f71de354a4d49257aca88ff613d4f998eb5a670f87705a8ecfbdc568"
+    },
+    {
+      "entryId": "audit-000000000087-057050475eb1",
+      "recordedAt": "2026-12-23T05:13:32.912Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-87",
+        "fingerprint": "057050475eb1e09c86caa820306c409c2d0016dd8bdfb0c76388d6a8ed7bb85c",
+        "at": "2026-12-23T05:13:32.912Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e48906c6f71de354a4d49257aca88ff613d4f998eb5a670f87705a8ecfbdc568",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "480c7b13cd9b6ccb4df626d37ded787711e774c5bead93d99644261a27a5b663"
+    },
+    {
+      "entryId": "audit-000000000088-02994825fe71",
+      "recordedAt": "2026-12-23T05:14:07.033Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-88",
+        "fingerprint": "02994825fe713ed6d28d4838b4a2faa2db4da0384c4a5f2972899f886584c471",
+        "at": "2026-12-23T05:14:07.033Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "480c7b13cd9b6ccb4df626d37ded787711e774c5bead93d99644261a27a5b663",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "86a6dbf1f4a8a83ddfd2b81385b6b93c9e2ce49857edef86108b551701b88905"
+    },
+    {
+      "entryId": "audit-000000000089-83daf182277d",
+      "recordedAt": "2026-12-23T05:14:16.579Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-89",
+        "fingerprint": "83daf182277d0e5594a4252c35154ba682ec442cfe3e77260d45c877cf02dd71",
+        "at": "2026-12-23T05:14:16.579Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "86a6dbf1f4a8a83ddfd2b81385b6b93c9e2ce49857edef86108b551701b88905",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ece5cb33af695dde122ad0165a6201911aad1ff0e3495031fa3a88a9ff66f59c"
+    },
+    {
+      "entryId": "audit-000000000090-8d9fa082a71c",
+      "recordedAt": "2026-12-23T05:15:50.793Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-90",
+        "fingerprint": "8d9fa082a71c8598cdb2eff1772d846fb45b42bb613cc1e9f7d4cbd11623a4c8",
+        "at": "2026-12-23T05:15:50.793Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ece5cb33af695dde122ad0165a6201911aad1ff0e3495031fa3a88a9ff66f59c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "112c124e652f097c458e8505f84bc5ddf8f778d6b0a68e651a2536bc90c95968"
+    },
+    {
+      "entryId": "audit-000000000091-e927a2458275",
+      "recordedAt": "2026-12-23T05:15:50.821Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-91",
+        "fingerprint": "e927a24582753af04fd32faadb295838deb589922b084ffab87741c860dc0968",
+        "at": "2026-12-23T05:15:50.821Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "112c124e652f097c458e8505f84bc5ddf8f778d6b0a68e651a2536bc90c95968",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "29b60f21ea87825de301f4b703be227b3e38bba7cecaa732edc206f01a82e907"
+    },
+    {
+      "entryId": "audit-000000000092-6ddb969689e3",
+      "recordedAt": "2026-12-23T05:15:50.850Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-92",
+        "fingerprint": "6ddb969689e3183bec5446237498057aa12c19e4f13e9690fb8ade76cfed4e63",
+        "at": "2026-12-23T05:15:50.850Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "29b60f21ea87825de301f4b703be227b3e38bba7cecaa732edc206f01a82e907",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "d1e9dd07500c5a33a89d8fff794f19549c2985a2da272bf55c1ad7519a825205"
+    },
+    {
+      "entryId": "audit-000000000093-ac274ff2dc7d",
+      "recordedAt": "2026-12-23T05:15:50.890Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-93",
+        "fingerprint": "ac274ff2dc7d293bddedb285e7ac5bd7a8aadf055b1cd080176cedc70a7e2b1d",
+        "at": "2026-12-23T05:15:50.890Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1327",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "d1e9dd07500c5a33a89d8fff794f19549c2985a2da272bf55c1ad7519a825205",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "943c8ee01a45888e159c441caf88af7df55dea3a711d8a7807420e9a41fd80bf"
+    },
+    {
+      "entryId": "audit-000000000094-4e5c719fe9c0",
+      "recordedAt": "2026-12-23T05:16:16.147Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-94",
+        "fingerprint": "4e5c719fe9c02c1b0f61baf09a27492af02b1c5f6a15cd22c0abd89db0bf2bef",
+        "at": "2026-12-23T05:16:16.147Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "943c8ee01a45888e159c441caf88af7df55dea3a711d8a7807420e9a41fd80bf",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "2321a4364b27088b02825fa186149e94bc5c4bb9a5a9d8067532ae4cbe884243"
+    },
+    {
+      "entryId": "audit-000000000095-6439bf0329e6",
+      "recordedAt": "2026-12-23T05:16:26.680Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-95",
+        "fingerprint": "6439bf0329e6fa139498bd602d7794271ab4f7d2647f7c446c15c60614f4cff2",
+        "at": "2026-12-23T05:16:26.680Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "2321a4364b27088b02825fa186149e94bc5c4bb9a5a9d8067532ae4cbe884243",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "933a9eb5feda090e25aea84d3bb69ea0955dbf9ba4b130d1593d421f010b86ee"
+    },
+    {
+      "entryId": "audit-000000000096-3b814a7c03e0",
+      "recordedAt": "2026-12-23T05:18:31.924Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-96",
+        "fingerprint": "3b814a7c03e0ab8bade403bae2ec4f64c6d58693b322543d9fbba1c847285e74",
+        "at": "2026-12-23T05:18:31.924Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "933a9eb5feda090e25aea84d3bb69ea0955dbf9ba4b130d1593d421f010b86ee",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "187750df9bedcc30d820d13e8212072f74e37f69ebad2e1963f720be66dfeecb"
+    },
+    {
+      "entryId": "audit-000000000097-422cadab1cf2",
+      "recordedAt": "2026-12-23T05:18:32.036Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-97",
+        "fingerprint": "422cadab1cf261f127dad3dc3d5ab0382f3ec459d12107e7319f1c89fe48f09a",
+        "at": "2026-12-23T05:18:32.036Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "187750df9bedcc30d820d13e8212072f74e37f69ebad2e1963f720be66dfeecb",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "936c36864ebde16417516d5bbab21653093ca9f7d4b6471dcb4ac25d7d877b7d"
+    },
+    {
+      "entryId": "audit-000000000098-60efcfe6cee3",
+      "recordedAt": "2026-12-23T05:21:41.271Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-98",
+        "fingerprint": "60efcfe6cee3c2add0552646a4b73805f0491da5ac80a1fa993939ec4eb050df",
+        "at": "2026-12-23T05:21:41.271Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "936c36864ebde16417516d5bbab21653093ca9f7d4b6471dcb4ac25d7d877b7d",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0888541ee34c3e615e8f58fe884dc1ac769ca9029ac34cd9af4e6f5273a687f5"
+    },
+    {
+      "entryId": "audit-000000000099-0fcfefe0cd0e",
+      "recordedAt": "2026-12-23T05:23:03.154Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-99",
+        "fingerprint": "0fcfefe0cd0e46fa763ea975bc9193a4aefd8eeef093dc60ef5b7bdd2435314a",
+        "at": "2026-12-23T05:23:03.154Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0888541ee34c3e615e8f58fe884dc1ac769ca9029ac34cd9af4e6f5273a687f5",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "49b7c5216acb22306a82b37a6b121f5e290920550bb6763695fe09e449ba469a"
+    },
+    {
+      "entryId": "audit-000000000100-101382e01128",
+      "recordedAt": "2026-12-23T05:25:10.401Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-100",
+        "fingerprint": "101382e0112841fb84e2c4bcb8bd3b44c006ae3fc876f822c8158f9381e323d1",
+        "at": "2026-12-23T05:25:10.401Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "49b7c5216acb22306a82b37a6b121f5e290920550bb6763695fe09e449ba469a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f3fb4859ff904ecf2a28e9211ca53d009b9abb2190e9cbc93d2141912471fbf5"
+    },
+    {
+      "entryId": "audit-000000000101-033ba70972cd",
+      "recordedAt": "2026-12-23T05:25:10.745Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-101",
+        "fingerprint": "033ba70972cd9ec842b0282ace590805bf7dc021f4eb2202f86d0efedacc0e9a",
+        "at": "2026-12-23T05:25:10.745Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f3fb4859ff904ecf2a28e9211ca53d009b9abb2190e9cbc93d2141912471fbf5",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "64d1030155b96b57d0be4702ee316699ef867a9a091a202dd0c938b52e74f785"
+    },
+    {
+      "entryId": "audit-000000000102-5e9e0db0ec02",
+      "recordedAt": "2026-12-23T05:25:11.841Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-102",
+        "fingerprint": "5e9e0db0ec02b7afe90571f0266c489a0992b6c8e0335a7b2ab3f6f117833f91",
+        "at": "2026-12-23T05:25:11.841Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "64d1030155b96b57d0be4702ee316699ef867a9a091a202dd0c938b52e74f785",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b8054266f2063297fd99e486ddf543180b428b16e4e08a16461875f4e99dcd20"
+    },
+    {
+      "entryId": "audit-000000000103-383bc857151b",
+      "recordedAt": "2026-12-23T05:25:12.357Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-103",
+        "fingerprint": "383bc857151bb25f3aa3dd65863a5da49d935b002dddee84fa59da0f9bdbd0a8",
+        "at": "2026-12-23T05:25:12.357Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1368",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b8054266f2063297fd99e486ddf543180b428b16e4e08a16461875f4e99dcd20",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "699b30b96f1e7c80a476febdb94b44a891ac67706cc1b1bb2cb6c5263840f9e5"
+    },
+    {
+      "entryId": "audit-000000000104-91394e19e816",
+      "recordedAt": "2026-12-23T05:25:47.086Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-104",
+        "fingerprint": "91394e19e816285b3d3358f772f58a788bcf2147e28b3f6a5ea512f320dee501",
+        "at": "2026-12-23T05:25:47.086Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "699b30b96f1e7c80a476febdb94b44a891ac67706cc1b1bb2cb6c5263840f9e5",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "1f58e832378e8a54b62fcd8476e8c2418940fbb863623d4205fe7f5122c300a4"
+    },
+    {
+      "entryId": "audit-000000000105-cb7b0a685cfb",
+      "recordedAt": "2026-12-23T05:26:00.907Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-105",
+        "fingerprint": "cb7b0a685cfb14b2e26b6c9bb4e9016ef7813eb175b1a5bc193e18397d91da32",
+        "at": "2026-12-23T05:26:00.907Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "1f58e832378e8a54b62fcd8476e8c2418940fbb863623d4205fe7f5122c300a4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ce2f091d84ff1da1c4ce9540f713849060ca37d5ba5d4ccfe8a4a91c6204cf03"
+    },
+    {
+      "entryId": "audit-000000000106-fee07d9e022f",
+      "recordedAt": "2026-12-23T05:28:05.939Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-106",
+        "fingerprint": "fee07d9e022f42ea23ec0e90b7c305ba9e2bbac492142e052b6ead1202cfd291",
+        "at": "2026-12-23T05:28:05.939Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ce2f091d84ff1da1c4ce9540f713849060ca37d5ba5d4ccfe8a4a91c6204cf03",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b83027bdb5313c4b71867bb503061ea35c0a3e18ccdf60acea5569a5c0b1ac12"
+    },
+    {
+      "entryId": "audit-000000000107-c7ad0b9819f4",
+      "recordedAt": "2026-12-23T05:28:05.983Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-107",
+        "fingerprint": "c7ad0b9819f4969ee186fbc9e47efc8c501c9497b873b52a31b5cc866fa13052",
+        "at": "2026-12-23T05:28:05.983Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b83027bdb5313c4b71867bb503061ea35c0a3e18ccdf60acea5569a5c0b1ac12",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "27358624f3aaa7a3ecdea1327c26bb8a4eacd204128b40bcc603a2b40c78a101"
+    },
+    {
+      "entryId": "audit-000000000108-a0752f3065e0",
+      "recordedAt": "2026-12-23T05:29:33.739Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-108",
+        "fingerprint": "a0752f3065e01e3860f05d8b924112dc015b81cc726424a591910d6567e2485c",
+        "at": "2026-12-23T05:29:33.739Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "27358624f3aaa7a3ecdea1327c26bb8a4eacd204128b40bcc603a2b40c78a101",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "2da840b5d70226d5ac04b59a09c0fc9b26244cfee03391d197f54d77f7bb8089"
+    },
+    {
+      "entryId": "audit-000000000109-d7a95efc5b73",
+      "recordedAt": "2026-12-23T05:29:54.247Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-109",
+        "fingerprint": "d7a95efc5b73824f5c1388e0f8afa3f98d8e3398728decd3a6fa5ecf4dcbad87",
+        "at": "2026-12-23T05:29:54.247Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "2da840b5d70226d5ac04b59a09c0fc9b26244cfee03391d197f54d77f7bb8089",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "fb5460f42f67f402419795e8661f99a884619d5d7a6f42764c65007921f7d104"
+    },
+    {
+      "entryId": "audit-000000000110-119dd1c3aed8",
+      "recordedAt": "2026-12-23T05:31:28.091Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-110",
+        "fingerprint": "119dd1c3aed80619cf1d944c20fd44c0e7e2863f570ea7950f2fd6a56c7d0dee",
+        "at": "2026-12-23T05:31:28.091Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "fb5460f42f67f402419795e8661f99a884619d5d7a6f42764c65007921f7d104",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e23a4cbc73d48b5ef2cde1f38c161c55230d91513d7bbfcdf70c6fe3f03da3b4"
+    },
+    {
+      "entryId": "audit-000000000111-e6e6dfd378a4",
+      "recordedAt": "2026-12-23T05:31:28.139Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-111",
+        "fingerprint": "e6e6dfd378a4d185b989b4e1154692091bd107b9a56ec690f64c4d69c91a71d8",
+        "at": "2026-12-23T05:31:28.139Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e23a4cbc73d48b5ef2cde1f38c161c55230d91513d7bbfcdf70c6fe3f03da3b4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "87064b635f70e689dfc6298abd6a42eac9f672b013520a2190fa8388f284c78c"
+    },
+    {
+      "entryId": "audit-000000000112-2a2df192695c",
+      "recordedAt": "2026-12-23T05:32:24.075Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-112",
+        "fingerprint": "2a2df192695cc48fc3cfce9aec471583c0c3601507fd11ac3f52764847fb410f",
+        "at": "2026-12-23T05:32:24.075Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "87064b635f70e689dfc6298abd6a42eac9f672b013520a2190fa8388f284c78c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7ca7e95aceb2b1b0a885ebc50c64c2e32e12449b387b7364e0598cf0f8a4b09b"
+    },
+    {
+      "entryId": "audit-000000000113-f78ac1e28c35",
+      "recordedAt": "2026-12-23T05:32:37.511Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-113",
+        "fingerprint": "f78ac1e28c350a3eb41e92b05d6505674cad5ebd2febbe711f452cd2c0e4cffc",
+        "at": "2026-12-23T05:32:37.511Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7ca7e95aceb2b1b0a885ebc50c64c2e32e12449b387b7364e0598cf0f8a4b09b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "6b16106d1c918f3572994f5758ee07e31cd7d9912d8eaed0c149b6a1365e77bd"
+    },
+    {
+      "entryId": "audit-000000000114-216068369135",
+      "recordedAt": "2026-12-23T05:34:42.519Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-114",
+        "fingerprint": "216068369135693873c32500c2a7db8e9396aff5b4c46b09fe534290f5dc6293",
+        "at": "2026-12-23T05:34:42.519Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "6b16106d1c918f3572994f5758ee07e31cd7d9912d8eaed0c149b6a1365e77bd",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0a2f6139de80bf94e91da94755c7d63ec4a02688713e58d1792608bcbd5beae1"
+    },
+    {
+      "entryId": "audit-000000000115-407695cab62d",
+      "recordedAt": "2026-12-23T05:34:42.558Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-115",
+        "fingerprint": "407695cab62d013b3412d1fc079452c99564b6fc67b3f587a5d39291dcc85ef2",
+        "at": "2026-12-23T05:34:42.558Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0a2f6139de80bf94e91da94755c7d63ec4a02688713e58d1792608bcbd5beae1",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "72d4712fec3ee288fdf81590120d285db106bcee6a2ea5e71e28e90a7fbc7073"
+    },
+    {
+      "entryId": "audit-000000000116-96538a9ff65b",
+      "recordedAt": "2026-12-23T05:34:42.604Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-116",
+        "fingerprint": "96538a9ff65b52b392bea8f3ebacf5c977b8a15a0b06ebf143ea8e9d382d1be9",
+        "at": "2026-12-23T05:34:42.604Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "72d4712fec3ee288fdf81590120d285db106bcee6a2ea5e71e28e90a7fbc7073",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "3c73f70b145a9830cde02b78d2de74f25ea8604bcfd0b3fd5d87dda3ab533283"
+    },
+    {
+      "entryId": "audit-000000000117-ff53288160e6",
+      "recordedAt": "2026-12-23T05:34:42.692Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-117",
+        "fingerprint": "ff53288160e6fbb537f12f9430d38f07d4e2e3fedd99980bfda65bb76d069d93",
+        "at": "2026-12-23T05:34:42.692Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1390",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "3c73f70b145a9830cde02b78d2de74f25ea8604bcfd0b3fd5d87dda3ab533283",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9109a80b1ae0dd720254126d1a58c19dbf671999c268ee6c8b56a47357f4013f"
+    },
+    {
+      "entryId": "audit-000000000118-ff53623263d0",
+      "recordedAt": "2026-12-23T05:34:42.747Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-118",
+        "fingerprint": "ff53623263d0549483c95b64e16ed41bb3e6e2aca8d5a4bf80ca084de586ef58",
+        "at": "2026-12-23T05:34:42.747Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1392",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9109a80b1ae0dd720254126d1a58c19dbf671999c268ee6c8b56a47357f4013f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "dfa65dc9a0032fea5b5c5c83c59b40aa1eef6030b735b7a482fc899de5ad44f6"
+    },
+    {
+      "entryId": "audit-000000000119-20aa067fdda2",
+      "recordedAt": "2026-12-23T05:35:15.889Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-119",
+        "fingerprint": "20aa067fdda23f4a68fbc556d2d40382951053705d284824e4b5806a9acc7ace",
+        "at": "2026-12-23T05:35:15.889Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "dfa65dc9a0032fea5b5c5c83c59b40aa1eef6030b735b7a482fc899de5ad44f6",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "af9cceeb6ab08bb00cd9630c77b55b9f0d2b82dad83b8d10de7b5e2af0f01832"
+    },
+    {
+      "entryId": "audit-000000000120-0868282c5f6d",
+      "recordedAt": "2026-12-23T05:35:26.549Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-120",
+        "fingerprint": "0868282c5f6dfa129f33bf29275c7fb896bddb9f84003609a36bf545e7e6d250",
+        "at": "2026-12-23T05:35:26.549Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "af9cceeb6ab08bb00cd9630c77b55b9f0d2b82dad83b8d10de7b5e2af0f01832",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "3fc1ab49d70af638127d8c64f4b68abc4443cd1ae3b8eee290a6a275eaf10d1f"
+    },
+    {
+      "entryId": "audit-000000000121-d4f6b5675874",
+      "recordedAt": "2026-12-23T05:37:31.484Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-121",
+        "fingerprint": "d4f6b56758748176387df39f656542c9459d508e04e42dd2f41e9c87f5daa45a",
+        "at": "2026-12-23T05:37:31.484Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "3fc1ab49d70af638127d8c64f4b68abc4443cd1ae3b8eee290a6a275eaf10d1f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "36041062497a08aa731b058343f9372c1109939a5cc0597382d96da6b01fbd4c"
+    },
+    {
+      "entryId": "audit-000000000122-2995706401e0",
+      "recordedAt": "2026-12-23T05:37:31.530Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-122",
+        "fingerprint": "2995706401e09110344c8798b39550d4fc481cc2f6642c52e509ce7a1e1a3ce8",
+        "at": "2026-12-23T05:37:31.530Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "36041062497a08aa731b058343f9372c1109939a5cc0597382d96da6b01fbd4c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b390fe8325205fb778f322c3681c2bf54cf686f0d90b8d88033a2637ced254c4"
+    },
+    {
+      "entryId": "audit-000000000123-0bdf2fd9f505",
+      "recordedAt": "2026-12-23T05:37:56.492Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-123",
+        "fingerprint": "0bdf2fd9f5050bdda4131fe4f73d813bf8e27a1ecbefdbef45332243f8e0ac84",
+        "at": "2026-12-23T05:37:56.492Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b390fe8325205fb778f322c3681c2bf54cf686f0d90b8d88033a2637ced254c4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0bba73bca69df1513c997e64a6ff3258fd83def75d67260257a32a6e49309b76"
+    },
+    {
+      "entryId": "audit-000000000124-c141d992aa98",
+      "recordedAt": "2026-12-23T05:38:05.772Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-124",
+        "fingerprint": "c141d992aa98189ca4d097d0b98bbcb295a755e38d1e6c9dc8c141043e48e1cf",
+        "at": "2026-12-23T05:38:05.772Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0bba73bca69df1513c997e64a6ff3258fd83def75d67260257a32a6e49309b76",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f4241de922c93daf3cecc88cb246ad70e08d76ccc8506a14bc84c0f564b295b1"
+    },
+    {
+      "entryId": "audit-000000000125-3ca13393601f",
+      "recordedAt": "2026-12-23T05:39:39.937Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-125",
+        "fingerprint": "3ca13393601fac69311ccc42d840d84b48ff45198eb88a3ddf64d870b5acbd52",
+        "at": "2026-12-23T05:39:39.937Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f4241de922c93daf3cecc88cb246ad70e08d76ccc8506a14bc84c0f564b295b1",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "4aa9355e7ac643b01e661540183ac83356260c3f2d0a5c6dce76fdebcc5fa9a0"
+    },
+    {
+      "entryId": "audit-000000000126-2c05dd4c9f46",
+      "recordedAt": "2026-12-23T05:39:39.962Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-126",
+        "fingerprint": "2c05dd4c9f46119e181487f468d9247b2b2e14e2fc419f0eac283c84dd36168e",
+        "at": "2026-12-23T05:39:39.962Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "4aa9355e7ac643b01e661540183ac83356260c3f2d0a5c6dce76fdebcc5fa9a0",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "34399b048355e7b9c18d0012befe4a9ae6b52f5fa39b14604bd2644fd2cea2eb"
+    },
+    {
+      "entryId": "audit-000000000127-2d71228fa2c3",
+      "recordedAt": "2026-12-23T05:39:39.993Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-127",
+        "fingerprint": "2d71228fa2c3e4dc173d443c98793fcddb95fe7e1d0dbf72b0bc0ee4c8384965",
+        "at": "2026-12-23T05:39:39.993Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "34399b048355e7b9c18d0012befe4a9ae6b52f5fa39b14604bd2644fd2cea2eb",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "84105cca6fb91a167f929ba120ba4bd48d34c07a3701feea90339f7dd1fde439"
+    },
+    {
+      "entryId": "audit-000000000128-3f70a4f56c3a",
+      "recordedAt": "2026-12-23T05:39:40.031Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-128",
+        "fingerprint": "3f70a4f56c3a5e7a23934bf4d9741adde227b684876911b6213e7ec958e3a1e0",
+        "at": "2026-12-23T05:39:40.031Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1423",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "84105cca6fb91a167f929ba120ba4bd48d34c07a3701feea90339f7dd1fde439",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "c0334ef966870f932cf6a518ad76431e2f37b3c02201093c6d499400b59e0699"
+    },
+    {
+      "entryId": "audit-000000000129-083e93c774d5",
+      "recordedAt": "2026-12-23T05:40:07.553Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-129",
+        "fingerprint": "083e93c774d5f5295812f6d830e02d145cf26f48a70366f127af6263aadb0400",
+        "at": "2026-12-23T05:40:07.553Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "c0334ef966870f932cf6a518ad76431e2f37b3c02201093c6d499400b59e0699",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "2a7e718b3c097bbfab69f7a03f565a7aea50270cafe6ae54d6f3c973678cfb91"
+    },
+    {
+      "entryId": "audit-000000000130-aada0357c210",
+      "recordedAt": "2026-12-23T05:40:16.718Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-130",
+        "fingerprint": "aada0357c2104fde2c71053bd9cd32ad4ae8c3e7ac60f98824ab7d08f198678e",
+        "at": "2026-12-23T05:40:16.718Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "2a7e718b3c097bbfab69f7a03f565a7aea50270cafe6ae54d6f3c973678cfb91",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7539b860cf3741258f645d0ea9dbc84fe4f5625f326dc7baa971805c43a496ac"
+    },
+    {
+      "entryId": "audit-000000000131-0a7f95a08e2e",
+      "recordedAt": "2026-12-23T05:42:23.090Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-131",
+        "fingerprint": "0a7f95a08e2edfeb560ece524ca1ff7ea8988b1d4590af5803e9bb2e19e6fd1a",
+        "at": "2026-12-23T05:42:23.090Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7539b860cf3741258f645d0ea9dbc84fe4f5625f326dc7baa971805c43a496ac",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "6e7dda3b5c98da838042151d03171550915543dc9c367b3ca43d9ffae65fa8b1"
+    },
+    {
+      "entryId": "audit-000000000132-264a2f535261",
+      "recordedAt": "2026-12-23T05:42:23.110Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-132",
+        "fingerprint": "264a2f53526147ebcb16de58457d5348f72a88a9a123d2e2c8d47617a17d610f",
+        "at": "2026-12-23T05:42:23.110Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "6e7dda3b5c98da838042151d03171550915543dc9c367b3ca43d9ffae65fa8b1",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "82e2335a587520161d79c9602f29996322ced979d56cd7dd772597b9ad64cea9"
+    },
+    {
+      "entryId": "audit-000000000133-474d546b8681",
+      "recordedAt": "2026-12-23T05:42:23.136Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-133",
+        "fingerprint": "474d546b86815b0404f7eb9ca0715fcb7bd44e8b709127f91bf4c108ea0e9a64",
+        "at": "2026-12-23T05:42:23.136Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "82e2335a587520161d79c9602f29996322ced979d56cd7dd772597b9ad64cea9",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "6571672f1d8891e38499058e1dd1365217dd848d712545af5f542fb4bc18171c"
+    },
+    {
+      "entryId": "audit-000000000134-94d48b363b67",
+      "recordedAt": "2026-12-23T05:42:23.163Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-134",
+        "fingerprint": "94d48b363b67ef79c2bb8fc5d736bccc578c39ca8053aa2fb9ff61293037e66d",
+        "at": "2026-12-23T05:42:23.163Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "6571672f1d8891e38499058e1dd1365217dd848d712545af5f542fb4bc18171c",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "6facaf6fe71886d4f3c713caf9b3c983d0a92a6a46cf62dff4b407b7873c19d8"
+    },
+    {
+      "entryId": "audit-000000000135-b91de3383fe6",
+      "recordedAt": "2026-12-23T05:42:45.161Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-135",
+        "fingerprint": "b91de3383fe60069bbcaf9b15477c7908f9ab63bb153a4c0e487d0e357fe7ffc",
+        "at": "2026-12-23T05:42:45.161Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1491",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "6facaf6fe71886d4f3c713caf9b3c983d0a92a6a46cf62dff4b407b7873c19d8",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7543e77b3365b579da444484d1176cd69a33581cc713c674100a465331dec88e"
+    },
+    {
+      "entryId": "audit-000000000136-2704f09277ff",
+      "recordedAt": "2026-12-23T05:42:54.420Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-136",
+        "fingerprint": "2704f09277ffd583b80e92b128d7c0a9ea0c97bd9cb89f7228e2cb3f953fa9b0",
+        "at": "2026-12-23T05:42:54.420Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1491",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7543e77b3365b579da444484d1176cd69a33581cc713c674100a465331dec88e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0e1e48f97938cf068cacd9b234bc5e47080aa924b49abbad7e8c7cdc7bcf7399"
+    },
+    {
+      "entryId": "audit-000000000137-d32caa578ed0",
+      "recordedAt": "2026-12-23T05:44:59.468Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-137",
+        "fingerprint": "d32caa578ed078e32014037c7c86afa408da3092a96b19680cd9687c46aa0870",
+        "at": "2026-12-23T05:44:59.468Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1491",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0e1e48f97938cf068cacd9b234bc5e47080aa924b49abbad7e8c7cdc7bcf7399",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b17291c2e67b491297c061a9fa1e8b99a8e016ae58d442768a988b5a49407f47"
+    },
+    {
+      "entryId": "audit-000000000138-7d3d29faf04f",
+      "recordedAt": "2026-12-23T05:44:59.494Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-138",
+        "fingerprint": "7d3d29faf04fe3bcde540020bb43f749761f70e86882b2409dba0c308ebc8903",
+        "at": "2026-12-23T05:44:59.494Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1491",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b17291c2e67b491297c061a9fa1e8b99a8e016ae58d442768a988b5a49407f47",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "015d57567688372d0ed3e98789dba1a6b36ccc6f12cac59e81aaa60d90286b6e"
+    },
+    {
+      "entryId": "audit-000000000139-3637ce440826",
+      "recordedAt": "2026-12-23T05:44:59.520Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-139",
+        "fingerprint": "3637ce440826a49322c99bb77c367e1672e47d64b398100ef62fc18ea94a1f87",
+        "at": "2026-12-23T05:44:59.520Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1491",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "015d57567688372d0ed3e98789dba1a6b36ccc6f12cac59e81aaa60d90286b6e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "7d6d61e2739b469c6641656094e6f7818f352ecab8b6be2e487067e4c126559a"
+    },
+    {
+      "entryId": "audit-000000000140-ef148aaec50c",
+      "recordedAt": "2026-12-23T05:44:59.551Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-140",
+        "fingerprint": "ef148aaec50c3e96206cbea1a8ff4627e3bac90f7aacee2e07d1653bda919523",
+        "at": "2026-12-23T05:44:59.551Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1491",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "7d6d61e2739b469c6641656094e6f7818f352ecab8b6be2e487067e4c126559a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "206b77890e3237138c6bb9c9389e06367b84c66caf2a70ee0164beef9a3516a1"
+    },
+    {
+      "entryId": "audit-000000000141-3f03bb4e82dd",
+      "recordedAt": "2026-12-23T05:46:38.864Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-141",
+        "fingerprint": "3f03bb4e82ddbf78e2c4890920e679a26687191f4fbdc5c3731089941c85ba2f",
+        "at": "2026-12-23T05:46:38.864Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1495",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "206b77890e3237138c6bb9c9389e06367b84c66caf2a70ee0164beef9a3516a1",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "07fa3036f7b70c93faad8dc8e2a3f0a017c15e1dd43730a39a09665129a2c1e4"
+    },
+    {
+      "entryId": "audit-000000000142-832ce32f55f5",
+      "recordedAt": "2026-12-23T05:46:48.214Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-142",
+        "fingerprint": "832ce32f55f5f3038d57a37e44b290d5ea48ab989d7de446195d2e447513a048",
+        "at": "2026-12-23T05:46:48.214Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1495",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "07fa3036f7b70c93faad8dc8e2a3f0a017c15e1dd43730a39a09665129a2c1e4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ae7e72671247e2766d649dbf1aec17481cdee26ff376ba5ccd312b69230810ff"
+    },
+    {
+      "entryId": "audit-000000000143-2da05db36e36",
+      "recordedAt": "2026-12-23T05:48:53.244Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-143",
+        "fingerprint": "2da05db36e36392bfb305269bcf44ef103ca446facde8082ae5d39f21688e1d0",
+        "at": "2026-12-23T05:48:53.244Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1495",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ae7e72671247e2766d649dbf1aec17481cdee26ff376ba5ccd312b69230810ff",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ed16aa6ebb6bd63cb1544fe5e75ed524109c4a9306c6e4995b303341bb48f0df"
+    },
+    {
+      "entryId": "audit-000000000144-57d8f9f5b857",
+      "recordedAt": "2026-12-23T05:48:53.271Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-144",
+        "fingerprint": "57d8f9f5b8576ea8bf07e83c6e606a426b89be9308ffbdd2bc18b1e9e89cbc06",
+        "at": "2026-12-23T05:48:53.271Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1495",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "ed16aa6ebb6bd63cb1544fe5e75ed524109c4a9306c6e4995b303341bb48f0df",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "43f6ac8e10e425a1f07a0238f0491a8f62fcd53fa8ad22d658534d7a08d5cc68"
+    },
+    {
+      "entryId": "audit-000000000145-7ca37b0c84bd",
+      "recordedAt": "2026-12-23T05:48:53.296Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-145",
+        "fingerprint": "7ca37b0c84bd91c66e0c6ab841d6b41da333818a7418814b98e1fef8e622f061",
+        "at": "2026-12-23T05:48:53.296Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1495",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "43f6ac8e10e425a1f07a0238f0491a8f62fcd53fa8ad22d658534d7a08d5cc68",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "766ca927141307f8cd5250938c109ded330cd7071390c86241ca7a194455ff2d"
+    },
+    {
+      "entryId": "audit-000000000146-fceaa0439042",
+      "recordedAt": "2026-12-23T05:48:53.325Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-146",
+        "fingerprint": "fceaa0439042ec08b59c85a2d10b0521af493e018121b8d88d696ec16ea8a7b8",
+        "at": "2026-12-23T05:48:53.325Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1495",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "766ca927141307f8cd5250938c109ded330cd7071390c86241ca7a194455ff2d",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "5cd646c3f04c616651b7d2c397208086dcdc160916a1d51154977c31d99e71b4"
+    },
+    {
+      "entryId": "audit-000000000147-bfb7203daa10",
+      "recordedAt": "2026-12-23T05:49:32.871Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-147",
+        "fingerprint": "bfb7203daa104dfe3aca231caedb9a044986c4e968ce03f69de5889f53b61c78",
+        "at": "2026-12-23T05:49:32.871Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1516",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "5cd646c3f04c616651b7d2c397208086dcdc160916a1d51154977c31d99e71b4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "82edce62f500e32a9246ff32747094aecc9640d2f2a910002efade0a4e011264"
+    },
+    {
+      "entryId": "audit-000000000148-b491c916d234",
+      "recordedAt": "2026-12-23T05:49:41.531Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-148",
+        "fingerprint": "b491c916d234db7c45cbe7b9502284c7935f5cfacd61945fb5c289c2ef530e14",
+        "at": "2026-12-23T05:49:41.531Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1516",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "82edce62f500e32a9246ff32747094aecc9640d2f2a910002efade0a4e011264",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9b6bda390ef51037fc28a1e22e50bdcb88e8a3c040cf2472ef8b1046ad880fba"
+    },
+    {
+      "entryId": "audit-000000000149-cf557fe5836e",
+      "recordedAt": "2026-12-23T05:51:46.372Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-149",
+        "fingerprint": "cf557fe5836ef8924227643d4c8825bc6ab3175d1c56620ea95406a337f55d0c",
+        "at": "2026-12-23T05:51:46.372Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1516",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9b6bda390ef51037fc28a1e22e50bdcb88e8a3c040cf2472ef8b1046ad880fba",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "96d56b36e6a45ca49c2088417a3359e7425d339ae103e5c2d9fdbcd92748cbda"
+    },
+    {
+      "entryId": "audit-000000000150-7509048d01ee",
+      "recordedAt": "2026-12-23T05:51:46.393Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-150",
+        "fingerprint": "7509048d01ee68438957fcbbf984db1ec12c8e62f3c4e516e49b516e7463c8b9",
+        "at": "2026-12-23T05:51:46.393Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1516",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "96d56b36e6a45ca49c2088417a3359e7425d339ae103e5c2d9fdbcd92748cbda",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f0afef5d19bf63c6e96c5203fa8af335c67267ee3686857130f63bdf8e90e14e"
+    },
+    {
+      "entryId": "audit-000000000151-6afeb9bc4490",
+      "recordedAt": "2026-12-23T05:51:46.421Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-151",
+        "fingerprint": "6afeb9bc44907a49a37b6bc3b6de68f848b42e191788ee4d8ea55d305cb0c0d3",
+        "at": "2026-12-23T05:51:46.421Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1516",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f0afef5d19bf63c6e96c5203fa8af335c67267ee3686857130f63bdf8e90e14e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a522d2533dc21c37eadb197a317ca4b9ce7a196541f5ffc71c2fa14cf1c7a0f4"
+    },
+    {
+      "entryId": "audit-000000000152-f6457e7c5156",
+      "recordedAt": "2026-12-23T05:51:46.453Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-152",
+        "fingerprint": "f6457e7c51564d7f365485f656dbe6693cfd5856d64e0074b3b953c8504ef013",
+        "at": "2026-12-23T05:51:46.453Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1516",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a522d2533dc21c37eadb197a317ca4b9ce7a196541f5ffc71c2fa14cf1c7a0f4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "02589364833307a87d271ff9bc217721d6f094a24e099dbb357fc0986f5ee873"
+    },
+    {
+      "entryId": "audit-000000000153-96470a7bcf3b",
+      "recordedAt": "2026-12-23T05:51:46.475Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-153",
+        "fingerprint": "96470a7bcf3b3d37820ddd419d5a559aba8516bbbdf57e1a3de6cbff30132973",
+        "at": "2026-12-23T05:51:46.475Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1534",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "02589364833307a87d271ff9bc217721d6f094a24e099dbb357fc0986f5ee873",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "74877c74135a4a7ae1b1089b704d9b62ec3c51f50349e2fe60e753a333dae954"
+    },
+    {
+      "entryId": "audit-000000000154-b2aab2526c60",
+      "recordedAt": "2026-12-23T05:51:46.489Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-154",
+        "fingerprint": "b2aab2526c60f4f6d621c795f9d28ea1d0df330598585f5041868cf22ab00f17",
+        "at": "2026-12-23T05:51:46.489Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1538",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "74877c74135a4a7ae1b1089b704d9b62ec3c51f50349e2fe60e753a333dae954",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "77bb0661b507c87def5734f08aca501ba5fbe42995a1c7e0196e86dc4922348b"
+    },
+    {
+      "entryId": "audit-000000000155-2bc6aae1058f",
+      "recordedAt": "2026-12-23T05:52:23.875Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-155",
+        "fingerprint": "2bc6aae1058f9606e73f862bafa9cbc3b8e6e8fdfe9cdbc790d2b9ced9a686f8",
+        "at": "2026-12-23T05:52:23.875Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "1556",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "77bb0661b507c87def5734f08aca501ba5fbe42995a1c7e0196e86dc4922348b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "259e396dc8651e2d78908c09e891a6ff1b3366f5eab93994fcad8af166394ba7"
+    },
+    {
+      "entryId": "audit-000000000156-e1ba22a95212",
+      "recordedAt": "2026-12-23T05:52:33.141Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-156",
+        "fingerprint": "e1ba22a952121f89b85aa70fcd3c5b660c45843dc969f880db69b6a9bf9afd5a",
+        "at": "2026-12-23T05:52:33.141Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "1556",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "259e396dc8651e2d78908c09e891a6ff1b3366f5eab93994fcad8af166394ba7",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "40d60c5baec7ac70db44233869555a5293b462a521b82d6355a86177aa9442eb"
+    },
+    {
+      "entryId": "audit-000000000157-efe354a7c1ef",
+      "recordedAt": "2026-12-23T05:54:39.113Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-157",
+        "fingerprint": "efe354a7c1efdf2601939e56b3adbe03d3e6e368dfe7d7ebcaa136ddfebc3b7e",
+        "at": "2026-12-23T05:54:39.113Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "1556",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "40d60c5baec7ac70db44233869555a5293b462a521b82d6355a86177aa9442eb",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "bd7a0101ebeb4202ead498c987796c49aee71bf00b32e053cca2a29d7897cc1e"
+    },
+    {
+      "entryId": "audit-000000000158-c1f1a150a2a5",
+      "recordedAt": "2026-12-23T05:54:39.134Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-158",
+        "fingerprint": "c1f1a150a2a5d911b3f0506a3249412697a45d1c3eb0ad118f8540f817d04e43",
+        "at": "2026-12-23T05:54:39.134Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "1556",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "bd7a0101ebeb4202ead498c987796c49aee71bf00b32e053cca2a29d7897cc1e",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "501d5b670b4b46e14a26a905d6278e5a3641a71519a1caa4e53154682ad1255a"
+    },
+    {
+      "entryId": "audit-000000000159-ed6ffd6dbf07",
+      "recordedAt": "2026-12-23T05:54:39.160Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-159",
+        "fingerprint": "ed6ffd6dbf07e1f89c4f5ca8dfb6e01c45262bdc4c7c4d144a003e4e0700461a",
+        "at": "2026-12-23T05:54:39.160Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "1556",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "501d5b670b4b46e14a26a905d6278e5a3641a71519a1caa4e53154682ad1255a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "54492a834b4596260d4b2ce20c66838a0f5ee5c23cf64ac99ba9e75c43b6a74a"
+    },
+    {
+      "entryId": "audit-000000000160-db7e0dff70f0",
+      "recordedAt": "2026-12-23T05:54:39.193Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-160",
+        "fingerprint": "db7e0dff70f0db4a9ee4998b73ce99d0a41d27b3cadd27b2b648ce3d84dc9e1a",
+        "at": "2026-12-23T05:54:39.193Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "1556",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "54492a834b4596260d4b2ce20c66838a0f5ee5c23cf64ac99ba9e75c43b6a74a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "6482bf947cff62a0bfcbd36407974016473492be233fe995f88aab024ff4f0c6"
+    },
+    {
+      "entryId": "audit-000000000161-96a8f23c53a0",
+      "recordedAt": "2026-12-23T05:54:39.221Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-161",
+        "fingerprint": "96a8f23c53a04be14c4feb0f3a3f1ce3d9fb865e3591255aae332115849d29f5",
+        "at": "2026-12-23T05:54:39.221Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "1653",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "6482bf947cff62a0bfcbd36407974016473492be233fe995f88aab024ff4f0c6",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "81ca021ba7e3cadc4d03af4a17a9148b1ae5d2a339f452a0e38c34d88a99d69a"
+    },
+    {
+      "entryId": "audit-000000000162-3bdd9bb0e726",
+      "recordedAt": "2026-12-23T05:54:39.251Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-162",
+        "fingerprint": "3bdd9bb0e726905f349781d3b3fad05b1d6da292a386e91b1777951c2a30c0f1",
+        "at": "2026-12-23T05:54:39.251Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2136",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "81ca021ba7e3cadc4d03af4a17a9148b1ae5d2a339f452a0e38c34d88a99d69a",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "86210e15d18eb57b13d194059effa61afbf28c7974a888c9d208f6db753b81bb"
+    },
+    {
+      "entryId": "audit-000000000163-e99c46acb380",
+      "recordedAt": "2026-12-23T05:54:39.283Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-163",
+        "fingerprint": "e99c46acb380e3e6ca88f6659493ce6415e80c6960736d90df8ed604e9dced21",
+        "at": "2026-12-23T05:54:39.283Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2249",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "86210e15d18eb57b13d194059effa61afbf28c7974a888c9d208f6db753b81bb",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "0f51c572a5d8dc3fd6a3d6bbda85f270b0f292774ff7dc8a076a42eb003b1376"
+    },
+    {
+      "entryId": "audit-000000000164-c18e9cb0ca55",
+      "recordedAt": "2026-12-23T05:57:20.263Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-164",
+        "fingerprint": "c18e9cb0ca55880b0a4348bd2fda052816f63f52779f422518c00e2a208436c8",
+        "at": "2026-12-23T05:57:20.263Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "0f51c572a5d8dc3fd6a3d6bbda85f270b0f292774ff7dc8a076a42eb003b1376",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "656e8850ddeddbd809795e7aba46827f3db69ecc6ec0cd3dbed496fa4136b6c7"
+    },
+    {
+      "entryId": "audit-000000000165-280fe5811be6",
+      "recordedAt": "2026-12-23T05:57:30.208Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-165",
+        "fingerprint": "280fe5811be60b17a6376908bfe7017c44d873f30bfec3b896c731d3d5f0ae8e",
+        "at": "2026-12-23T05:57:30.208Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "656e8850ddeddbd809795e7aba46827f3db69ecc6ec0cd3dbed496fa4136b6c7",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "9018a9e0be6c9f712dc41d7e5ba3ce6307039ee9639422c77ae7af48f6274bf9"
+    },
+    {
+      "entryId": "audit-000000000166-3ffc28b14d9b",
+      "recordedAt": "2026-12-23T05:59:35.381Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-166",
+        "fingerprint": "3ffc28b14d9b719048303a8f36825e660ce401d09b12bb4220de42dddb40783a",
+        "at": "2026-12-23T05:59:35.381Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "9018a9e0be6c9f712dc41d7e5ba3ce6307039ee9639422c77ae7af48f6274bf9",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "966197c96a1228fdce7c4c9bfa42834543b4ce53c33c2ea02f405170e0d431c0"
+    },
+    {
+      "entryId": "audit-000000000167-cbcb067dd3fb",
+      "recordedAt": "2026-12-23T05:59:35.406Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-167",
+        "fingerprint": "cbcb067dd3fb72eab5e5cfe79315e8ed06c7cf8e90f25978dfaaa83f5bcc5553",
+        "at": "2026-12-23T05:59:35.406Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "966197c96a1228fdce7c4c9bfa42834543b4ce53c33c2ea02f405170e0d431c0",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a23ca6a67dbaa61385e09e14a3c30bcdf4577be2633114c997a6107fdd508efa"
+    },
+    {
+      "entryId": "audit-000000000168-11621e1ad12f",
+      "recordedAt": "2026-12-23T06:01:33.690Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-168",
+        "fingerprint": "11621e1ad12f77ad55df6bdf255a5617f0a98de9027d36f5763f287957eba2e6",
+        "at": "2026-12-23T06:01:33.690Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a23ca6a67dbaa61385e09e14a3c30bcdf4577be2633114c997a6107fdd508efa",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "dbd0eb26a4795561f390b0f96baf574b1a428aac8f626e98a3e8ac0d09c5279f"
+    },
+    {
+      "entryId": "audit-000000000169-301a7e3d67a3",
+      "recordedAt": "2026-12-23T06:01:42.989Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-169",
+        "fingerprint": "301a7e3d67a377c492ab164ed1620550bed252db397126c7bf1a460b973771bf",
+        "at": "2026-12-23T06:01:42.989Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "dbd0eb26a4795561f390b0f96baf574b1a428aac8f626e98a3e8ac0d09c5279f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "cdf6911adc91f3b549fb85fbc117ead5d862b7d837ea557d2719d8e93d6769c0"
+    },
+    {
+      "entryId": "audit-000000000170-59c7ddfe1ae7",
+      "recordedAt": "2026-12-23T06:03:47.794Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-170",
+        "fingerprint": "59c7ddfe1ae72acb0e93d4afe9a3ca923c8aff4e84a387786fa642c3dd98dfa6",
+        "at": "2026-12-23T06:03:47.794Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "cdf6911adc91f3b549fb85fbc117ead5d862b7d837ea557d2719d8e93d6769c0",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "bdc8115003f0216bc5d0fb36e967c0021398e3046a081d315c491b70a754e6e5"
+    },
+    {
+      "entryId": "audit-000000000171-7ddca948ea3c",
+      "recordedAt": "2026-12-23T06:03:47.827Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-171",
+        "fingerprint": "7ddca948ea3c5e7486465407109ac06386f4a387573f33b1f2049191df94ce4e",
+        "at": "2026-12-23T06:03:47.827Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "bdc8115003f0216bc5d0fb36e967c0021398e3046a081d315c491b70a754e6e5",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "afb6082eb2c51c94347c8917a0ab965f3ed8d8a7b0d0f253d799fe95cd6264bd"
+    },
+    {
+      "entryId": "audit-000000000172-589d2bddab1a",
+      "recordedAt": "2026-12-23T06:04:41.370Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-172",
+        "fingerprint": "589d2bddab1a4be61cf2551fd88cbb9428dec4c076fd3dc68793505338103255",
+        "at": "2026-12-23T06:04:41.370Z",
+        "principalId": "still-broken-night",
+        "action": "fixer",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "afb6082eb2c51c94347c8917a0ab965f3ed8d8a7b0d0f253d799fe95cd6264bd",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "b2b81b645c712dbf04ccc04546761b725b1785af20a15c99bb2bb27de72bef4b"
+    },
+    {
+      "entryId": "audit-000000000173-49339a6152b2",
+      "recordedAt": "2026-12-23T06:04:51.516Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-173",
+        "fingerprint": "49339a6152b25ef79a5481e2a231c9935a07c279729eba18fd9d3b05ec5da915",
+        "at": "2026-12-23T06:04:51.516Z",
+        "principalId": "still-broken-night",
+        "action": "fix_pr",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "b2b81b645c712dbf04ccc04546761b725b1785af20a15c99bb2bb27de72bef4b",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "123d718fd029af3c845298bea24f2ea1574fd5ea073cbf071aacf81297a8e968"
+    },
+    {
+      "entryId": "audit-000000000174-0b2dbf418037",
+      "recordedAt": "2026-12-23T06:07:28.456Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-174",
+        "fingerprint": "0b2dbf4180376efa7f35f63672793512ffb01b427996c4ee170ac849b1d0452f",
+        "at": "2026-12-23T06:07:28.456Z",
+        "principalId": "still-broken-night",
+        "action": "fix_gate",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "123d718fd029af3c845298bea24f2ea1574fd5ea073cbf071aacf81297a8e968",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "4243cef3a97e5e5b889527e4ed65463a048107623a0b4bfc08e63a58526b96cb"
+    },
+    {
+      "entryId": "audit-000000000175-07f3d19d3f83",
+      "recordedAt": "2026-12-23T06:07:28.483Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-175",
+        "fingerprint": "07f3d19d3f83c538f7f2dbd8b4fc86f2acd06d8de1d8aae77b81b11a1d183049",
+        "at": "2026-12-23T06:07:28.483Z",
+        "principalId": "still-broken-night",
+        "action": "fix_judge",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "4243cef3a97e5e5b889527e4ed65463a048107623a0b4bfc08e63a58526b96cb",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "4b3d9fb2fbe7889b4eee64ca546dc005097498e207e1ea08f1b5cab72cb48cb4"
+    },
+    {
+      "entryId": "audit-000000000176-7c7e3bea4118",
+      "recordedAt": "2026-12-23T06:07:28.512Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-176",
+        "fingerprint": "7c7e3bea4118d0cfafd1955a47b3e0fce47e29072a789189c7f479ad27f117e4",
+        "at": "2026-12-23T06:07:28.512Z",
+        "principalId": "still-broken-night",
+        "action": "fix_clerk",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "4b3d9fb2fbe7889b4eee64ca546dc005097498e207e1ea08f1b5cab72cb48cb4",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "f271aba3bbbefb126b76fbd50e9fc8267166790417970178363bb4546e2c8d91"
+    },
+    {
+      "entryId": "audit-000000000177-e5609014c0a2",
+      "recordedAt": "2026-12-23T06:07:28.552Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-177",
+        "fingerprint": "e5609014c0a288915faf8a3d675489cb58ea18a37fa0ccbf22d7ea54aab7b01f",
+        "at": "2026-12-23T06:07:28.552Z",
+        "principalId": "still-broken-night",
+        "action": "fix_end",
+        "resource": "issue",
+        "resourceId": "2298",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "f271aba3bbbefb126b76fbd50e9fc8267166790417970178363bb4546e2c8d91",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "4a6420699d32a87948d2504e96f6b250c3afe02b3eaf3a08b7612564b7d0eb91"
+    },
+    {
+      "entryId": "audit-000000000178-5787724d0be0",
+      "recordedAt": "2026-12-23T06:07:28.579Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-178",
+        "fingerprint": "5787724d0be072c1bbc37d44243e3a81b2a64353890182253196af87a5cd5795",
+        "at": "2026-12-23T06:07:28.579Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2436",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "4a6420699d32a87948d2504e96f6b250c3afe02b3eaf3a08b7612564b7d0eb91",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "a8e3ba8be139691dd9cd5d3e69b55697ee0c4679db25631bc2f3ea555af6c4ef"
+    },
+    {
+      "entryId": "audit-000000000179-7f8bf13cfa55",
+      "recordedAt": "2026-12-23T06:07:28.612Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-179",
+        "fingerprint": "7f8bf13cfa556ce8e384fc592b4c8d2b5edca149a2b3601f17c1cc381a1d7afa",
+        "at": "2026-12-23T06:07:28.612Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2459",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "a8e3ba8be139691dd9cd5d3e69b55697ee0c4679db25631bc2f3ea555af6c4ef",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "844fbeea96702af978a1a0deff56948837ed751593587f7c2f14209eacc1e2ab"
+    },
+    {
+      "entryId": "audit-000000000180-317079e9f9ca",
+      "recordedAt": "2026-12-23T06:07:28.645Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-180",
+        "fingerprint": "317079e9f9ca682cdd600e0f4da1b708326c761b11ccd6be948fb4d2a3db33f7",
+        "at": "2026-12-23T06:07:28.645Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2531",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "844fbeea96702af978a1a0deff56948837ed751593587f7c2f14209eacc1e2ab",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "19c9ef8e18033b150d9f16236392887352d609bf5a8ebf6ff8b375e8ab23ea4f"
+    },
+    {
+      "entryId": "audit-000000000181-08fb84bf91a4",
+      "recordedAt": "2026-12-23T06:07:28.674Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-181",
+        "fingerprint": "08fb84bf91a4b1525f26542291f935b0f8b614554a8a8d6cc91ee8119e7108ad",
+        "at": "2026-12-23T06:07:28.674Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2546",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "19c9ef8e18033b150d9f16236392887352d609bf5a8ebf6ff8b375e8ab23ea4f",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "e5185047de3365b2a9ed8814457eb32fbe7e842fd3ab90cbc2879909f42fa811"
+    },
+    {
+      "entryId": "audit-000000000182-cbd6c50147be",
+      "recordedAt": "2026-12-23T06:07:28.700Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-182",
+        "fingerprint": "cbd6c50147be089fa3c687ae435d2adc1fde67b1600277d0573bafea4f4e4e6c",
+        "at": "2026-12-23T06:07:28.700Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "2901",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "e5185047de3365b2a9ed8814457eb32fbe7e842fd3ab90cbc2879909f42fa811",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "bbb9870b287bfda8981ac46ec88d1bc10c273785342708b26eeab8beb1f01ec3"
+    },
+    {
+      "entryId": "audit-000000000183-78d5a2dda88b",
+      "recordedAt": "2026-12-23T06:07:28.726Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-183",
+        "fingerprint": "78d5a2dda88bf88356f72bdbd977ece067699e5b44ac3aa417f5a15320302c85",
+        "at": "2026-12-23T06:07:28.726Z",
+        "principalId": "still-broken-night",
+        "action": "fix_skip",
+        "resource": "issue",
+        "resourceId": "3396",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "bbb9870b287bfda8981ac46ec88d1bc10c273785342708b26eeab8beb1f01ec3",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "77c3d1bd5132fc9a1d1d763e0e167ba5f588a483db5b5545fce10dcb35d23471"
+    },
+    {
+      "entryId": "audit-000000000184-d98f7fb04652",
+      "recordedAt": "2026-12-23T06:07:28.742Z",
+      "authorization": {
+        "protocol": "omega-operation-authorization/v0",
+        "authorizationId": "log-line-184",
+        "fingerprint": "d98f7fb04652eeed2b49ffd2456b1baae80cfd3138c3b19a99b0ad71920f24fc",
+        "at": "2026-12-23T06:07:28.742Z",
+        "principalId": "still-broken-night",
+        "action": "fix_stop",
+        "resource": "night",
+        "decision": "allow",
+        "reasons": [
+          "runs log line"
+        ]
+      },
+      "previousHash": "77c3d1bd5132fc9a1d1d763e0e167ba5f588a483db5b5545fce10dcb35d23471",
+      "alg": "hmac-sha256",
+      "anchored": true,
+      "hash": "ea772394c875e051986ac57ee8da0a8abee595e34aacc207faef947b31efbe1d"
+    }
+  ]
+}

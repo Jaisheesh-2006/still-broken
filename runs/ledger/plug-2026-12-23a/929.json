@@ -1,0 +1,91 @@
+{
+  "issue": 929,
+  "title": "customParseFormat strict mode bug",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/plug-2026-12-23a/929.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.28",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's API, format and strict flag, and it covers every input the issue lists, including the +0600 and -0200 strings. In UTC those two offsets differ from the local zone, so the bug turns them into Invalid Date and the isValid assertion fails. The ISO values are correct conversions of each input's own offset, not buggy output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.28",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict customParseFormat accepts strings whose offset differs from local zone",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600 should be valid in strict mode\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict customParseFormat accepts strings whose offset differs from local zone",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600 should be valid in strict mode\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "plug-2026-12-23a",
+  "costUsd": 0.209194,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-23T06:14:32.287Z",
+  "updatedAt": "2026-12-23T06:14:32.287Z"
+}
