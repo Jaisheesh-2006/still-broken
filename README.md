@@ -28,15 +28,6 @@ Old bug reports stay open long after the bug is fixed. Nobody knows which ones, 
 | Firefox, Eclipse and 4 more trackers | 17% of 188,319 bug reports were resolved as non-reproducible at least once. In a sample of 1,643 of those, 45% couldn't be reproduced because other changes had already fixed them. | [Joorabchi et al., MSR 2014](https://people.ece.ubc.ca/amesbah/resources/papers/mona-msr14.pdf) |
 | dayjs (our target) | [987 open issues](https://github.com/iamkun/dayjs/issues?q=is%3Aissue+is%3Aopen): [935](https://github.com/iamkun/dayjs/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2025-12-23) opened over a year ago and [310](https://github.com/iamkun/dayjs/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2021-12-23) over five years ago. | GitHub search, counted 2026-12-23 11:22 UTC |
 
-Other projects, counted the same day (11:22 to 11:24 UTC) with GitHub search. The counts include feature requests and questions, not only bugs.
-
-| Repository | Open issues | Over 1 year old | Over 5 years old |
-|---|---|---|---|
-| vercel/next.js | [1,151](https://github.com/vercel/next.js/issues?q=is%3Aissue+is%3Aopen) | [613](https://github.com/vercel/next.js/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2025-12-23) | [15](https://github.com/vercel/next.js/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2021-12-23) |
-| nodejs/node | [633](https://github.com/nodejs/node/issues?q=is%3Aissue+is%3Aopen) | [243](https://github.com/nodejs/node/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2025-12-23) | [51](https://github.com/nodejs/node/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2021-12-23) |
-| twbs/bootstrap | [169](https://github.com/twbs/bootstrap/issues?q=is%3Aissue+is%3Aopen) | [53](https://github.com/twbs/bootstrap/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2025-12-23) | [2](https://github.com/twbs/bootstrap/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2021-12-23) |
-| moment/moment | [41](https://github.com/moment/moment/issues?q=is%3Aissue+is%3Aopen) | [40](https://github.com/moment/moment/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2025-12-23) | [33](https://github.com/moment/moment/issues?q=is%3Aissue+is%3Aopen+created%3A%3C2021-12-23) |
-
 Stale bots close by age, and age can't tell a fixed bug from a live one: Next.js says its stale workflow "closed some reports we should have kept", and a [study of 20 large projects](https://arxiv.org/abs/2305.18150) found a considerable drop in active contributors after they adopted Stale bot for pull requests.
 
 Still Broken? backs each already-fixed or still-broken verdict with a test that ran on the reported version and on today's, and, for fixed bugs, the version that fixed them.
@@ -60,6 +51,8 @@ Holdout details are in [reports/holdout-score.json](reports/holdout-score.json).
 ## What the agents do
 
 Each issue gets one Omega workflow: Scout → Reproducer → check_test → open_pr → sonar_gate → Examiner → Sceptic → Judge → publish → Clerk. When a test is rejected, there is one retry, and it is told why.
+
+**See their work:** the agents have opened 387 pull requests on [our dayjs fork](https://github.com/Jaisheesh-2006/dayjs-nightshift) (counted 23 Dec): [339 with tests](https://github.com/Jaisheesh-2006/dayjs-nightshift/pulls?q=is%3Apr+%22reproduce+dayjs%22+in%3Atitle) and [48 with fixes](https://github.com/Jaisheesh-2006/dayjs-nightshift/pulls?q=is%3Apr+%22fix%3A+dayjs+issue%22+in%3Atitle).
 
 - **Reproducer** (Tirion): writes one test from the issue. The issue text goes into the prompt as quoted data.
 - **Sceptic** (Tirion, a different model, read-only): sees only the issue and the test, and can veto the test. The duplicate check also uses it, to judge whether two reports describe the same bug.
@@ -86,6 +79,7 @@ npm run night -- --backlog --hours 7 --night-id night-2026-12-24
 - Add `--after night-2026-12-22` to skip what an earlier night settled and recheck what it could not reproduce.
 - Add `--dry-run` to print the queue without running it (with `--after`, it still saves that night's lessons to `runs/memory/`), or `--no-gate` to skip the fork PR and SonarQube.
 - If a night stops, rerun the same command. It continues from the last finished step.
+- Use `--hours 7` for a 6-hour night: it stops starting work 33 min before its deadline.
 
 The morning after, run these in this order:
 
@@ -96,7 +90,7 @@ npm run bisect -- --night-id night-2026-12-24
 npm run report -- --night-id night-2026-12-24 --words
 ```
 
-The report goes to `reports/morning-<date>.md` and `docs/index.html`.
+The report goes to `reports/morning-<date>.md` and `docs/index.html`. The date is the UTC day the night ended, so a second night ending that day overwrites the first one's files.
 
 ## Run the pull-the-plug test yourself
 
@@ -189,17 +183,20 @@ TIRION_PROVIDER_PROFILE=claude-plan
   - `/wrap-phase <phase>`: runs AGENTS.md's wrap steps in order: verify, wiki, PLAN.md, PR text.
 - **The `writing-prompts` skill** (`.tirion/skills/writing-prompts/`) is used for every subagent brief and agent prompt, including the black-box test writers'.
 
+## Engineering principles we followed
+
+- **A second brain for the LLM:** the [wiki](wiki/index.md) records decisions, dead ends and surprises for each phase, so a new Tirion session starts with what earlier ones learned.
+- **One branch per piece of work:** from Phase 1b on, each phase reached `main` through a pull request, and [every one](https://github.com/Jaisheesh-2006/still-broken/pulls?q=is%3Apr+is%3Amerged) was merged with the build, the secrets check and SonarQube green.
+- **Independent tests:** a separate Tirion subagent writes the tests from each function's contract, not from its code.
+- **MCP where it helps, least privilege where it matters:** while building, Tirion used MCP servers for SonarQube's findings and Omega's docs. At night, the Reproducer, Sceptic and Reporter get no MCP tools, and the Fixer can read SonarQube but not change it.
+- **Code decides, the model judges:** anything with one correct answer is tested code. The rules every session follows are in [AGENTS.md](AGENTS.md).
+
 ## Limits
 
 - Verdicts come from tests a model wrote. The dev and holdout scores show how often they match the hand-checked answers.
 - Candidate fixes pass the fork's tests and the SonarQube gate, but some are narrow patches for the reported case. Review them as drafts.
-- The #1460 test uses `assert.doesNotThrow`, which the test runner does not count as an assertion.
-- The Reporter's own cost is not logged, so the report's totals leave it out.
 - The pull-the-plug test ran with the gate off, so no run has been killed during `open_pr` or `sonar_gate`.
-- A night stops starting work 33 min before its deadline, so `--hours 6.5` gives under 6 h. Use `--hours 7`.
-- Morning reports are named by date, so two nights that end on the same UTC day write the same report file.
-- A duplicate is found only when its original has a still-broken record. 3 of night 2's 4 misses were expected duplicates (#2459, #2249, #2901).
-- A time zone given only in words ("I'm in London") is not found. Old dayjs commits that won't build keep a version-level answer, and the record says why.
+- A duplicate is found only when its original has a still-broken record. 3 of night 2's 4 misses were expected duplicates.
 
 ## Tools used
 
