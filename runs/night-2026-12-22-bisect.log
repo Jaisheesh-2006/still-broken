@@ -1,0 +1,62 @@
+2026-12-23T06:07:43Z  -  bisect_start  issues 670,1216,1219,1258,1260,1262,1272,1274,1380,1399,1416,1462,1464,1504,1515,1573,2266,2358,2564,3123  $0.0000
+2026-12-23T06:08:06Z  #670  bisect  found c93c85eaa1 (4 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:08:06Z  #670  bisect_clerk  recorded c93c85eaa11564a1aae2d823480a417812c01bf4 [attempt 1]  $0.0000
+2026-12-23T06:08:06Z  #670  bisect_end  succeeded  $0.0000
+2026-12-23T06:08:13Z  #1216  bisect  found 71bed155ed (7 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:08:13Z  #1216  bisect_clerk  recorded 71bed155edf32bff24379930ac684fc783538d8f, same fix as #1180 [attempt 1]  $0.0000
+2026-12-23T06:08:13Z  #1216  bisect_end  succeeded  $0.0000
+2026-12-23T06:08:19Z  #1219  bisect  found d0e6738a66 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:08:19Z  #1219  bisect_clerk  recorded d0e6738a66e1b65d3706aad2f9168ebb43d4f887 [attempt 1]  $0.0000
+2026-12-23T06:08:19Z  #1219  bisect_end  succeeded  $0.0000
+2026-12-23T06:08:25Z  #1258  bisect  found 1fe1b1d9a2 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:08:25Z  #1258  bisect_clerk  recorded 1fe1b1d9a214d3b8c9f267b432801424a493f1c4 [attempt 1]  $0.0000
+2026-12-23T06:08:25Z  #1258  bisect_end  succeeded  $0.0000
+2026-12-23T06:08:32Z  #1260  bisect  found 71bed155ed (7 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:08:32Z  #1260  bisect_clerk  recorded 71bed155edf32bff24379930ac684fc783538d8f, same fix as #1180 [attempt 1]  $0.0000
+2026-12-23T06:08:32Z  #1260  bisect_end  succeeded  $0.0000
+2026-12-23T06:08:57Z  #1262  bisect  found eb5fbc4c7d (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:08:57Z  #1262  bisect_clerk  recorded eb5fbc4c7d1b62a8615d2f263b404a9515d8e15c [attempt 1]  $0.0000
+2026-12-23T06:08:57Z  #1262  bisect_end  succeeded  $0.0000
+2026-12-23T06:09:03Z  #1272  bisect  found 71bed155ed (7 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:09:03Z  #1272  bisect_clerk  recorded 71bed155edf32bff24379930ac684fc783538d8f, same fix as #1180 [attempt 1]  $0.0000
+2026-12-23T06:09:03Z  #1272  bisect_end  succeeded  $0.0000
+2026-12-23T06:09:09Z  #1274  bisect  found 9b4fcfde35 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:09:09Z  #1274  bisect_clerk  recorded 9b4fcfde35b39693894be1821b6c7222fac98657 [attempt 1]  $0.0000
+2026-12-23T06:09:09Z  #1274  bisect_end  succeeded  $0.0000
+2026-12-23T06:09:29Z  #1380  bisect  found 27d1c50610 (5 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:09:29Z  #1380  bisect_clerk  recorded 27d1c506100ae6624f258c21cc06b24768ced733 [attempt 1]  $0.0000
+2026-12-23T06:09:29Z  #1380  bisect_end  succeeded  $0.0000
+2026-12-23T06:09:35Z  #1399  bisect  found 71bed155ed (7 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:09:36Z  #1399  bisect_clerk  recorded 71bed155edf32bff24379930ac684fc783538d8f, same fix as #1180 [attempt 1]  $0.0000
+2026-12-23T06:09:36Z  #1399  bisect_end  succeeded  $0.0000
+2026-12-23T06:09:42Z  #1416  bisect  found 890a17a8d8 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:09:42Z  #1416  bisect_clerk  recorded 890a17a8d8ddd43c7c8b806e3afc7b27f3288d27 [attempt 1]  $0.0000
+2026-12-23T06:09:42Z  #1416  bisect_end  succeeded  $0.0000
+2026-12-23T06:09:48Z  #1462  bisect  found 71bed155ed (7 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:09:49Z  #1462  bisect_clerk  recorded 71bed155edf32bff24379930ac684fc783538d8f, same fix as #1180 [attempt 1]  $0.0000
+2026-12-23T06:09:49Z  #1462  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:02Z  #1464  bisect  found e1546d1a0c (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:02Z  #1464  bisect_clerk  recorded e1546d1a0cdb97ae92cf11efe61d94707af6a3a3 [attempt 1]  $0.0000
+2026-12-23T06:10:02Z  #1464  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:23Z  #1504  bisect  found eb087f5286 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:24Z  #1504  bisect_clerk  recorded eb087f52861313b8dd8a5c1b77858665ec72859e [attempt 1]  $0.0000
+2026-12-23T06:10:24Z  #1504  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:29Z  #1515  bisect  found 3b1060f921 (5 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:29Z  #1515  bisect_clerk  recorded 3b1060f92183ab3a3c49289c2d87fbdd34c1eacc [attempt 1]  $0.0000
+2026-12-23T06:10:29Z  #1515  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:34Z  #1573  bisect  found 27d1c50610 (5 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:34Z  #1573  bisect_clerk  recorded 27d1c506100ae6624f258c21cc06b24768ced733, same fix as #1380 [attempt 1]  $0.0000
+2026-12-23T06:10:34Z  #1573  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:40Z  #2266  bisect  found d0e6738a66 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:40Z  #2266  bisect_clerk  recorded d0e6738a66e1b65d3706aad2f9168ebb43d4f887, same fix as #1219 [attempt 1]  $0.0000
+2026-12-23T06:10:40Z  #2266  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:45Z  #2358  bisect  found 8ca74f178e (4 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:46Z  #2358  bisect_clerk  recorded 8ca74f178eff4bb4eb686676cf35fe7edb815536 [attempt 1]  $0.0000
+2026-12-23T06:10:46Z  #2358  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:51Z  #2564  bisect  found d0e6738a66 (6 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:51Z  #2564  bisect_clerk  recorded d0e6738a66e1b65d3706aad2f9168ebb43d4f887, same fix as #1219 [attempt 1]  $0.0000
+2026-12-23T06:10:52Z  #2564  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:57Z  #3123  bisect  found e27ee8021a (5 commits tested) [attempt 1]  $0.0000
+2026-12-23T06:10:57Z  #3123  bisect_clerk  recorded e27ee8021a512b5770ffe683e010830bb9b6fb6d [attempt 1]  $0.0000
+2026-12-23T06:10:57Z  #3123  bisect_end  succeeded  $0.0000
+2026-12-23T06:10:57Z  -  bisect_stop  done: 20 of 20 issues  $0.0000

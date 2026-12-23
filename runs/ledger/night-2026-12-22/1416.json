@@ -100,11 +100,11 @@
     },
     {
       "kind": "level",
-      "level": "version",
-      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+      "level": "commit",
+      "note": "commit level: fixed by 890a17a8d8ddd43c7c8b806e3afc7b27f3288d27"
     }
   ],
-  "commit": null,
+  "commit": "890a17a8d8ddd43c7c8b806e3afc7b27f3288d27",
   "failingLine": null,
   "duplicateOf": null,
   "gate": {
@@ -137,5 +137,5 @@
   "sameFixAs": null,
   "recheckOf": null,
   "decidedAt": "2026-12-22T23:12:05.985Z",
-  "updatedAt": "2026-12-22T23:12:05.985Z"
+  "updatedAt": "2026-12-23T06:09:42.653Z"
 }
