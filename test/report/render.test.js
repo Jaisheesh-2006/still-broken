@@ -1081,14 +1081,15 @@ test('the new parts escape hostile titles and veto text', () => {
   assert.ok(top.includes('&lt;img src=x') || top.includes('&amp;lt;img src=x'), 'the veto is escaped in the crew');
 });
 
-test('renderHtml stays self-contained, with light and dark modes', () => {
+test('renderHtml stays self-contained, in light mode only', () => {
   const html = renderHtml({ data: tableData(), voiceNote: 'morning-2026-12-23.mp3' });
   assert.ok(!/<script/i.test(html));
   assert.ok(!/<link\b/i.test(html), 'no outside stylesheet');
   assert.ok(!/@import/i.test(html));
   const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/i) ?? [])[1] ?? '';
-  assert.match(css, /prefers-color-scheme:\s*dark/);
-  assert.ok(/prefers-color-scheme:\s*light/.test(css) || /color-scheme:\s*light\s+dark/.test(css) || css.replace(/@media[^{]*\{[\s\S]*$/, '').length > 0, 'a light default');
+  assert.ok(css.includes('color-scheme:light'), 'light color-scheme');
+  assert.ok(!css.includes('color-scheme:light dark'), 'no dark color-scheme');
+  assert.ok(!/prefers-color-scheme/.test(css), 'no dark media query');
   const srcs = [...html.matchAll(/\bsrc="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(srcs, ['morning-2026-12-23.mp3'], 'the voice note is the only outside file');
 });

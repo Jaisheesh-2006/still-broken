@@ -441,10 +441,8 @@ const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/github\.com\//.test
 const link = (u, label) => (safeUrl(u) ? `<a href="${safeUrl(u)}">${escapeHtml(label)}</a>` : escapeHtml(label));
 
 const CSS = [
-  ':root{color-scheme:light dark;--bg:#f4f2ec;--card:#fffdf8;--ink:#1c2333;--muted:#5d6678;--line:#ddd8cc;--lamp:#a8620a;',
+  ':root{color-scheme:light;--bg:#f4f2ec;--card:#fffdf8;--ink:#1c2333;--muted:#5d6678;--line:#ddd8cc;--lamp:#a8620a;',
   '--fixed:#1d7a4c;--broken:#b3362f;--none:#5d6678;--link:#1f5fae}',
-  '@media (prefers-color-scheme:dark){:root{--bg:#0e1320;--card:#161d2d;--ink:#e5e8ef;--muted:#9aa3b6;--line:#2a3346;',
-  '--lamp:#f2b84b;--fixed:#5fd39a;--broken:#ff8578;--none:#a3abbd;--link:#8cb8ff}}',
   '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}',
   'body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}',
   'main{max-width:72rem;margin:0 auto;padding:1rem 1.25rem 3rem}a{color:var(--link)}',
@@ -559,7 +557,7 @@ function htmlHandover(data, voiceNote, pr) {
 const fold = (title, n, body) => [`<details><summary><h2>${escapeHtml(title)}</h2><span class="n">${n}</span></summary>`, ...body, '</details>'];
 
 /**
- * The same report as one self-contained HTML page for GitHub Pages (inline CSS with light and dark modes, no script,
+ * The same report as one self-contained HTML page for GitHub Pages (inline CSS in light mode only, no script,
  * no outside file but the optional voice note). Pure. Every text from a record (titles, reasons, replies) is
  * HTML-escaped; only https://github.com/ links become anchors (and the handover's in-page links '#close', '#fixes' and
  * '#human'). The page's <title> and its '<h1>' are both 'Still Broken? Morning report: <nightId>'.

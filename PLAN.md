@@ -375,7 +375,7 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 - [x] Holdout accuracy reported separately from dev accuracy, scored once, on night 2 (`reports/holdout-score.json`: `night-2026-12-21`, 12/15)
 - [x] `npm run prove` and `npm run verify-log` documented in the README for judges
 - [x] ElevenLabs credited in the README for the video's voice
-- [ ] Tirion session exports in `docs/tirion-sessions/` (Phases 0 to 4 and the Phase 5 session `phase-5-ship-sess_5639290d24fe3c13.html` are there; the Phase 5b session is exported after it ends)
+- [x] Tirion session exports in `docs/tirion-sessions/` (Phases 0 to 5, including 5b, 5c and 5d, exported 23 Dec)
 - [x] `tirion secrets scan` is clean (run by Claude on 23 Dec on a clean copy, `git archive HEAD` plus the uncommitted README and wiki changes, with `--untracked`: 1,290 of 1,290 files, no actionable findings; in the repo itself the scan reads 0 files, see `wiki/phase-5-ship.md`)
 - [x] Cost report from `tirion savings --export-html`, saved in `reports/` (`reports/tirion-savings.html`, checked 23 Dec)
 - [ ] The video, 3 minutes or less
