@@ -1,0 +1,146 @@
+{
+  "issue": 1274,
+  "title": "duration.valueOf() shall return number of milliseconds",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1274.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": "1.11.8"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's own example, asserting that d2 > d1 is true. Its expected values 1000 and 2000 come from the issue's title rule (valueOf returns milliseconds) applied to 1 and 2 seconds, and nothing depends on the clock, the time zone, the machine or the network, so it fails while the bug is present and passes once it is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "duration.valueOf() returns milliseconds so durations compare",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.7",
+      "firstGood": "1.11.8",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.14",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.8",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by 9b4fcfde35b39693894be1821b6c7222fac98657"
+    }
+  ],
+  "commit": "9b4fcfde35b39693894be1821b6c7222fac98657",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 170,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/170",
+      "headSha": "d21a3fe3ff1d60555aa3436c837b3733e6dbf98c",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.16931800000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T20:34:44.739Z",
+  "updatedAt": "2026-12-22T04:29:22.463Z"
+}

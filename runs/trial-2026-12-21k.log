@@ -1,0 +1,213 @@
+2026-12-21T17:13:31Z  -  night_start  issues 929,933,1137,1237,1272,1515,1534,1563,2136,2266,2382,2459,2531,2564,3396; hours 3; budget $100.0000; spent $0.0000; drain at 2026-12-21T19:40:26.256Z (headroom 33 min)  $0.0000
+2026-12-21T17:13:33Z  -  leftovers  found 0, killed 0, failed 0; worktrees none  $0.0000
+2026-12-21T17:13:33Z  #929  issue_start  start  $0.0000
+2026-12-21T17:13:34Z  #929  scout  ready 1.8.28 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-21T17:13:54Z  #929  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0467
+2026-12-21T17:13:54Z  #929  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:14:05Z  #929  open_pr  opened #137 26e8f5e95128 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:16:09Z  #929  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:16:09Z  #929  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:16:29Z  #929  sceptic  no veto: The test uses the issue's exact format string, strict mode and API, and covers the reported failing input plus both other offsets the issue lists as affected (+0600 and -0200), asserting only that each is valid, as the issue expects. In UTC the +0600 and -0200 inputs still trigger the repor… [requests 1] [attempt 1, pass 1/2]  $0.1243
+2026-12-21T17:16:29Z  #929  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:16:29Z  #929  publish  left_open #137 [attempt 1]  $0.0000
+2026-12-21T17:16:29Z  #929  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T17:16:30Z  #929  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T17:16:30Z  #933  issue_start  start  $0.0000
+2026-12-21T17:16:30Z  #933  scout  ready 1.8.27 (issue_text), latest 1.11.23, zones Etc/GMT+3,UTC [attempt 1]  $0.0000
+2026-12-21T17:16:45Z  #933  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0394
+2026-12-21T17:16:46Z  #933  check_test  ok latest passed (Etc/GMT+3 passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:16:56Z  #933  open_pr  opened #138 245e4963e961 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:19:00Z  #933  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:19:01Z  #933  examiner  reported passed, latest passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:19:01Z  #933  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:19:01Z  #933  judge  retry passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:20:28Z  #933  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.1820
+2026-12-21T17:20:29Z  #933  check_test  ok latest passed (Etc/GMT+3 passed), 3 not in the issue [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:20:39Z  #933  open_pr  updated #138 03bc1f279e84 [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:22:13Z  #933  sonar_gate  passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:22:15Z  #933  examiner  reported passed, latest passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:22:15Z  #933  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:22:15Z  #933  judge  could_not_reproduce passes_on_both [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:22:18Z  #933  publish  closed #138 [attempt 1]  $0.0000
+2026-12-21T17:22:18Z  #933  clerk  recorded could_not_reproduce passes_on_both [attempt 1]  $0.0000
+2026-12-21T17:22:18Z  #933  issue_end  succeeded: recorded could_not_reproduce passes_on_both  $0.0000
+2026-12-21T17:22:18Z  #1137  issue_start  start  $0.0000
+2026-12-21T17:22:18Z  #1137  scout  ready 1.9.3 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-21T17:23:46Z  #1137  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0530
+2026-12-21T17:23:47Z  #1137  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:24:07Z  #1137  open_pr  opened #139 a672f483bcc0 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:26:11Z  #1137  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:26:12Z  #1137  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:27:14Z  #1137  sceptic  no veto: The test uses the issue's exact thresholds, plugin order and API (dayjs.duration(n, 'month').humanize()), covers all four reported inputs, and asserts the issue's stated expected amounts (36, 37, 38, 9999) rather than the buggy output. The clock is frozen, so the result does not depend on t… [requests 1] [attempt 1, pass 1/2]  $0.1360
+2026-12-21T17:27:15Z  #1137  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:27:16Z  #1137  publish  left_open #139 [attempt 1]  $0.0000
+2026-12-21T17:27:18Z  #1137  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T17:27:21Z  #1137  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T17:27:22Z  #1237  issue_start  start  $0.0000
+2026-12-21T17:27:25Z  #1237  scout  ready 1.9.6 (issue_text), latest 1.11.23, zones Etc/GMT+3,UTC [attempt 1]  $0.0000
+2026-12-21T17:31:54Z  #1237  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0462
+2026-12-21T17:32:07Z  #1237  check_test  weak missing_plugin:customParseFormat [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:32:08Z  #1237  judge  retry weak_test:missing_plugin:customParseFormat [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:36:07Z  #1237  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0503
+2026-12-21T17:36:08Z  #1237  check_test  ok latest failed_assertion (Etc/GMT+3 failed_assertion) [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:36:47Z  #1237  open_pr  opened #140 d5222e9a7cf4 [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:38:20Z  #1237  sonar_gate  passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:38:28Z  #1237  examiner  reported failed_assertion, latest failed_assertion, zone Etc/GMT+3 [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:39:04Z  #1237  sceptic  no veto: The test parses the two dates the issue lists as broken ("0001-01-01" and "0000-01-01") with the same format string and asserts the years the issue expects (1 and 0), plus the January 1 already in the input. In Etc/GMT+3 it fails on the year assertion while 1901 is returned, passes once yea… [requests 1] [attempt 1, pass 2/2]  $0.1263
+2026-12-21T17:39:04Z  #1237  judge  still_broken fails_today [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:39:04Z  #1237  publish  left_open #140 [attempt 1]  $0.0000
+2026-12-21T17:39:04Z  #1237  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T17:39:04Z  #1237  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T17:39:04Z  #1272  issue_start  start  $0.0000
+2026-12-21T17:39:05Z  #1272  scout  ready 1.9.7 (issue_text), latest 1.11.23, zones America/New_York,UTC [attempt 1]  $0.0000
+2026-12-21T17:42:36Z  #1272  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0595
+2026-12-21T17:42:52Z  #1272  check_test  ok latest passed (America/New_York passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:44:51Z  #1272  open_pr  opened #141 9ff64ee60078 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:46:56Z  #1272  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:46:57Z  #1272  examiner  reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:47:51Z  #1272  sceptic  veto: The test checks the right API and the issue's expected value of 30, but its result depends on today's date: dayjs 1.9.7's timezone plugin captures `localUtcOffset = d().utcOffset()` when it loads, so in America/New_York the April case returns 1 only when run during winter time and passes on th… [requests 3] [attempt 1, pass 1/2]  $0.2694
+2026-12-21T17:47:51Z  #1272  judge  retry sceptic_veto:The test checks the right API and the issue's expected value of 30, but its result depends on today's date: dayjs 1.9.7's timezone plugin captures `localUtcOffset = d().utcOffset()` when it loads, so in America/New_York the April case returns 1 only when run during winter time and… [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:48:34Z  #1272  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0672
+2026-12-21T17:48:35Z  #1272  check_test  ok latest passed (America/New_York passed), 1 not in the issue [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:48:49Z  #1272  open_pr  updated #141 0588217241c6 [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:50:24Z  #1272  sonar_gate  passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:50:25Z  #1272  examiner  reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:50:56Z  #1272  sceptic  no veto: The test uses the issue's exact inputs and expected value of 30, and freezes the clock to January before the plugins load. In America/New_York on 1.9.7, month end therefore shifts to May 1 and daysInMonth() returns 1, failing the 30 assertion whatever day it is run. The 31 is just the lengt… [requests 1] [attempt 1, pass 2/2]  $0.2510
+2026-12-21T17:50:56Z  #1272  judge  already_fixed fixed_by_version [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:51:01Z  #1272  publish  merged #141 [attempt 1]  $0.0000
+2026-12-21T17:51:01Z  #1272  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-21T17:51:01Z  #1272  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-21T17:51:01Z  #1515  issue_start  start  $0.0000
+2026-12-21T17:51:01Z  #1515  scout  ready 1.10.5 (issue_text), latest 1.11.23, zones Etc/GMT-9,UTC [attempt 1]  $0.0000
+2026-12-21T17:51:16Z  #1515  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0386
+2026-12-21T17:51:17Z  #1515  check_test  ok latest passed (Etc/GMT-9 passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:51:28Z  #1515  open_pr  opened #142 b503ee004ad6 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:53:32Z  #1515  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:53:34Z  #1515  examiner  reported failed_assertion, latest passed, fix 1.11.9, zone Etc/GMT-9 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:53:47Z  #1515  sceptic  no veto: The test uses the exact input and API from the issue, dayjs('2020-10-01').add(dayjs.duration(1, 'months')), and asserts the issue's expected result 2020-11-01, so the buggy 2020-10-31 output fails on the assertion. The dates are fixed local dates, so the result does not depend on the clock,… [requests 1] [attempt 1, pass 1/2]  $0.1161
+2026-12-21T17:53:47Z  #1515  judge  already_fixed fixed_by_version [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:53:51Z  #1515  publish  merged #142 [attempt 1]  $0.0000
+2026-12-21T17:53:52Z  #1515  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-21T17:53:52Z  #1515  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-21T17:53:52Z  #1534  issue_start  start  $0.0000
+2026-12-21T17:53:52Z  #1534  scout  ready 1.10.5 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-21T17:54:17Z  #1534  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0562
+2026-12-21T17:54:17Z  #1534  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:54:27Z  #1534  open_pr  opened #143 795ef01efca3 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:56:01Z  #1534  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:56:01Z  #1534  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:56:25Z  #1534  sceptic  no veto: The test uses the issue's exact timestamps, utcOffset(-4) call chains and 'h:mm A' format, and asserts the issue's stated expectation of '12:00 PM' for all six cases, including the reported broken 13th double-offset case. Its inputs are fixed instants, it uses no network, and the harness pi… [requests 1] [attempt 1, pass 1/2]  $0.1559
+2026-12-21T17:56:25Z  #1534  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:56:25Z  #1534  publish  left_open #143 [attempt 1]  $0.0000
+2026-12-21T17:56:25Z  #1534  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T17:56:25Z  #1534  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T17:56:25Z  #1563  issue_start  start  $0.0000
+2026-12-21T17:56:25Z  #1563  scout  ready 1.10.5 (issue_text), latest 1.11.23, zones Australia/Sydney,UTC [attempt 1]  $0.0000
+2026-12-21T17:56:46Z  #1563  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0472
+2026-12-21T17:56:46Z  #1563  check_test  ok latest passed (Australia/Sydney passed), 2 not in the issue [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:56:55Z  #1563  open_pr  opened #144 be307fa99d63 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:58:29Z  #1563  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:58:29Z  #1563  examiner  reported passed, latest passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:58:29Z  #1563  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:58:29Z  #1563  judge  retry passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-21T17:58:56Z  #1563  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0716
+2026-12-21T17:58:56Z  #1563  check_test  ok latest passed (Australia/Sydney passed), 2 not in the issue [attempt 1, pass 2/2]  $0.0000
+2026-12-21T17:59:05Z  #1563  open_pr  updated #144 e7e495621f4e [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:01:10Z  #1563  sonar_gate  passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:01:11Z  #1563  examiner  reported passed, latest passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:01:11Z  #1563  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:01:11Z  #1563  judge  could_not_reproduce passes_on_both [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:01:13Z  #1563  publish  closed #144 [attempt 1]  $0.0000
+2026-12-21T18:01:13Z  #1563  clerk  recorded could_not_reproduce passes_on_both [attempt 1]  $0.0000
+2026-12-21T18:01:13Z  #1563  issue_end  succeeded: recorded could_not_reproduce passes_on_both  $0.0000
+2026-12-21T18:01:13Z  #2136  issue_start  start  $0.0000
+2026-12-21T18:01:13Z  #2136  scout  ready 1.9.0 (issue_text), latest 1.11.23, zones Etc/GMT-4,UTC [attempt 1]  $0.0000
+2026-12-21T18:01:30Z  #2136  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0431
+2026-12-21T18:01:30Z  #2136  check_test  weak missing_plugin:customParseFormat [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:01:30Z  #2136  judge  retry weak_test:missing_plugin:customParseFormat [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:01:56Z  #2136  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0508
+2026-12-21T18:01:57Z  #2136  check_test  ok latest failed_assertion (Etc/GMT-4 failed_assertion) [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:02:11Z  #2136  open_pr  opened #145 a61d6cb166c2 [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:04:15Z  #2136  sonar_gate  passed [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:04:15Z  #2136  examiner  reported failed_assertion, latest failed_assertion, zone Etc/GMT-4 [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:04:34Z  #2136  sceptic  no veto: The test makes the same call as the issue, dayjs('22.11.2022', ['DD-MM-YYYY', 'DD.MM.YYYY']), and asserts the issue's expected output: the array contents are unchanged and its keys stay ['0', '1']. It fails on an assertion while the extra 'date' and 'args' keys are written to the array, pas… [requests 1] [attempt 1, pass 2/2]  $0.1254
+2026-12-21T18:04:34Z  #2136  judge  still_broken fails_today [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:04:34Z  #2136  publish  left_open #145 [attempt 1]  $0.0000
+2026-12-21T18:04:34Z  #2136  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T18:04:35Z  #2136  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T18:04:35Z  #2266  issue_start  start  $0.0000
+2026-12-21T18:04:35Z  #2266  scout  ready 1.11.7 (issue_text), latest 1.11.23, zones Europe/Dublin,Etc/GMT-3,UTC [attempt 1]  $0.0000
+2026-12-21T18:04:56Z  #2266  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0469
+2026-12-21T18:04:57Z  #2266  check_test  ok latest passed (Europe/Dublin passed, Etc/GMT-3 passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:05:07Z  #2266  open_pr  opened #146 f4d328229d58 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:07:12Z  #2266  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:07:14Z  #2266  examiner  reported failed_assertion, latest passed, fix 1.11.12, zone Etc/GMT-3 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:07:36Z  #2266  sceptic  no veto: The test uses the issue's exact call chain (dayjs().tz('Europe/Dublin') then .minute(0)) and format string, freezes the clock at the reported instant, and asserts the issue's stated initial value and its expected 2023-03-23T10:00:09+00:00Z. In Etc/GMT-3 the reported bug would give 07:00:09 … [requests 1] [attempt 1, pass 1/2]  $0.1329
+2026-12-21T18:07:36Z  #2266  judge  already_fixed fixed_by_version [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:07:41Z  #2266  publish  merged #146 [attempt 1]  $0.0000
+2026-12-21T18:07:41Z  #2266  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-21T18:07:41Z  #2266  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-21T18:07:41Z  #2382  issue_start  start  $0.0000
+2026-12-21T18:07:41Z  #2382  scout  ready 1.11.7 (issue_text), latest 1.11.23, zones Etc/GMT-9,UTC [attempt 1]  $0.0000
+2026-12-21T18:08:01Z  #2382  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0474
+2026-12-21T18:08:02Z  #2382  check_test  ok latest passed (Etc/GMT-9 passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:08:13Z  #2382  open_pr  opened #147 43a781ba2045 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:10:17Z  #2382  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:10:17Z  #2382  examiner  reported passed, latest passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:10:17Z  #2382  sceptic  skipped not_needed:passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:10:17Z  #2382  judge  retry passes_on_both [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:10:43Z  #2382  reproducer  written attempt 2 [requests 2] [attempt 1, pass 2/2]  $0.0646
+2026-12-21T18:10:44Z  #2382  check_test  weak missing_plugin:customParseFormat [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:10:44Z  #2382  judge  could_not_reproduce weak_test:missing_plugin:customParseFormat [attempt 1, pass 2/2]  $0.0000
+2026-12-21T18:10:45Z  #2382  publish  closed #147 stale_pr [attempt 1]  $0.0000
+2026-12-21T18:10:46Z  #2382  clerk  recorded could_not_reproduce weak_test:missing_plugin:customParseFormat [attempt 1]  $0.0000
+2026-12-21T18:10:46Z  #2382  issue_end  succeeded: recorded could_not_reproduce weak_test:missing_plugin:customParseFormat  $0.0000
+2026-12-21T18:10:46Z  #2459  issue_start  start  $0.0000
+2026-12-21T18:10:46Z  #2459  scout  ready 1.11.10 (release_at_creation), latest 1.11.23, zones Etc/GMT-2,UTC [attempt 1]  $0.0000
+2026-12-21T18:11:06Z  #2459  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0435
+2026-12-21T18:11:06Z  #2459  check_test  ok latest failed_assertion (Etc/GMT-2 failed_assertion) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:11:16Z  #2459  open_pr  opened #148 6b5eeff5cd72 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:13:20Z  #2459  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:13:20Z  #2459  examiner  reported failed_assertion, latest failed_assertion, zone Etc/GMT-2 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:13:37Z  #2459  sceptic  no veto: The test calls dayjs.utc on the same four inputs as the issue and asserts the issue's expected results (.02 gives 020, .2 gives 200, and the .020 and .02Z controls give 020), with toISOString values that follow directly from those. It covers both broken cases, uses fixed UTC timestamps that… [requests 1] [attempt 1, pass 1/2]  $0.1209
+2026-12-21T18:13:37Z  #2459  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:13:40Z  #2459  publish  left_open #148 [attempt 1]  $0.0000
+2026-12-21T18:13:40Z  #2459  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T18:13:40Z  #2459  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T18:13:41Z  #2531  issue_start  start  $0.0000
+2026-12-21T18:13:41Z  #2531  scout  ready 1.11.10 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-21T18:14:07Z  #2531  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0489
+2026-12-21T18:14:07Z  #2531  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:14:17Z  #2531  open_pr  opened #149 d14aa6eb0b51 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:15:50Z  #2531  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:15:51Z  #2531  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:16:18Z  #2531  sceptic  no veto: The test uses the issue's exact input (`seconds: 1.5`), the same three `add` calls and both `diff` checks with the expected value of 0 stated in the issue. It only replaces the current date with a fixed one, so the result doesn't depend on the clock, and the reported -500 would fail an asse… [requests 1] [attempt 1, pass 1/2]  $0.1247
+2026-12-21T18:16:18Z  #2531  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:16:18Z  #2531  publish  left_open #149 [attempt 1]  $0.0000
+2026-12-21T18:16:18Z  #2531  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T18:16:18Z  #2531  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T18:16:18Z  #2564  issue_start  start  $0.0000
+2026-12-21T18:16:18Z  #2564  scout  ready 1.11.10 (issue_text), latest 1.11.23, zones Etc/GMT+3,UTC [attempt 1]  $0.0000
+2026-12-21T18:16:35Z  #2564  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0402
+2026-12-21T18:16:35Z  #2564  check_test  ok latest passed (Etc/GMT+3 passed) [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:16:45Z  #2564  open_pr  opened #150 73516da8fbee [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:18:49Z  #2564  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:18:51Z  #2564  examiner  reported failed_assertion, latest passed, fix 1.11.12, zone Etc/GMT+3 [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:19:08Z  #2564  sceptic  no veto: The test uses the issue's exact setup (utc and timezone plugins, setDefault('UTC')), the same call dayjs.tz('2024-01-15').add(1, 'month').toISOString(), and the issue's expected value '2024-02-15T00:00:00.000Z'. The input date is fixed, so the result does not depend on the clock or network,… [requests 1] [attempt 1, pass 1/2]  $0.1199
+2026-12-21T18:19:08Z  #2564  judge  already_fixed fixed_by_version [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:19:13Z  #2564  publish  merged #150 [attempt 1]  $0.0000
+2026-12-21T18:19:13Z  #2564  clerk  recorded already_fixed fixed_by_version [attempt 1]  $0.0000
+2026-12-21T18:19:13Z  #2564  issue_end  succeeded: recorded already_fixed fixed_by_version  $0.0000
+2026-12-21T18:19:13Z  #3396  issue_start  start  $0.0000
+2026-12-21T18:19:13Z  #3396  scout  ready 1.11.23 (issue_text), latest 1.11.23 [attempt 1]  $0.0000
+2026-12-21T18:19:46Z  #3396  reproducer  written attempt 1 [requests 2] [attempt 1, pass 1/2]  $0.0466
+2026-12-21T18:19:48Z  #3396  check_test  ok latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:20:07Z  #3396  open_pr  opened #151 b1550864fe3c [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:21:41Z  #3396  sonar_gate  passed [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:21:41Z  #3396  examiner  reported failed_assertion, latest failed_assertion [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:22:02Z  #3396  sceptic  no veto: The test uses the issue's exact input and API, and asserts its stated expected output for '+00:15' (offset 15, 2026-01-01T12:15:00+00:15). It also covers the '-00:15' case the issue reports as broken, with values that follow directly from a 15-minute offset, and its fixed UTC date means it … [requests 1] [attempt 1, pass 1/2]  $0.1244
+2026-12-21T18:22:02Z  #3396  judge  still_broken fails_today [attempt 1, pass 1/2]  $0.0000
+2026-12-21T18:22:03Z  #3396  publish  left_open #151 [attempt 1]  $0.0000
+2026-12-21T18:22:03Z  #3396  clerk  recorded still_broken fails_today [attempt 1]  $0.0000
+2026-12-21T18:22:03Z  #3396  issue_end  succeeded: recorded still_broken fails_today  $0.0000
+2026-12-21T18:22:03Z  -  night_stop  night trial-2026-12-21k stopped (done): 15 done, 0 skipped, 0 failed, 0 paused, 0 not started; Tirion $3.1167 of $100.0000  $0.0000

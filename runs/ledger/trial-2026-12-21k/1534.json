@@ -1,0 +1,105 @@
+{
+  "issue": 1534,
+  "title": "Multiple calls to `utcOffset` cause formatted time to drift when time is across Daylight Savings Time boundary",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21k/1534.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact timestamps, utcOffset(-4) call chains and 'h:mm A' format, and asserts the issue's stated expectation of '12:00 PM' for all six cases, including the reported broken 13th double-offset case. Its inputs are fixed instants, it uses no network, and the harness pins the zone to UTC, so the result does not depend on today's date or the machine."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) keeps the formatted time at 12:00 PM",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) keeps the formatted time at 12:00 PM",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '4:00 PM'\n- '12:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 143,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/143",
+      "headSha": "795ef01efca3932bcac142edda8bc6dd0b0af5b1",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.212065,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T17:56:25.528Z",
+  "updatedAt": "2026-12-21T17:56:25.528Z"
+}

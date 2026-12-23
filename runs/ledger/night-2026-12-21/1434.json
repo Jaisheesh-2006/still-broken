@@ -1,0 +1,176 @@
+{
+  "issue": 1434,
+  "title": "German dot not appearing in ordinal months",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1434.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.0"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "German locale prints the dot in \"Feb.\" for format \"Do MMM\"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '3o Feb.'\n- '3. Feb.'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the reporter's setup (the de locale, localizedFormat and the format 'Do MMM') and asserts the expected 'Feb.' from the issue. It checks only the last four characters, so it does not depend on how 'Do' is rendered, and its fixed UTC date at noon always falls on Feb 3, so it fails only while the dot is missing."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "German locale shows \"Feb.\" with the dot for format \"Do MMM\"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n' Feb' !== 'Feb.'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.10.8",
+      "firstGood": "1.11.0",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.0",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by 4a7b7d07c885bb9338514c234dbb708e24e9863e"
+    }
+  ],
+  "commit": "4a7b7d07c885bb9338514c234dbb708e24e9863e",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 218,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/218",
+      "headSha": "020cca8fbde1cbf2b083dc743f62002c2d7d2894",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.252417,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:41:14.480Z",
+  "updatedAt": "2026-12-22T04:30:25.423Z"
+}

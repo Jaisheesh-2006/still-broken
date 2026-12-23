@@ -1,0 +1,170 @@
+{
+  "issue": 1491,
+  "title": "Inconsistent Duration Units",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1491.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The test copies the issue's expected values exactly, including the string-vs-number months fix. But it requires missing units to be strictly `undefined`. From memory of the dayjs source (no copy in this worktree to check), newer versions return `0` for a missing unit (`get` ends `return base || 0`). So `P4W.months()` and a fixed `P1M.weeks()` would be `0`, and the test fails for that unrelated reason even once the week bug is fixed. It should accept `undefined` or `0` for missing units and keep the strict checks `months() === 1` and `P1M4W.weeks() === 4`.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The test copies the issue's expected values exactly, including the string-vs-number months fix. But it requires missing units to be strictly `undefined`. From memory of the dayjs source (no copy in this worktree to check), newer versions return `0` for a missing unit (`get` ends `return base || 0`). So `P4W.months()` and a fixed `P1M.weeks()` would be `0`, and the test fails for that unrelated reason even once the week bug is fixed. It should accept `undefined` or `0` for missing units and keep the strict checks `months() === 1` and `P1M4W.weeks() === 4`."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "month and week durations are kept as separate units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'1' !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "month and week durations are kept as separate units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n4 !== undefined\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test checks the exact inputs and expected values from the issue: `months()` must be the number 1 rather than the string \"1\", `P1M` must have no weeks, and `P1M4W.weeks()` must be 4 rather than 8. It now accepts either `undefined` or `0` for a missing unit, so it fails on the reported bug and won't fail just because the version stores missing units differently. That change fixes my earlier veto, which came from my memory of the dayjs source; there was no copy of dayjs in this worktree to check it against."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "month and week durations are kept as separate units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'1' !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "month and week durations are kept as separate units",
+          "kind": "assertion",
+          "message": "The expression evaluated to a falsy value:\n\n  original.apply(this, args)\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 365,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/365",
+      "headSha": "d62a3f47ff21c5a944b883f4391f83add471404b",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.44538,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:36:44.469Z",
+  "updatedAt": "2026-12-22T23:36:44.469Z"
+}

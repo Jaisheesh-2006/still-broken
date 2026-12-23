@@ -1,0 +1,170 @@
+{
+  "issue": 486,
+  "title": "Refactor (and redesign?) parseDate()",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:Issue #486 asks for a refactor and a design decision, not a fix with clear expected values. The reporter actually wants dayjs to stop passing inputs straight to the Date constructor, so a test that requires dayjs to match `new Date(input)` for every listed input, null included, asserts something the issue never asks for. The expected values come from the engine's own Date behaviour, which the issue itself says differs between browsers for the arrow-function case, so the result depends on the engine.",
+  "proofFile": "runs/proofs/night-2026-12-22/486.test.cjs",
+  "tz": "Etc/GMT-1",
+  "versions": {
+    "reported": "1.8.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:Issue #486 asks for a refactor and a design decision. It never says dayjs(null) should be valid or equal new Date(0); it only lists null among the inconsistencies and asks whether dayjs should copy moment.js or the Date constructor. So the expected `true` from isValid() is the test's own choice, not a rule from the issue, and the test checks one case out of a list with no clear expected behaviour.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "Issue #486 asks for a refactor and a design decision. It never says dayjs(null) should be valid or equal new Date(0); it only lists null among the inconsistencies and asks whether dayjs should copy moment.js or the Date constructor. So the expected `true` from isValid() is the test's own choice, not a rule from the issue, and the test checks one case out of a list with no clear expected behaviour."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(null) behaves like new Date(null), equivalent to new Date(0)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(null) behaves like new Date(null), equivalent to new Date(0)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:Issue #486 asks for a refactor and a design decision, not a fix with clear expected values. The reporter actually wants dayjs to stop passing inputs straight to the Date constructor, so a test that requires dayjs to match `new Date(input)` for every listed input, null included, asserts something the issue never asks for. The expected values come from the engine's own Date behaviour, which the issue itself says differs between browsers for the arrow-function case, so the result depends on the engine.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "Issue #486 asks for a refactor and a design decision, not a fix with clear expected values. The reporter actually wants dayjs to stop passing inputs straight to the Date constructor, so a test that requires dayjs to match `new Date(input)` for every listed input, null included, asserts something the issue never asks for. The expected values come from the engine's own Date behaviour, which the issue itself says differs between browsers for the arrow-function case, so the result depends on the engine."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs handles every input listed in the issue like the Date constructor",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs handles every input listed in the issue like the Date constructor",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 302,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/302",
+      "headSha": "0619c17634084bec9b20f8cf39e5b4a830f767d6",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.448141,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T19:07:55.816Z",
+  "updatedAt": "2026-12-22T19:07:55.816Z"
+}

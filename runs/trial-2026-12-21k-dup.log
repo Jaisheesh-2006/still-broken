@@ -1,0 +1,6 @@
+2026-12-21T18:23:52Z  -  dup_start  pairs 1237-596 (1 linked); 0 issues without readable links; budget $100.0000  $0.0000
+2026-12-21T18:23:52Z  #1237  dup_prove  both fail on 1.11.23 [attempt 1]  $0.0000
+2026-12-21T18:24:33Z  #1237  dup_sceptic  same bug: #596 fails because core parseDate in src/index.js passes the parsed year to new Date(year, month, ...), which maps years 0-99 to 1900-1999; #1237's snippet never extends customParseFormat, so its format argument is ignored and "0001-01-01" becomes 1901 on that same line, meaning one change… [requests 5] [attempt 1]  $0.2149
+2026-12-21T18:24:33Z  #1237  dup_clerk  duplicate of #596 [attempt 1]  $0.0000
+2026-12-21T18:24:33Z  #1237  dup_end  succeeded  $0.0000
+2026-12-21T18:24:33Z  -  dup_stop  done: 1 of 1 pairs  $0.0000

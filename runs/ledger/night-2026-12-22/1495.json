@@ -1,0 +1,170 @@
+{
+  "issue": 1495,
+  "title": "Parsing string to time issue with post meridiem ",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1495.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue's cases and expected values ('3p' and '3:03 PM' should both give 3:00/3:03 PM) are copied correctly. But the test only extends customParseFormat and advancedFormat, and neither of those makes format('LT') output a localised time. Only the localizedFormat plugin does that, so format('LT') returns the literal 'LT', and the test fails with or without the bug and can never pass once it is fixed.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue's cases and expected values ('3p' and '3:03 PM' should both give 3:00/3:03 PM) are copied correctly. But the test only extends customParseFormat and advancedFormat, and neither of those makes format('LT') output a localised time. Only the localizedFormat plugin does that, so format('LT') returns the literal 'LT', and the test fails with or without the bug and can never pass once it is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "parsing with an array of formats honours the post meridiem",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'LT' !== '3:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "parsing with an array of formats honours the post meridiem",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'LT' !== '3:00 PM'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test now loads localizedFormat, so format('LT') prints a time. It parses both of the issue's inputs ('3p' and '3:03 PM') with the issue's exact format array and plugins, and expects the issue's values ('3:00 PM' and '3:03 PM'), not the buggy AM output. The result depends only on the time of day, not today's date, so it fails on an assertion while the bug is present and passes once it is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "parsing with an array of formats honours the post meridiem",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '3:00 AM'\n- '3:00 PM'\n        ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "parsing with an array of formats honours the post meridiem",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '3:00 AM'\n- '3:00 PM'\n        ^\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 366,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/366",
+      "headSha": "4fa1092bcccbb5d004126a0d8277fd9133235bf5",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.41360199999999997,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:42:01.523Z",
+  "updatedAt": "2026-12-22T23:42:01.523Z"
+}

@@ -1,0 +1,116 @@
+{
+  "issue": 1561,
+  "title": "InvalidDate using customParseFormat with strict mode",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1561.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the exact inputs, format arrays and strict flag from both examples and the meridiem comparison in the issue, and asserts the validity the issue expects (valid), so it fails on an assertion while the bug is present. It leaves out the `SSSSSSSSS` formatting check, but that check only formats the date from Example #1, so no reported broken case is missing. Example #1 likely fails only because strict mode reformats `04` as `4` with `h`; Example #2 is a fair expectation, so the report is not plainly mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1561: strict customParseFormat with meridiem is valid",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1561: strict customParseFormat with meridiem is valid",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 240,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/240",
+      "headSha": "a0c716106e57b94830b14701de3b5fce322305d8",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 263,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/263"
+      },
+      "attempts": 1,
+      "costUsd": 0.156027
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.261851,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T01:10:07.038Z",
+  "updatedAt": "2026-12-22T09:57:23.737Z"
+}

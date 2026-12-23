@@ -1,0 +1,117 @@
+{
+  "issue": 902,
+  "title": "CustomParseFormat doesn't parse double digit days and months properly in strict mode",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/902.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.26",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's API and inputs: strict customParseFormat with 'D.M.YYYY'. It asserts the expected behaviour for the issue's own example dayjs('01.02.2020', 'D.M.YYYY', true), which should be 1 February 2020, and that assertion fails while the bug is present. The working '1.1.2020' case expects 2020-01-01, which follows from the issue's own rule, and the left-out '01.01.2020' fails for the same double-digit reason as the input the test covers."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.26",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict D.M.YYYY parses both single and double digit days and months",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict D.M.YYYY parses both single and double digit days and months",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 334,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/334",
+      "headSha": "973adf0614eeb92ca125b8edab23455c7c662822",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 372,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/372"
+      },
+      "attempts": 1,
+      "costUsd": 0.071264,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.180978,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T21:58:17.914Z",
+  "updatedAt": "2026-12-23T04:43:12.609Z"
+}

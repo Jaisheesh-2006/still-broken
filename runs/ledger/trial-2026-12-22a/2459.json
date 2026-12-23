@@ -1,0 +1,91 @@
+{
+  "issue": 2459,
+  "title": "dayjs.utc('....') parases milliseconds incorrectly",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/2459.test.cjs",
+  "tz": "Etc/GMT-2",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's four exact inputs through dayjs.utc with the utc plugin and asserts the SSS and toISOString values the issue gives as correct ('.02' -> 020, '.2' -> 200, plus the two controls '.020' and '.02Z'), so it fails on an assertion while the bug is present and passes once fixed. The inputs are fixed UTC timestamps with no dependence on the clock, machine or network, and the expectation is right because fractional seconds of .02 and .2 mean 20 ms and 200 ms."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.utc parses fractional seconds without Z as milliseconds",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'002' !== '020'\n"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.utc parses fractional seconds without Z as milliseconds",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'002' !== '020'\n"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.16741,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:29:34.462Z",
+  "updatedAt": "2026-12-21T19:29:34.462Z"
+}

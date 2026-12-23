@@ -26,8 +26,9 @@ function addTo(map, key, issue) {
 }
 
 /**
- * Groups ledger records that share a fixing commit or a failing line, and says which issue each duplicate copies.
- * Pure: the input is not modified.
+ * Groups ledger records that share a fixing commit or a failing line, and names the oldest issue of each group. Sharing one
+ * never changes a verdict: the bisect pass writes it as sameFixAs ('same fix as #<older>'), and only the duplicate check may
+ * call an issue a duplicate. Pure: the input is not modified.
  *
  * Keys read from each record (other fields are ignored, so full ledger records may be passed):
  *   - commit key: `record.fixCommit` when it is neither undefined nor null, else `record.commit` (the ledger's
@@ -40,22 +41,22 @@ function addTo(map, key, issue) {
  * groups: one per key shared by 2 or more records (a key held by one record makes no group). kind 'commit' or 'line';
  *   key = the normalised key; issues = the issue numbers, ascending. Ordered by their lowest issue ascending, then
  *   'commit' before 'line', then key ascending (string order). An issue can be in a commit group and a line group.
- * duplicateOf: groups that share an issue are joined (transitively: 1 and 2 share a commit, 2 and 3 share a line →
- *   1, 2, 3 are one set). In each joined set the lowest issue is the original and is NOT a key; every other issue
+ * sameAs: groups that share an issue are joined (transitively: 1 and 2 share a commit, 2 and 3 share a line →
+ *   1, 2, 3 are one set). In each joined set the lowest issue is NOT a key; every other issue
  *   maps to it. Issues in no group are not keys. Keys are issue numbers (as object keys, so strings), values numbers.
  *
  * @param {Array<{ issue: number, fixCommit?: string|null, commit?: string|null, failingLine?: string|null }>} records
- * @returns {{ groups: Array<{ key: string, kind: 'commit'|'line', issues: number[] }>, duplicateOf: Record<string, number> }}
- *   Plain JSON. { groups: [], duplicateOf: {} } for [] or when nothing is shared.
+ * @returns {{ groups: Array<{ key: string, kind: 'commit'|'line', issues: number[] }>, sameAs: Record<string, number> }}
+ *   Plain JSON. { groups: [], sameAs: {} } for [] or when nothing is shared.
  * @throws {TypeError} when records is not an array; an entry is not an object; an issue is not a positive integer;
  *   two records have the same issue; fixCommit/commit (whichever is read) is present and not a string;
  *   failingLine is present and not a string, or not 'file:line'.
  * @example groupDuplicates([{ issue: 929, commit: 'ABC123' }, { issue: 1001, fixCommit: 'abc123' }, { issue: 1200, commit: null }])
- *   // → { groups: [{ key: 'abc123', kind: 'commit', issues: [929, 1001] }], duplicateOf: { 1001: 929 } }
+ *   // → { groups: [{ key: 'abc123', kind: 'commit', issues: [929, 1001] }], sameAs: { 1001: 929 } }
  * @example groupDuplicates([{ issue: 5, failingLine: 'src/index.js:10' }, { issue: 3, failingLine: 'src\\index.js:10', commit: 'f00' }, { issue: 9, commit: 'f00' }])
  *   // → { groups: [{ key: 'f00', kind: 'commit', issues: [3, 9] }, { key: 'src/index.js:10', kind: 'line', issues: [3, 5] }],
- *   //     duplicateOf: { 5: 3, 9: 3 } }
- * @example groupDuplicates([{ issue: 1, failingLine: 'a.js:1' }, { issue: 2, failingLine: 'a.js:2' }])  // → { groups: [], duplicateOf: {} }
+ *   //     sameAs: { 5: 3, 9: 3 } }
+ * @example groupDuplicates([{ issue: 1, failingLine: 'a.js:1' }, { issue: 2, failingLine: 'a.js:2' }])  // → { groups: [], sameAs: {} }
  */
 export function groupDuplicates(records) {
   if (!Array.isArray(records)) throw new TypeError('records must be an array');
@@ -101,10 +102,10 @@ export function groupDuplicates(records) {
       if (a !== b) parent.set(Math.max(a, b), Math.min(a, b));
     }
   }
-  const duplicateOf = {};
+  const sameAs = {};
   for (const issue of [...parent.keys()].sort((a, b) => a - b)) {
     const root = find(issue);
-    if (root !== issue) duplicateOf[issue] = root;
+    if (root !== issue) sameAs[issue] = root;
   }
-  return { groups, duplicateOf };
+  return { groups, sameAs };
 }

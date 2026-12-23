@@ -1,0 +1,154 @@
+{
+  "issue": 1237,
+  "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1237.test.cjs",
+  "tz": "Etc/GMT+3",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:missing_plugin:customParseFormat",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses the years 0000 and 0001 literally",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test parses both inputs the issue reports as broken, \"0001-01-01\" and \"0000-01-01\", with the same \"YYYY-MM-DD\" format. It asserts the years the issue expects (1 and 0, not the buggy 1901 and 1900), and its month and date checks match the issue's own output, so it fails on an assertion while the 1900-offset bug is present and does not depend on the clock or anything else unrelated."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses the years 0000 and 0001 literally",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses the years 0000 and 0001 literally",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 596,
+      "same": false,
+      "reason": "#596 fails in core dayjs's default ISO parser (parseDate in src/index.js), which passes the parsed year to `new Date(year, monthIndex, …)`, and that constructor maps years 0–99 to 1900–1999. #1237 fails in the customParseFormat plugin, which builds its own `new Date(y, M, d, …)` from the format tokens. The mechanism is the same, but the code is in two different places, so fixing the core parser would not fix the plugin.",
+      "latest": "1.11.23"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 276,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/276",
+      "headSha": "584c35aecc5fd7bb60fc8633fde5826b3bbe744d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 376,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/376"
+      },
+      "attempts": 1,
+      "costUsd": 0.077179,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.436371,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T17:49:36.002Z",
+  "updatedAt": "2026-12-23T04:53:13.760Z"
+}

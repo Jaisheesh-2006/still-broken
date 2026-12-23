@@ -1,0 +1,216 @@
+{
+  "issue": 1272,
+  "title": "daysInMonth() returns 1 for april through october when using timezone",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-22a/1272.test.cjs",
+  "tz": "America/New_York",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The API and expected value of 30 match the issue, but the result depends on today's date: dayjs 1.9.7's timezone plugin captures `localUtcOffset = d().utcOffset()` from the current clock at load, so in America/New_York the end of April only spills into May 1 (returning 1) when the test runs in winter (EST), and the same test passes on the buggy version when run in summer (EDT). The clock should be frozen to a winter date such as December 2020 before requiring dayjs and its plugins, and the test also covers only April although the issue title reports April through October as broken.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The API and expected value of 30 match the issue, but the result depends on today's date: dayjs 1.9.7's timezone plugin captures `localUtcOffset = d().utcOffset()` from the current clock at load, so in America/New_York the end of April only spills into May 1 (returning 1) when the test runs in winter (EST), and the same test passes on the buggy version when run in summer (EDT). The clock should be frozen to a winter date such as December 2020 before requiring dayjs and its plugins, and the test also covers only April although the issue title reports April through October as broken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "daysInMonth() of an April date is 30 with and without a named timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's API and asserts its expected 30 for April: on 1.9.7 in America/New_York with the clock frozen in winter, the end of April shifts one hour into May 1, so daysInMonth() returns 1 and that assertion fails, while the latest version computes the offset per date and should return 30. The 31s are the issue title's April-through-October claim applied to the real month lengths, noon is still the 1st in New York, and the frozen clock removes the dependence on today's date."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "daysInMonth() is right from April through October with a named timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.694143,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:25:05.347Z",
+  "updatedAt": "2026-12-21T19:25:05.347Z"
+}

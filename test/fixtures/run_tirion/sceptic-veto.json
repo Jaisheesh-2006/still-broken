@@ -6,7 +6,7 @@
   },
   "exit_code": 0,
   "exit_classification": "success",
-  "final_text": "Here is my answer:\n```json\n{\"veto\": true, \"reason\": \"  The expected value 2018-01-01 is not in the issue.  \"}\n```\nThat is all.",
+  "final_text": "Here is my answer:\n```json\n{\"reason\": \"  The expected value 2018-01-01 is not in the issue.  \", \"mistakenReport\": false, \"veto\": true}\n```\nThat is all.",
   "usage": {
     "turn": {
       "estimated_usd_micros": 150000

@@ -9,7 +9,7 @@ import path from 'node:path';
 import {
   MAX_ATTEMPTS, SCEPTIC_TRIES, DEFAULT_FORK_DIR, STEP_IDS, VERSION_LEVEL_NOTE, REAL_STEP_TOOLS,
   savedProofPath, nightProofPath, checkStepConfig, createStepDeps, scoutStep, reproducerStep, checkTestStep, probeFilePath,
-  examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep, proofLintFindings,
+  examinerStep, scepticStep, judgeStep, clerkStep, openPrStep, sonarGateStep, publishStep, proofLintFindings, clip,
 } from '../../src/workflow/steps.js';
 import { runZones } from '../../src/tools/issue_zones.js';
 import { buildPrBody } from '../../src/tools/open_pr.js';
@@ -26,6 +26,7 @@ import {
   REPORTED, LATEST, NOW, NIGHT_ID, HEAD_SHA, GATE_CONFIG, GOOD_EXPECTED, WEAK_EXPECTED, bugIssue, featureIssue, proofSource, makeRun, makeTools,
   tempRoot, baseConfig,
 } from '../fixtures/workflow/fakes.js';
+import { lessonsFileFor, saveLessons } from '../../src/tools/lessons.js';
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const plain = (value) => assert.deepEqual(JSON.parse(JSON.stringify(value)), value);
@@ -65,18 +66,30 @@ async function through(env, stop = 'examiner', issue = 929) {
 test('constants', () => {
   assert.equal(MAX_ATTEMPTS, 2);
   assert.equal(SCEPTIC_TRIES, 2);
-  for (const name of ['checkFormatPlugin', 'closeStalePr']) assert.equal(typeof REAL_STEP_TOOLS[name], 'function', name);
+  for (const name of ['checkFormatPlugin', 'closeStalePr', 'recallLesson']) assert.equal(typeof REAL_STEP_TOOLS[name], 'function', name);
   assert.deepEqual([...STEP_IDS], [
     'scout', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk',
   ]);
   assert.ok(Object.isFrozen(STEP_IDS));
   assert.ok(Object.isFrozen(REAL_STEP_TOOLS));
-  assert.equal(VERSION_LEVEL_NOTE, 'version level: commit bisect not built, so no fixing commit is named');
+  assert.equal(VERSION_LEVEL_NOTE, 'version level: npm run bisect has not looked for the fixing commit yet');
+  for (const name of ['groupDuplicates', 'listRecords']) assert.ok(!(name in REAL_STEP_TOOLS), `${name} is no step tool`);
   assert.equal(DEFAULT_FORK_DIR, path.resolve(PROJECT_ROOT, '..', 'dayjs-nightshift'));
   assert.ok(path.isAbsolute(DEFAULT_FORK_DIR));
   assert.equal(path.basename(DEFAULT_FORK_DIR), 'dayjs-nightshift');
   assert.equal(path.dirname(DEFAULT_FORK_DIR), path.dirname(PROJECT_ROOT));
   for (const fn of Object.values(REAL_STEP_TOOLS)) assert.equal(typeof fn, 'function');
+});
+
+test('clip: one line, trimmed, cut to max characters plus an ellipsis', () => {
+  assert.equal(clip('a\n b'), 'a b');
+  assert.equal(clip('  a \t b\r\n'), 'a b');
+  assert.equal(clip(null), '');
+  assert.equal(clip(undefined), '');
+  assert.equal(clip('x'.repeat(300)), 'x'.repeat(300));
+  assert.equal(clip('x'.repeat(301)), `${'x'.repeat(300)}…`);
+  assert.equal(clip('abcdef', 3), 'abc…');
+  assert.equal(clip('abc', 3), 'abc');
 });
 
 // ---------------------------------------------------------------------------
@@ -121,9 +134,18 @@ test('checkStepConfig fills every default and the derived folders', () => {
   assert.equal(out.mergeTimeoutMs, 600000);
   assert.equal(out.guardHook, false);
   assert.equal(out.nodeExe, process.execPath);
-  assert.equal(out.ledgerDir, path.join(input.root, 'runs', 'ledger'));
+  assert.equal(out.ledgerRoot, path.join(input.root, 'runs', 'ledger'));
+  assert.equal(out.ledgerDir, path.join(input.root, 'runs', 'ledger', 'night-2026-12-21'));
   assert.equal(out.cacheDir, path.join(input.root, '.cache'));
   assert.equal(out.proofsDir, path.join(input.root, 'proofs'));
+});
+
+test('checkStepConfig: each night has its own ledgerDir under the same ledgerRoot', () => {
+  const one = checkStepConfig(minimal());
+  const two = checkStepConfig({ ...minimal(), nightId: 'trial-1' });
+  assert.equal(two.ledgerRoot, one.ledgerRoot);
+  assert.equal(two.ledgerDir, path.join(one.ledgerRoot, 'trial-1'));
+  assert.notEqual(two.ledgerDir, one.ledgerDir);
 });
 
 test('checkStepConfig keeps given values', () => {
@@ -242,7 +264,8 @@ test('createStepDeps replaces only the given tools and keeps the rest real', () 
   assert.equal(deps.tools.writeRecord, REAL_STEP_TOOLS.writeRecord);
   assert.equal(deps.now, Date.now);
   assert.equal(deps.run, undefined);
-  assert.equal(deps.config.ledgerDir, path.join(minimal().root, 'runs', 'ledger'));
+  assert.equal(deps.config.ledgerRoot, path.join(minimal().root, 'runs', 'ledger'));
+  assert.equal(deps.config.ledgerDir, path.join(minimal().root, 'runs', 'ledger', 'night-2026-12-21'));
 });
 
 test('createStepDeps keeps now and run', () => {
@@ -290,6 +313,7 @@ test('scout: a picked bug report is ready with its versions', async (t) => {
     latestVersion: LATEST,
     tz: 'UTC',
     zones: ['UTC'],
+    lesson: null,
     reason: null,
     summary: `ready ${REPORTED} (issue_text), latest ${LATEST}`,
   });
@@ -394,6 +418,122 @@ test("scout: an issue in neither list is 'dropped:not_picked'", async (t) => {
   const out = await scoutStep({ issue: 929 }, deps);
   assert.equal(out.outcome, 'not_checked');
   assert.equal(out.reason, 'dropped:not_picked');
+});
+
+const EARLIER = 'night-2026-12-19';
+const EARLIER_PROOF = `runs/proofs/${EARLIER}/929.test.cjs`;
+const lessonOf = (extra = {}) => ({ nightId: EARLIER, reason: 'passes_on_both', attempts: ['weak_test:fork_lint', 'passes_on_both'], proofFile: null, ...extra });
+
+/** Writes text at <root>/<relative>, its folders created. */
+async function put(root, relative, text) {
+  const file = path.join(root, relative);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, text);
+}
+
+test('scout: a ready issue carries the lesson of the earlier night and the start of its test', async (t) => {
+  const env = await setup(t, { recallLesson: async () => lessonOf({ proofFile: EARLIER_PROOF }) });
+  await put(env.root, EARLIER_PROOF, 'x'.repeat(4000) + 'y'.repeat(50));
+  const out = await scoutStep({ issue: 929 }, env.deps);
+  assert.deepEqual(out.lesson, {
+    nightId: EARLIER, reason: 'passes_on_both', attempts: ['weak_test:fork_lint', 'passes_on_both'], earlierTest: 'x'.repeat(4000),
+  });
+  assert.equal(out.summary, `ready ${REPORTED} (issue_text), latest ${LATEST}, recheck of ${EARLIER}`);
+  plain(out);
+  const call = env.calls.recallLesson[0];
+  assert.deepEqual([call.file, call.issue, call.notFrom, call.now], [lessonsFileFor(env.root), 929, NIGHT_ID, env.deps.now]);
+});
+
+test('scout: the recheck comes after the zones in the summary', async (t) => {
+  const env = await setup(t, { issues: { 929: zoneIssue(929, ['America/New_York']) }, recallLesson: async () => lessonOf() });
+  const out = await scoutStep({ issue: 929 }, env.deps);
+  assert.equal(out.summary, `ready ${REPORTED} (issue_text), latest ${LATEST}, zones America/New_York,UTC, recheck of ${EARLIER}`);
+});
+
+for (const [name, proofFile] of [
+  ['outside runs/proofs', 'eval/929.test.cjs'],
+  ['climbing out of runs/proofs', 'runs/proofs/../../eval/929.test.cjs'],
+  ['in a folder that only starts like runs/proofs', 'runs/proofs-old/929.test.cjs'],
+]) {
+  test(`scout: a proofFile ${name} is not read`, async (t) => {
+    const env = await setup(t, { recallLesson: async () => lessonOf({ proofFile }) });
+    await put(env.root, proofFile, 'secret text');
+    const out = await scoutStep({ issue: 929 }, env.deps);
+    assert.equal(out.lesson.earlierTest, null);
+    assert.ok(!JSON.stringify(out).includes('secret text'));
+  });
+}
+
+test('scout: an absolute proofFile outside the root is not read', async (t) => {
+  const other = await tempRoot(t);
+  await put(other, 'x.test.cjs', 'secret text');
+  const env = await setup(t, { recallLesson: async () => lessonOf({ proofFile: path.join(other, 'x.test.cjs') }) });
+  assert.equal((await scoutStep({ issue: 929 }, env.deps)).lesson.earlierTest, null);
+});
+
+test('scout: no proofFile, or one that does not exist, gives earlierTest null', async (t) => {
+  for (const proofFile of [null, EARLIER_PROOF]) {
+    const env = await setup(t, { recallLesson: async () => lessonOf({ proofFile }) });
+    const out = await scoutStep({ issue: 929 }, env.deps);
+    assert.equal(out.lesson.nightId, EARLIER);
+    assert.equal(out.lesson.earlierTest, null);
+  }
+});
+
+test('scout: a broken memory never stops an issue', async (t) => {
+  const env = await setup(t, { recallLesson: async () => { throw new Error('file is not a database'); } });
+  const out = await scoutStep({ issue: 929 }, env.deps);
+  assert.equal(out.outcome, 'ready');
+  assert.equal(out.lesson, null);
+  assert.equal(out.summary, `ready ${REPORTED} (issue_text), latest ${LATEST}, lesson unreadable`);
+});
+
+test('scout: an issue that is not checked has lesson null', async (t) => {
+  const env = await setup(t, { issues: { 1: featureIssue(1), 5: null }, recallLesson: async () => lessonOf() });
+  for (const issue of [1, 5]) {
+    const out = await scoutStep({ issue }, env.deps);
+    assert.equal(out.outcome, 'not_checked');
+    assert.equal(out.lesson, null);
+    assert.ok(!out.summary.includes('recheck'), out.summary);
+  }
+});
+
+test('scout: with the real memory, an earlier night\'s lesson is recalled and the night\'s own is not', async (t) => {
+  const env = await setup(t);
+  const save = (nightId) => saveLessons({
+    file: lessonsFileFor(env.root), nightId, exclude: [], now: () => NOW,
+    records: [{ issue: 929, verdict: 'could_not_reproduce', reason: `from ${nightId}`, runs: [], proofFile: null }],
+  });
+  await save(NIGHT_ID);
+  assert.equal((await scoutStep({ issue: 929 }, env.deps)).lesson, null);
+  await save(EARLIER);
+  assert.deepEqual((await scoutStep({ issue: 929 }, env.deps)).lesson, { nightId: EARLIER, reason: `from ${EARLIER}`, attempts: [], earlierTest: null });
+});
+
+test('reproducer: the scout\'s lesson goes to buildReproducerPrompt; null when the scout has none', async (t) => {
+  const env = await setup(t, { recallLesson: async () => lessonOf() });
+  const { scout } = await through(env, 'reproducer');
+  assert.deepEqual(env.calls.buildReproducerPrompt[0].lesson, scout.lesson);
+  assert.ok(env.calls.runTirion[0].prompt.includes('<earlier_attempts>'));
+  const without = await setup(t);
+  const old = await scoutStep({ issue: 929 }, without.deps);
+  delete old.lesson;
+  await reproducerStep({ issue: 929, scout: old, judge: null }, without.deps, {});
+  assert.equal(without.calls.buildReproducerPrompt[0].lesson, null);
+});
+
+test('clerk: recheckOf is the lesson\'s night, and null without a lesson', async (t) => {
+  for (const [recallLesson, expected] of [[async () => lessonOf(), EARLIER], [async () => null, null]]) {
+    const env = await setup(t, { recallLesson });
+    const { scout, rep } = await through(env, 'reproducer');
+    await clerkStep({ issue: 929, scout, judge: finalJudge(rep) }, env.deps);
+    const record = await readRecord({ dir: env.config.ledgerDir, issue: 929 });
+    assert.equal(record.recheckOf, expected);
+    assert.equal(record.nightId, NIGHT_ID);
+  }
+  const env = await setup(t, { issues: { 1: featureIssue(1) } });
+  await clerkStep({ issue: 1, scout: await scoutStep({ issue: 1 }, env.deps), judge: null }, env.deps);
+  assert.equal((await readRecord({ dir: env.config.ledgerDir, issue: 1 })).recheckOf, null);
 });
 
 test('scout: fetchIssue and npmVersions rejections pass through', async (t) => {
@@ -707,6 +847,42 @@ for (const [name, notFound] of [['missing', undefined], ['null', null], ['a stri
     const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
     assert.equal(rep.attempt, 2);
     assert.deepEqual(env.calls.buildReproducerPrompt[1].notFoundValues, []);
+  });
+}
+
+const CRASH_CODE = 'weak_test:crashed_latest:error,no_expected_from_issue';
+
+test('reproducer: attempt 2 passes the judge\'s crashErrors on, shown in the retry prompt', async (t) => {
+  const env = await setup(t, { reproducer: [{ kind: 'crash' }, { kind: 'good' }] });
+  const scout = await scoutStep({ issue: 929 }, env.deps);
+  await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+  const crashErrors = ['x.toObject is not a function', 'second error'];
+  const judge = { attempt: 1, retry: true, final: false, reason: CRASH_CODE, crashErrors };
+  const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+  assert.equal(rep.attempt, 2);
+  assert.deepEqual(env.calls.buildReproducerPrompt[1].crashErrors, crashErrors);
+  assert.ok(env.calls.runTirion[1].prompt.includes(
+    'Crash error: x.toObject is not a function\nCrash error: second error\n</retry_reason>',
+  ), env.calls.runTirion[1].prompt);
+});
+
+test('reproducer: attempt 1 passes crashErrors []', async (t) => {
+  const env = await setup(t);
+  await through(env, 'reproducer');
+  assert.deepEqual(env.calls.buildReproducerPrompt[0].crashErrors, []);
+  assert.ok(!env.calls.runTirion[0].prompt.includes('Crash error:'));
+});
+
+for (const [name, crashErrors] of [['missing (an older judge output)', undefined], ['null', null], ['a string', 'boom'], ['an object', { 0: 'boom' }]]) {
+  test(`reproducer: attempt 2 with judge.crashErrors ${name} passes crashErrors []`, async (t) => {
+    const env = await setup(t, { reproducer: [{ kind: 'crash' }, { kind: 'good' }] });
+    const scout = await scoutStep({ issue: 929 }, env.deps);
+    await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+    const judge = { attempt: 1, retry: true, final: false, reason: CRASH_CODE };
+    if (crashErrors !== undefined) judge.crashErrors = crashErrors;
+    const rep = await reproducerStep({ issue: 929, scout, judge }, env.deps, {});
+    assert.equal(rep.attempt, 2);
+    assert.deepEqual(env.calls.buildReproducerPrompt[1].crashErrors, []);
   });
 }
 
@@ -1279,29 +1455,16 @@ test('examiner: the reported version not installing with several zones → no re
   assert.equal(exam.summary, 'reported not_run, latest failed_assertion');
 });
 
-test('examiner: duplicates come from groupDuplicates over the ledger without this issue', async (t) => {
-  const env = await setup(t);
+test('examiner: records that share a commit never make a duplicate; an unreadable ledger is not even noticed', async (t) => {
+  const env = await setup(t, { fixedIn: '1.10.5' });
   await writeRecord({ dir: env.config.ledgerDir, record: { issue: 100, commit: 'abc' } });
   await writeRecord({ dir: env.config.ledgerDir, record: { issue: 929, commit: 'abc' } });
-  const real = env.tools.groupDuplicates;
-  env.tools.groupDuplicates = (records) => {
-    real(records);
-    return { groups: [], duplicateOf: { 929: 100 } };
-  };
-  const deps = createStepDeps({ config: env.rawConfig, tools: env.tools });
-  const scout = await scoutStep({ issue: 929 }, deps);
-  const rep = await reproducerStep({ issue: 929, scout, judge: null }, deps, {});
-  const check = await checkTestStep({ issue: 929, scout, rep }, deps);
-  const exam = await examinerStep({ issue: 929, scout, rep, check }, deps);
-  assert.equal(exam.duplicateOf, 100);
-  assert.ok(exam.summary.endsWith(', duplicate of #100'), exam.summary);
-  assert.equal(env.calls.listRecords[0].dir, env.config.ledgerDir);
-  const records = env.calls.groupDuplicates[0];
-  const mine = records.filter((r) => r.issue === 929);
-  assert.equal(mine.length, 1);
-  assert.equal(mine[0].commit, null);
-  assert.equal(mine[0].failingLine, null);
-  assert.ok(records.some((r) => r.issue === 100));
+  await writeFile(path.join(env.config.ledgerDir, '101.json'), 'not json');
+  const { exam } = await through(env);
+  assert.equal(exam.duplicateOf, null);
+  assert.equal(exam.commit, null);
+  assert.equal(exam.failingLine, null);
+  assert.equal(exam.summary, 'reported failed_assertion, latest passed, fix 1.10.5');
 });
 
 test('examiner: bad check is a TypeError; tool errors pass through', async (t) => {
@@ -1326,7 +1489,7 @@ test('sceptic: runs on a final verdict, read-only folder, its own model, only is
   const signal = new AbortController().signal;
   const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, { signal });
   assert.deepEqual(out, {
-    attempt: 1, skipped: false, outcome: 'ok', veto: false, reason: 'Faithful to the report.', costUsd: 0.05,
+    attempt: 1, skipped: false, outcome: 'ok', mistakenReport: false, veto: false, reason: 'Faithful to the report.', costUsd: 0.05,
     modelRequests: 1, summary: 'no veto: Faithful to the report. [requests 1]',
   });
   const call = env.calls['runTirion:sceptic'][0];
@@ -1411,6 +1574,52 @@ test('sceptic: a veto', async (t) => {
   assert.equal(out.outcome, 'ok');
   assert.equal(out.reason, 'Expected value is made up.');
   assert.equal(out.summary, 'veto: Expected value is made up. [requests 1]');
+});
+
+test('sceptic: mistakenReport is the valid answer\'s flag, and changes neither the veto nor the summary', async (t) => {
+  for (const veto of [false, true]) {
+    const outs = [];
+    for (const mistakenReport of [true, false]) {
+      const env = await setup(t, { sceptic: [{ mistakenReport, veto, reason: 'true is the correct result.' }] });
+      const { scout, rep, exam } = await through(env);
+      const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+      assert.equal(out.mistakenReport, mistakenReport);
+      assert.equal(out.veto, veto);
+      assert.equal(out.summary, `${veto ? 'veto' : 'no veto'}: true is the correct result. [requests 1]`);
+      plain(out);
+      outs.push(out);
+    }
+    assert.deepEqual({ ...outs[0], mistakenReport: false }, outs[1]);
+  }
+});
+
+test('sceptic: a failed review has mistakenReport false, whatever its unusable answer said', async (t) => {
+  const said = { mistakenReport: true, veto: false, reason: 'x' };
+  for (const answer of [
+    { outcome: 'timeout', output: said, reason: 'exit_143' },
+    { outcome: 'failed', output: said, reason: 'boom' },
+    { outcome: 'ok', output: { ...said, veto: 'no' } },
+    { outcome: 'ok', output: { ...said, mistakenReport: 'true' } },
+  ]) {
+    const env = await setup(t, { sceptic: [answer, answer] });
+    const { scout, rep, exam } = await through(env);
+    const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+    assert.notEqual(out.outcome, 'ok');
+    assert.equal(out.mistakenReport, false, JSON.stringify(answer));
+    assert.equal(out.veto, false);
+  }
+});
+
+test('sceptic: an answer without mistakenReport is not valid: asked once more, then the second answer\'s flag counts', async (t) => {
+  const env = await setup(t, {
+    sceptic: [{ outcome: 'ok', output: { veto: false, reason: 'Faithful.' } }, { mistakenReport: true, veto: false, reason: 'Misread.' }],
+  });
+  const { scout, rep, exam } = await through(env);
+  const out = await scepticStep({ issue: 929, scout, rep, exam }, env.deps, {});
+  assert.equal(env.count('runTirion:sceptic'), 2);
+  assert.equal(out.outcome, 'ok');
+  assert.equal(out.mistakenReport, true);
+  assert.equal(out.reason, 'Misread.');
 });
 
 for (const [name, answer, outcome, reason] of [
@@ -1527,7 +1736,7 @@ test('sceptic: skipped when its answer cannot change the outcome (unsettled)', a
   const unsettled = { ...exam, latest: { ...exam.latest, outcome: 'passed' }, fixVersion: null };
   const out = await scepticStep({ issue: 929, scout, rep, exam: unsettled }, env.deps, {});
   assert.deepEqual(out, {
-    attempt: 1, skipped: true, outcome: 'skipped', veto: false, reason: 'not_needed:no_fix_version', costUsd: 0,
+    attempt: 1, skipped: true, outcome: 'skipped', mistakenReport: false, veto: false, reason: 'not_needed:no_fix_version', costUsd: 0,
     modelRequests: out.modelRequests, summary: 'skipped not_needed:no_fix_version',
   });
   assert.equal(env.count('runTirion:sceptic'), 0);
@@ -1614,8 +1823,8 @@ async function judgeWith(args, deps) {
   const defaults = reachesPr ? { pr: prOf(attempt), gate: gateOf(attempt) } : { pr: null, gate: null };
   return judgeStep({ ...defaults, ...args }, deps);
 }
-const scepticOf = (attempt, veto = false, reason = 'Faithful.') => ({
-  attempt, skipped: false, outcome: 'ok', veto, reason, costUsd: 0.05, modelRequests: 1, summary: 's',
+const scepticOf = (attempt, veto = false, reason = 'Faithful.', mistakenReport = false) => ({
+  attempt, skipped: false, outcome: 'ok', mistakenReport, veto, reason, costUsd: 0.05, modelRequests: 1, summary: 's',
 });
 
 async function judgeEnv(t) {
@@ -1638,7 +1847,10 @@ test('judge: still_broken on attempt 1 is final; runs and cost', async (t) => {
   assert.ok(Math.abs(out.totalCostUsd - 0.25) < 1e-9);
   // A skipped gate may or may not add a 'gate' run ("when the gate ran"): the other runs are checked without it.
   assert.deepEqual(out.runs.filter((r) => r.kind !== 'gate'), [
-    { kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false, sceptic: { skipped: false, veto: false, reason: 'Faithful.' } },
+    {
+      kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false,
+      sceptic: { skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.' },
+    },
     exam.reported,
     exam.latest,
   ]);
@@ -1646,6 +1858,7 @@ test('judge: still_broken on attempt 1 is final; runs and cost', async (t) => {
   assert.equal(out.tz, 'UTC', 'the Examiner\'s zone');
   assert.deepEqual(out.notFound, []);
   assert.deepEqual(out.sonarFindings, []);
+  assert.deepEqual(out.crashErrors, []);
   assert.equal(out.pr, null, 'gate off: no published PR');
   assert.ok(out.gate === null || out.gate.outcome === 'skipped', 'gate off: null or the skipped gate');
   plain(out);
@@ -1772,7 +1985,7 @@ test('judge: a skipped sceptic costs nothing and an unsettled final reason comes
   assert.equal(out.verdict, 'could_not_reproduce');
   assert.equal(out.reason, 'passes_on_both');
   assert.ok(Math.abs(out.totalCostUsd - 0.2) < 1e-9);
-  assert.deepEqual(out.runs[0].sceptic, { skipped: true, veto: false, reason: 'not_needed:passes_on_both' });
+  assert.deepEqual(out.runs[0].sceptic, { skipped: true, mistakenReport: false, veto: false, reason: 'not_needed:passes_on_both' });
 });
 
 test('judge: wiring bugs are TypeErrors', async (t) => {
@@ -1806,6 +2019,156 @@ test('judge: a Sceptic output from another attempt counts as missing (TypeError)
   );
 });
 
+// ---------- judgeStep: the mistaken-report flag ----------
+
+test('judge: mistakenReport is saved with the attempt and changes nothing else, with and without a veto', async (t) => {
+  const deps = await judgeEnv(t);
+  for (const attempt of [1, 2]) {
+    for (const veto of [false, true]) {
+      const judged = (flag) => judgeWith({
+        issue: 929, rep: repOf(attempt), check: checkOf(attempt), exam: examOf(attempt), sceptic: scepticOf(attempt, veto, 'Why.', flag), prev: null,
+      }, deps);
+      const [flagged, clear] = [await judged(true), await judged(false)];
+      const label = `attempt ${attempt} veto ${veto}`;
+      assert.deepEqual(flagged.runs[0].sceptic, { skipped: false, mistakenReport: true, veto, reason: 'Why.' }, label);
+      assert.deepEqual(clear.runs[0].sceptic, { skipped: false, mistakenReport: false, veto, reason: 'Why.' }, label);
+      assert.equal(flagged.verdict, veto ? (attempt === 1 ? null : 'could_not_reproduce') : 'still_broken', label);
+      assert.equal(flagged.reason, veto ? 'sceptic_veto:Why.' : 'fails_today', label);
+      assert.equal(flagged.retry, veto && attempt === 1, label);
+      const [first, ...rest] = flagged.runs;
+      const unflagged = { ...flagged, runs: [{ ...first, sceptic: { ...first.sceptic, mistakenReport: false } }, ...rest] };
+      assert.deepEqual(unflagged, clear, label);
+      plain(flagged);
+    }
+  }
+});
+
+test('judge: mistakenReport is saved as true only when the Sceptic\'s output has exactly true', async (t) => {
+  const deps = await judgeEnv(t);
+  for (const value of [undefined, null, 'true', 1, {}]) {
+    const sceptic = scepticOf(1);
+    if (value === undefined) delete sceptic.mistakenReport;
+    else sceptic.mistakenReport = value;
+    const out = await judgeWith({ issue: 929, rep: repOf(1), check: checkOf(1), exam: examOf(1), sceptic, prev: null }, deps);
+    assert.equal(out.runs[0].sceptic.mistakenReport, false, JSON.stringify(value));
+  }
+});
+
+// ---------- judgeStep: crashErrors ----------
+
+const crashRun = (attempt, version, messages, extra = {}) => ({
+  ...repro(attempt, version, 'crashed'), failures: messages.map((message) => ({ name: 't', kind: 'error', message })), ...extra,
+});
+const crashedCheck = (attempt, latest, extra = {}) => ({
+  ...checkOf(attempt, false, latest), reasons: ['crashed_latest:error', 'no_expected_from_issue'], ...extra,
+});
+const judgeCrash = (args, deps) => judgeWith({ issue: 929, exam: null, sceptic: null, prev: null, ...args }, deps);
+
+test('judge: crashErrors: the contract example (#1234): a crash on today\'s version', async (t) => {
+  const deps = await judgeEnv(t);
+  const latest = crashRun(1, LATEST, ['x.toObject is not a function']);
+  for (const check of [crashedCheck(1, latest), crashedCheck(1, latest, { latestRuns: [latest] })]) {
+    const out = await judgeCrash({ rep: repOf(1), check }, deps);
+    assert.equal(out.retry, true);
+    assert.equal(out.reason, 'weak_test:crashed_latest:error,no_expected_from_issue');
+    assert.deepEqual(out.crashErrors, ['x.toObject is not a function']);
+    plain(out);
+  }
+});
+
+test('judge: crashErrors: a crash on the reported version, and in another zone tried there', async (t) => {
+  const deps = await judgeEnv(t);
+  const reported = await judgeCrash({
+    rep: repOf(1), check: checkOf(1), exam: examOf(1, { reported: crashRun(1, REPORTED, ['old boom']) }), sceptic: scepticOf(1),
+  }, deps);
+  assert.deepEqual(reported.crashErrors, ['old boom']);
+  const zone = await judgeCrash({
+    rep: repOf(1), check: checkOf(1), exam: examOf(1, { zoneRuns: [crashRun(1, REPORTED, ['zone boom'], { zone: 'Asia/Tokyo' })] }), sceptic: scepticOf(1),
+  }, deps);
+  assert.equal(zone.verdict, 'still_broken', 'the crash is not the cause');
+  assert.deepEqual(zone.crashErrors, ['zone boom']);
+});
+
+test('judge: crashErrors: today\'s runs in order, then the reported run, then its other zones; each message once', async (t) => {
+  const deps = await judgeEnv(t);
+  const latest = repro(1, LATEST, 'failed_assertion');
+  const check = {
+    ...checkOf(1, true, latest),
+    latestRuns: [
+      crashRun(1, LATEST, ['today tokyo', 'shared'], { zone: 'Asia/Tokyo' }), crashRun(1, LATEST, ['today london'], { zone: 'Europe/London' }), latest,
+    ],
+  };
+  const exam = examOf(1, {
+    reported: crashRun(1, REPORTED, ['shared', 'reported']), zoneRuns: [crashRun(1, REPORTED, ['other zone', 'today london', 'other zone'])],
+  });
+  const out = await judgeCrash({ rep: repOf(1), check, exam, sceptic: scepticOf(1) }, deps);
+  assert.deepEqual(out.crashErrors, ['today tokyo', 'shared', 'today london', 'reported', 'other zone']);
+});
+
+test('judge: crashErrors: kept beside another cause: a veto, a SonarQube rejection, the fork\'s ESLint', async (t) => {
+  const deps = await judgeEnv(t);
+  const latest = repro(1, LATEST, 'failed_assertion');
+  const check = { ...checkOf(1, true, latest), latestRuns: [crashRun(1, LATEST, ['zone boom'], { zone: 'Asia/Tokyo' }), latest] };
+  const base = { rep: repOf(1), check };
+  const veto = await judgeCrash({ ...base, exam: examOf(1), sceptic: scepticOf(1, true, 'Made up.') }, deps);
+  assert.equal(veto.reason, 'sceptic_veto:Made up.');
+  assert.equal(veto.retry, true);
+  assert.deepEqual(veto.crashErrors, ['zone boom']);
+  const sonar = await judgeCrash({ ...base, pr: openedPrOf(1), gate: failedGateOf(1) }, deps);
+  assert.equal(sonar.reason, 'sonar_rejected:new_issues');
+  assert.deepEqual(sonar.crashErrors, ['zone boom']);
+  const lint = await judgeCrash({ ...base, pr: prOf(1, { ready: false, outcome: 'lint_failed', reason: 'fork_lint', lintFindings: [] }), gate: null }, deps);
+  assert.equal(lint.reason, 'weak_test:fork_lint');
+  assert.deepEqual(lint.crashErrors, ['zone boom']);
+});
+
+test('judge: crashErrors: assertion failures, and the failures of a run that did not crash, are left out', async (t) => {
+  const deps = await judgeEnv(t);
+  const mixed = crashRun(1, LATEST, ['boom']);
+  mixed.failures.unshift({ name: 'a', kind: 'assertion', message: '1 !== 2' });
+  const crashed = await judgeCrash({ rep: repOf(1), check: crashedCheck(1, mixed) }, deps);
+  assert.deepEqual(crashed.crashErrors, ['boom']);
+  const failed = { ...repro(1, LATEST, 'failed_assertion'), failures: [{ name: 'a', kind: 'assertion', message: '1 !== 2' }] };
+  const out = await judgeCrash({ rep: repOf(1), check: checkOf(1, true, failed), exam: examOf(1, { latest: failed }), sceptic: scepticOf(1) }, deps);
+  assert.deepEqual(out.crashErrors, []);
+});
+
+test('judge: crashErrors: [] when the crash left no message; a message is kept as recorded', async (t) => {
+  const deps = await judgeEnv(t);
+  for (const messages of [[], [''], [' \n\t ']]) {
+    const out = await judgeCrash({ rep: repOf(1), check: crashedCheck(1, crashRun(1, LATEST, messages)) }, deps);
+    assert.deepEqual(out.crashErrors, [], JSON.stringify(messages));
+    assert.equal(out.retry, true);
+  }
+  const long = `a\n  b ${'x'.repeat(400)}`;
+  const kept = await judgeCrash({ rep: repOf(1), check: crashedCheck(1, crashRun(1, LATEST, ['', long])) }, deps);
+  assert.deepEqual(kept.crashErrors, [long]);
+});
+
+test('judge: crashErrors: [] for no proof and for an unsafe proof, which never ran', async (t) => {
+  const deps = await judgeEnv(t);
+  const noProof = await judgeCrash({ rep: repOf(1, { outcome: 'no_proof', reason: 'exit_143', proofFile: null }), check: null }, deps);
+  assert.deepEqual(noProof.crashErrors, []);
+  const unsafe = { ...checkOf(1, false, null), reasons: ['unsafe_proof:require_not_allowed'], latestRuns: [] };
+  assert.deepEqual((await judgeCrash({ rep: repOf(1), check: unsafe }, deps)).crashErrors, []);
+});
+
+test('judge: crashErrors: an earlier attempt\'s outputs and errors are not used', async (t) => {
+  const deps = await judgeEnv(t);
+  const staleCheck = crashedCheck(1, crashRun(1, LATEST, ['old boom']));
+  const staleExam = examOf(1, { reported: crashRun(1, REPORTED, ['old exam boom']) });
+  const prev = await judgeCrash({ rep: repOf(1), check: staleCheck }, deps);
+  assert.deepEqual(prev.crashErrors, ['old boom']);
+  const noProof = await judgeCrash({
+    rep: repOf(2, { outcome: 'no_proof', reason: 'exit_143', proofFile: null }), check: staleCheck, exam: staleExam, prev,
+  }, deps);
+  assert.deepEqual(noProof.crashErrors, []);
+  const weak = await judgeCrash({ rep: repOf(2), check: checkOf(2, false), exam: staleExam, prev }, deps);
+  assert.deepEqual(weak.crashErrors, []);
+  const again = await judgeCrash({ rep: repOf(2), check: crashedCheck(2, crashRun(2, LATEST, ['new boom'])), exam: staleExam, prev }, deps);
+  assert.deepEqual(again.crashErrors, ['new boom']);
+});
+
 // ---------- judgeStep: the PR and the gate ----------
 
 test('judge: a test passed by SonarQube gives the verdict, with the PR, the gate, the zone and a gate run', async (t) => {
@@ -1822,7 +2185,10 @@ test('judge: a test passed by SonarQube gives the verdict, with the PR, the gate
   assert.deepEqual(out.gate, { outcome: 'passed', reason: 'ok', rules: [], issueCount: 0 });
   assert.deepEqual(out.sonarFindings, []);
   assert.deepEqual(out.runs, [
-    { kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false, sceptic: { skipped: false, veto: false, reason: 'Faithful.' } },
+    {
+      kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false,
+      sceptic: { skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.' },
+    },
     { kind: 'gate', attempt: 1, outcome: 'passed', reason: 'ok', rules: [] },
     exam.reported,
     exam.latest,
@@ -1900,14 +2266,18 @@ test('judge: a gate that did not pass gives sonar_rejected:<its reason> and carr
   plain(out);
 });
 
-test('judge: a gate timeout is sonar_rejected too, with no findings', async (t) => {
+test('judge: a gate timeout is sonar_timeout, not a rejection, with no findings', async (t) => {
   const deps = await judgeEnv(t);
   const gate = gateOf(1, { ok: false, outcome: 'timeout', reason: 'gate_timeout', findings: [], rules: [] });
   const out = await judgeWith({ issue: 929, rep: repOf(1), check: checkOf(1), pr: openedPrOf(1), gate, exam: null, sceptic: null, prev: null }, deps);
-  assert.equal(out.reason, 'sonar_rejected:gate_timeout');
+  assert.equal(out.reason, 'sonar_timeout');
   assert.equal(out.retry, true);
   assert.deepEqual(out.sonarFindings, []);
   assert.equal(out.gate.outcome, 'timeout');
+  const last = await judgeWith({
+    issue: 929, rep: repOf(2), check: checkOf(2), pr: openedPrOf(2), gate: { ...gate, attempt: 2 }, exam: null, sceptic: null, prev: out,
+  }, deps);
+  assert.deepEqual([last.final, last.verdict, last.reason], [true, 'could_not_reproduce', 'sonar_timeout']);
 });
 
 test('judge: a missing or stale gate output is sonar_rejected:missing', async (t) => {
@@ -2082,6 +2452,20 @@ test('clerk: a not-checked issue is recorded with no verdict', async (t) => {
   assert.equal(record.updatedAt, new Date(NOW).toISOString());
 });
 
+test('clerk: a later night never overwrites an earlier night\'s record', async (t) => {
+  const env = await setup(t, { issues: { 1: featureIssue(1) } });
+  const scout = await scoutStep({ issue: 1 }, env.deps);
+  await clerkStep({ issue: 1, scout, judge: null }, env.deps);
+  const file = path.join(env.root, 'runs', 'ledger', NIGHT_ID, '1.json');
+  const before = await readFile(file, 'utf8');
+
+  const later = createStepDeps({ config: { ...env.rawConfig, nightId: 'trial-1' }, tools: env.tools, now: () => NOW + 1000 });
+  await clerkStep({ issue: 1, scout, judge: null }, later);
+  assert.equal(await readFile(file, 'utf8'), before);
+  assert.equal((await readRecord({ dir: path.join(env.root, 'runs', 'ledger', 'trial-1'), issue: 1 })).nightId, 'trial-1');
+  assert.deepEqual(readdirSync(path.join(env.root, 'runs', 'ledger')).sort(), [NIGHT_ID, 'trial-1'], 'no file directly under the root');
+});
+
 test("clerk: an unavailable issue gets title ''", async (t) => {
   const env = await setup(t, { issues: { 5: null } });
   const scout = await scoutStep({ issue: 5 }, env.deps);
@@ -2178,6 +2562,21 @@ test('clerk: proofs without a proofFile are recorded with proofFile null and no 
   assert.equal(out.proofFile, null);
   assert.ok(!existsSync(path.join(env.root, 'proofs')));
 });
+
+for (const [verdict, extra] of [
+  ['still_broken', {}], ['could_not_reproduce', {}], ['duplicate', { duplicateOf: 100 }],
+]) {
+  test(`clerk: a ${verdict} record gets no level run`, async (t) => {
+    const env = await setup(t);
+    const scout = await scoutStep({ issue: 929 }, env.deps);
+    const rep = await reproducerStep({ issue: 929, scout, judge: null }, env.deps, {});
+    await clerkStep({ issue: 929, scout, judge: finalJudge(rep, { verdict, reason: 'x', fixVersion: null, ...extra }) }, env.deps);
+    const record = await readRecord({ dir: env.config.ledgerDir, issue: 929 });
+    assert.equal(record.verdict, verdict);
+    assert.deepEqual(record.runs, [{ kind: 'attempt', attempt: 1 }]);
+    assert.equal(record.sameFixAs, null);
+  });
+}
 
 test('clerk: two nights write two proof files that do not overwrite each other', async (t) => {
   const env = await setup(t);

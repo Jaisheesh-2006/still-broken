@@ -1,0 +1,92 @@
+{
+  "issue": 1227,
+  "title": "day.js default timezone problem",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+  "proofFile": "runs/proofs/night-2026-12-22/1227.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs() constructor uses the default timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-0 !== -300\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs() constructor uses the default timezone like dayjs.tz()",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-0 !== -300\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.111655,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:31:32.662Z",
+  "updatedAt": "2026-12-22T22:31:32.662Z"
+}

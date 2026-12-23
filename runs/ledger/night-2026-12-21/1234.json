@@ -1,0 +1,146 @@
+{
+  "issue": 1234,
+  "title": "UTC object conversion",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1234.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:crashed_latest:error,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "crashed",
+      "reason": "error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "slashed date .utc().toObject() has no NaN and matches the dashed date",
+          "kind": "error",
+          "message": "dayjs(...).utc(...).toObject is not a function"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the exact slashed input from the issue with .utc() and checks that every toObject() value is not NaN and equals the result for the working dashed input. That is the outcome the reporter expects, so the test fails while the bug is present and passes once it is fixed. The string is not ISO 8601, but the reporter misread nothing: they are asking for a format dayjs does not promise to parse, so I'm not marking the report as mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "slashed date .utc().toObject() has no NaN and matches the dashed date",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "slashed date .utc().toObject() has no NaN and matches the dashed date",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 199,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/199",
+      "headSha": "302ef6a1e2842214ac58c13a1c57b18de4441b9d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 252,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/252"
+      },
+      "attempts": 1,
+      "costUsd": 0.057125
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.249331,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T22:33:58.426Z",
+  "updatedAt": "2026-12-22T09:11:44.651Z"
+}

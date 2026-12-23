@@ -3,25 +3,36 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { checkProofSource } from '../tools/check_test.js';
 import { installVersion, npmVersions } from '../tools/install_version.js';
-import { readRecord } from '../tools/ledger.js';
+import { newestRecord, nightLedgerDir, readRecord } from '../tools/ledger.js';
+import { isNightId } from '../tools/log.js';
 import { runRepro } from '../tools/run_repro.js';
 import { decideVerdict } from '../tools/verdict.js';
 import { isEntryPoint, parseIssueNumber, projectDirs } from './common.js';
 
-const REAL_TOOLS = { checkProofSource, readRecord, npmVersions, installVersion, runRepro, decideVerdict };
+const REAL_TOOLS = { checkProofSource, readRecord, newestRecord, npmVersions, installVersion, runRepro, decideVerdict };
 
 /**
- * Parses `npm run prove -- <issue>`. Pure.
+ * Parses `npm run prove -- <issue> [--night-id <id>]` (the flag may come before or after the issue). Pure.
  * @param {string[]} argv
- * @returns {{ ok: true, options: { issue: number } } | { ok: false, error: string }}
- *   ok false when there is not exactly one argument, or it is not a positive integer written in digits.
- * @example parseProveArgs(['929']) // → { ok: true, options: { issue: 929 } }
+ * @returns {{ ok: true, options: { issue: number, nightId: string|null } } | { ok: false, error: string }}
+ *   nightId null without --night-id. ok false when --night-id has no value or is not a night id (log.js's isNightId;
+ *   'manual' is one), when there is not exactly one other argument (an unknown flag counts as one), or it is not a
+ *   positive integer written in digits.
+ * @example parseProveArgs(['929']) // → { ok: true, options: { issue: 929, nightId: null } }
+ * @example parseProveArgs(['929', '--night-id', 'night-2026-12-20']) // → { ok: true, options: { issue: 929, nightId: 'night-2026-12-20' } }
  */
 export function parseProveArgs(argv) {
-  if (argv.length !== 1) return { ok: false, error: 'expected exactly one argument: <issue>' };
-  const issue = parseIssueNumber(argv[0]);
+  const rest = [...argv];
+  let nightId = null;
+  const at = rest.indexOf('--night-id');
+  if (at !== -1) {
+    [, nightId] = rest.splice(at, 2);
+    if (!isNightId(nightId)) return { ok: false, error: `invalid --night-id: ${nightId}` };
+  }
+  if (rest.length !== 1) return { ok: false, error: 'expected exactly one argument: <issue>' };
+  const issue = parseIssueNumber(rest[0]);
   if (issue === null) return { ok: false, error: 'issue must be a positive integer' };
-  return { ok: true, options: { issue } };
+  return { ok: true, options: { issue, nightId } };
 }
 
 /** Which versions to run, in order, without repeats. */
@@ -37,15 +48,18 @@ function versionsToRun(record, latest) {
  * No model, no Tirion, no keys.
  * @param {object} input
  * @param {number} input.issue
- * @param {string} [input.root=process.cwd()]   ledger `<root>/runs/ledger`, cache `<root>/.cache`.
+ * @param {string|null} [input.nightId=null]    The night whose record to prove; null: the issue's newest record from any
+ *   night.
+ * @param {string} [input.root=process.cwd()]   ledger root `<root>/runs/ledger`, cache `<root>/.cache`.
  * @param {typeof fetch} [input.fetch=globalThis.fetch]
  * @param {() => number} [input.now=Date.now]
  * @param {(line: string) => void} [input.print=console.log]
- * @param {object} [input.tools]  checkProofSource, readRecord, npmVersions, installVersion, runRepro, decideVerdict; missing ones are real.
+ * @param {object} [input.tools]  checkProofSource, readRecord, newestRecord, npmVersions, installVersion, runRepro, decideVerdict; missing ones are real.
  * @returns {Promise<{ exitCode: 0|1|2, reason: string, verdict: string|null, recorded: string|null, match: boolean }>}
  *
  * Steps:
- *   1. No ledger record → exitCode 2, reason 'no_record'.
+ *   1. The record: with nightId, tools.readRecord({ dir: `<root>/runs/ledger/<nightId>`, issue }); without,
+ *      tools.newestRecord({ ledgerRoot: `<root>/runs/ledger`, issue }). None → exitCode 2, reason 'no_record'.
  *   2. record.verdict null → 2 'no_verdict'; the proof is the file at path.resolve(root, record.proofFile), whatever
  *      folder it names: 'runs/proofs/<nightId>/<issue>.test.cjs' (written by a night's Clerk) and
  *      'proofs/<issue>.test.cjs' (older records and `npm run record`) both work; proofFile null or missing on disk → 2
@@ -67,7 +81,7 @@ function versionsToRun(record, latest) {
  *   // → { exitCode: 0, reason: 'match', verdict: 'still_broken', recorded: 'still_broken', match: true }
  */
 export async function proveIssue(input) {
-  const { issue, root = process.cwd(), fetch = globalThis.fetch, now = Date.now, print = console.log } = input;
+  const { issue, nightId = null, root = process.cwd(), fetch = globalThis.fetch, now = Date.now, print = console.log } = input;
   const tools = { ...REAL_TOOLS, ...input.tools };
   const { ledgerDir, cacheDir } = projectDirs(root);
   let recorded = null;
@@ -76,7 +90,9 @@ export async function proveIssue(input) {
     return { exitCode: 2, reason, verdict: null, recorded, match: false };
   };
 
-  const record = await tools.readRecord({ dir: ledgerDir, issue });
+  const record = nightId === null
+    ? await tools.newestRecord({ ledgerRoot: ledgerDir, issue })
+    : await tools.readRecord({ dir: nightLedgerDir(ledgerDir, nightId), issue });
   if (!record) return fail('no_record');
   recorded = record.verdict ?? null;
   if (record.verdict === null || record.verdict === undefined) return fail('no_verdict');
@@ -126,7 +142,7 @@ if (isEntryPoint(import.meta.url)) {
   if (parsed.ok) {
     process.exitCode = (await proveIssue(parsed.options)).exitCode;
   } else {
-    console.error(`usage: npm run prove -- <issue>\n${parsed.error}`);
+    console.error(`usage: npm run prove -- <issue> [--night-id <id>]\n${parsed.error}`);
     process.exitCode = 2;
   }
 }

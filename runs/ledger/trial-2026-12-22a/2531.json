@@ -1,0 +1,91 @@
+{
+  "issue": 2531,
+  "title": "add method with a duration with a fractional second gets rounded up",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/2531.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input (a duration of { seconds: 1.5 } added via milliseconds, seconds and the duration object) and asserts both diffs are 0, as the issue expects, so the reported -500 fails on an assertion. The only change is a fixed date in place of today's, which makes it deterministic, and the expected behaviour is correct because 1.5 seconds should add exactly 1500 ms."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add with a duration of 1.5 seconds is not rounded up",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add with a duration of 1.5 seconds is not rounded up",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.17283400000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:30:06.339Z",
+  "updatedAt": "2026-12-21T19:30:06.339Z"
+}

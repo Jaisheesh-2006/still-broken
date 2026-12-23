@@ -1,0 +1,150 @@
+{
+  "issue": 1518,
+  "title": "Wrong value of startOf('day') with timezones ",
+  "verdict": "could_not_reproduce",
+  "reason": "passes_on_both",
+  "proofFile": "runs/proofs/night-2026-12-22/1518.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": false,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Budapest",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Budapest"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-1"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 329,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/329",
+      "headSha": "777f6bc68c96e0577e243da0241979e071362a7d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.120812,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T21:35:20.834Z",
+  "updatedAt": "2026-12-22T21:35:20.834Z"
+}

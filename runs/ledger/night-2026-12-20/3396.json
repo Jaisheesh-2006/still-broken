@@ -1,12 +1,12 @@
 {
-  "issue": 1273,
-  "title": "DayJS Timezone Does Not Accept UTC (Zulu) Timestamp as Argument ",
+  "issue": 3396,
+  "title": "`utcOffset('+00:15')` applies a 15-hour offset",
   "verdict": "still_broken",
   "reason": "fails_today",
-  "proofFile": "runs/proofs/night-2026-12-20/1273.test.cjs",
-  "tz": "America/New_York",
+  "proofFile": "runs/proofs/night-2026-12-20/3396.test.cjs",
+  "tz": "UTC",
   "versions": {
-    "reported": "1.9.7",
+    "reported": "1.11.23",
     "latest": "1.11.23",
     "fix": null
   },
@@ -20,7 +20,7 @@
       "sceptic": {
         "skipped": false,
         "veto": false,
-        "reason": "The test calls the same API (`dayjs.tz`) with the same input and zone as the issue. It asserts the moment-timezone output the issue expects ('2020-12-14T14:58:00-05:00'), not the buggy '19:58:00-05:00'. It depends on no clock, date or network, so it fails on an assertion only while dayjs ignores the 'Z' suffix."
+        "reason": "The test uses the API and input from the issue and asserts the expected output it gives (15 and '2026-01-01T12:15:00+00:15'). It also covers '-00:15', which the issue says is broken, with -15 and '2026-01-01T11:45:00-00:15', a 15-minute offset as the issue expects. It is deterministic and fails on an assertion while the 15-hour bug is present."
       }
     },
     {
@@ -33,11 +33,11 @@
     {
       "kind": "repro",
       "attempt": 1,
-      "version": "1.9.7",
+      "version": "1.11.23",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "America/New_York",
-      "tzOffsetMinutes": 300,
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
       "tests": {
         "passed": 0,
         "failed": 1,
@@ -45,12 +45,12 @@
       },
       "failures": [
         {
-          "name": "dayjs.tz honors the Z suffix of a UTC timestamp",
+          "name": "utcOffset(\"+00:15\") and \"-00:15\" apply a 15-minute offset, not 15 hours",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-14T19:58:00-05:00'\n- '2020-12-14T14:58:00-05:00'\n               ^\n"
+          "message": "Expected values to be strictly equal:\n\n900 !== 15\n"
         }
       ],
-      "zone": "America/New_York"
+      "zone": "UTC"
     },
     {
       "kind": "repro",
@@ -58,8 +58,8 @@
       "version": "1.11.23",
       "outcome": "failed_assertion",
       "reason": "assertion_failed",
-      "tz": "America/New_York",
-      "tzOffsetMinutes": 300,
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
       "tests": {
         "passed": 0,
         "failed": 1,
@@ -67,12 +67,12 @@
       },
       "failures": [
         {
-          "name": "dayjs.tz honors the Z suffix of a UTC timestamp",
+          "name": "utcOffset(\"+00:15\") and \"-00:15\" apply a 15-minute offset, not 15 hours",
           "kind": "assertion",
-          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-14T19:58:00-05:00'\n- '2020-12-14T14:58:00-05:00'\n               ^\n"
+          "message": "Expected values to be strictly equal:\n\n900 !== 15\n"
         }
       ],
-      "zone": "America/New_York"
+      "zone": "UTC"
     },
     {
       "kind": "level",
@@ -86,9 +86,9 @@
   "gate": {
     "mode": "sonar",
     "testPr": {
-      "number": 72,
-      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/72",
-      "headSha": "282dfda596685276b6cc1763564eb1fd117adc8d",
+      "number": 29,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/29",
+      "headSha": "6031ea8c8cc010056cd454a9a697043a86eb0315",
       "outcome": "opened"
     },
     "sonar": {
@@ -102,6 +102,6 @@
     "publish": "left_open"
   },
   "nightId": "night-2026-12-20",
-  "costUsd": 0.161505,
-  "updatedAt": "2026-12-20T22:50:47.235Z"
+  "costUsd": 0.168427,
+  "updatedAt": "2026-12-20T20:31:23.972Z"
 }

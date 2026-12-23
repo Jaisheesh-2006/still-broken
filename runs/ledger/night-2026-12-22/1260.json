@@ -1,0 +1,146 @@
+{
+  "issue": 1260,
+  "title": "Timezone conversion incorrect when daylight saving in effect",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1260.test.cjs",
+  "tz": "Europe/London",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's input, '2020-07-30T12:00:00+00:00', and the same .tz() calls with format('HH:mm Z') for both zones. It asserts the expected values from the issue ('13:00 +01:00' for London, '08:00 -04:00' for New York), not the buggy output, and it doesn't depend on the clock, the machine or the network. The expectation is right: on 30 July 2020 London was on BST (+01:00) and New York on EDT (-04:00), so midday UTC is 13:00 in London and 08:00 in New York."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz converts with the daylight saving offset in effect",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '13:00 +00:00'\n- '13:00 +01:00'\n           ^\n"
+        }
+      ],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 346,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/346",
+      "headSha": "fede11e7d3152edbb4a22ac5f0382f2a23288b69",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.165613,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:37:17.090Z",
+  "updatedAt": "2026-12-22T22:37:17.090Z"
+}

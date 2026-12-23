@@ -29,6 +29,42 @@ function toCondition(raw) {
   };
 }
 
+const MAX_CONDITIONS = 10;
+const conditionText = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/**
+ * The gate conditions that failed, as the Fixer's retry and the fix record keep them. Pure.
+ * @param {unknown} conditions  sonarGate's conditions (anything else counts as []).
+ * @returns {Array<{ metric: string, actual: string|null, threshold: string|null }>}  The first 10 entries whose status is
+ *   'ERROR' or 'WARN' (the statuses that fail the gate) and whose metric is a non-empty string, in order. metric is cut
+ *   to 80 characters, actual and threshold to 40 (whitespace collapsed); a missing or non-string actual or threshold is
+ *   null. Plain JSON.
+ * @example failedConditions([{ metric: 'new_coverage', status: 'ERROR', actual: '0.0', threshold: '80' }, { metric: 'new_violations', status: 'OK', actual: '0', threshold: '0' }])
+ *   // → [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }]
+ */
+export function failedConditions(conditions) {
+  if (!Array.isArray(conditions)) return [];
+  const text = (value, max) => (typeof value === 'string' ? conditionText(value, max) : null);
+  return conditions
+    .filter((c) => (c?.status === 'ERROR' || c?.status === 'WARN') && typeof c.metric === 'string' && c.metric.trim() !== '')
+    .slice(0, MAX_CONDITIONS)
+    .map((c) => ({ metric: conditionText(c.metric, 80), actual: text(c.actual, 40), threshold: text(c.threshold, 40) }));
+}
+
+/**
+ * One failed gate condition in words, the same in the Fixer's retry_reason and in the morning report. Pure.
+ * @param {{ metric: string, actual?: string|null, threshold?: string|null }} condition  As failedConditions gives.
+ * @returns {string} '<metric> <actual> (needs <threshold>)'; 'not computed' for a null or missing actual; without
+ *   ' (needs <threshold>)' when threshold is null or missing. Whitespace collapsed.
+ * @example describeCondition({ metric: 'new_coverage', actual: '0.0', threshold: '80' })  // → 'new_coverage 0.0 (needs 80)'
+ * @example describeCondition({ metric: 'new_coverage', actual: null, threshold: null })  // → 'new_coverage not computed'
+ */
+export function describeCondition(condition) {
+  const actual = typeof condition?.actual === 'string' && condition.actual.trim() !== '' ? conditionText(condition.actual, 40) : 'not computed';
+  const threshold = typeof condition?.threshold === 'string' && condition.threshold.trim() !== '' ? ` (needs ${conditionText(condition.threshold, 40)})` : '';
+  return `${conditionText(condition?.metric, 80)} ${actual}${threshold}`;
+}
+
 /**
  * Reads the SonarQube verdict on one pull request of the fork, for its exact head commit, polling until the analysis
  * of that commit is there (the Free plan has no webhooks). The gate counts only together with the PR's open issues,

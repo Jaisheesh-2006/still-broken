@@ -1,0 +1,113 @@
+{
+  "issue": 1383,
+  "title": "Correct output of timezone (\"z\") for CET/CEST",
+  "verdict": "duplicate",
+  "reason": "same_bug",
+  "proofFile": "runs/proofs/night-2026-12-21/1383.test.cjs",
+  "tz": "Etc/GMT-2",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's own setup: 2022-05-22 11:00 UTC, the reporter's CEST zone (pinned with tz('Europe/Berlin'), because Etc/GMT-2 has no CEST name), a 24-hour locale that gives '13:00', and the 'LT z' format. It asserts the output the reporter expects, '13:00 CEST', rather than the buggy 'GMT+2', so it fails on the assertion while the bug is present. The time is fixed and nothing depends on the clock, the machine or the network; I could not check the dayjs source because it isn't installed in this work folder, so this verdict comes from reading the test against the issue."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"LT z\") gives CEST instead of GMT+2 for 2022-05-22 11:00 UTC",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'13:00 GMT+2'"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"LT z\") gives CEST instead of GMT+2 for 2022-05-22 11:00 UTC",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to:\n\n'13:00 GMT+2'"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 1154,
+      "same": true,
+      "reason": "Both failures come from the timezone plugin's offsetName: the `z` token asks Intl.DateTimeFormat('en-US', {timeZoneName: 'short'}) for the zone name, and en-US has no short names outside US zones, so you get 'GMT+5:30' for Asia/Kolkata and 'GMT+2' for Europe/Berlin while `zzz` (long) works. One change to how the plugin gets short zone names, such as mapping zones to their abbreviations, would fix both.",
+      "latest": "1.11.23"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": 1154,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 212,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/212",
+      "headSha": "93fba8ea63cee2fbb7f632177afd3ebe030e01e9",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.425251,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:17:17.067Z",
+  "updatedAt": "2026-12-22T01:37:41.303Z"
+}

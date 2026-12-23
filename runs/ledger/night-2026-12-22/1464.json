@@ -1,0 +1,141 @@
+{
+  "issue": 1464,
+  "title": "Wrong return type of Duration seconds function",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1464.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test calls the same API with the same input as the issue (`dayjs.duration('PT30S').seconds()`) and asserts the expected behaviour, a number, so it fails on an assertion while the bug is present. The expected value 30 comes straight from the issue's input `PT30S`, which is the only value a fix could return, and nothing depends on the date, clock, machine or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "duration(\"PT30S\").seconds() returns a number",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'string' !== 'number'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.2",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 364,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/364",
+      "headSha": "af2b5798a5efc206f2884ed160a8630c4eb34ec1",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.158706,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T23:30:42.011Z",
+  "updatedAt": "2026-12-22T23:30:42.011Z"
+}

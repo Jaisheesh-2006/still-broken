@@ -1,0 +1,135 @@
+{
+  "issue": 2136,
+  "title": "dayjs(string, formats) mutates passed array of formats",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21k/2136.test.cjs",
+  "tz": "Etc/GMT-4",
+  "versions": {
+    "reported": "1.9.0",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:missing_plugin:customParseFormat",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ <ref *1> [\n- [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': [Circular *1]\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test makes the same call as the issue, dayjs('22.11.2022', ['DD-MM-YYYY', 'DD.MM.YYYY']), and asserts the issue's expected output: the array contents are unchanged and its keys stay ['0', '1']. It fails on an assertion while the extra 'date' and 'args' keys are written to the array, passes once they are not, and does not depend on the clock, time zone or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.0",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-4",
+      "tzOffsetMinutes": -240,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': 'DD-MM-YYYY'\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT-4"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-4",
+      "tzOffsetMinutes": -240,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(string, formats) does not mutate the passed array of formats",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'DD-MM-YYYY',\n    'DD.MM.YYYY',\n+   args: [Arguments] {\n+     '0': '22.11.2022',\n+     '1': 'DD-MM-YYYY'\n+   },\n+   date: '22.11.2022'\n  ]\n"
+        }
+      ],
+      "zone": "Etc/GMT-4"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 145,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/145",
+      "headSha": "a61d6cb166c23b53a7cec9888a686428ac8fbdce",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.21918300000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T18:04:34.907Z",
+  "updatedAt": "2026-12-21T18:04:34.907Z"
+}

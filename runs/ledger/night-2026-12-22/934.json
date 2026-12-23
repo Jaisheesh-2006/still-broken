@@ -1,0 +1,106 @@
+{
+  "issue": 934,
+  "title": "Dayjs does not preserve timezone information when serializing to JSON string",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/934.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.28",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and API, and takes its expected value from the issue: JSON.stringify of dayjs('2019-11-26T17:28:35.518+03:00') should be '\"2019-11-26T17:28:35.518+03:00\"'. It fails on that assertion while the reported behaviour is present, and does not depend on the clock, the machine or the network. The report is mistaken, though: dayjs's toJSON returns toISOString() in UTC on purpose, like Date.prototype.toJSON and moment's default. The reporter is really asking how to override that (moment's fn.toJSON workaround), not reporting a defect."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.28",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "JSON.stringify keeps the timezone offset of the parsed string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '\"2019-11-26T14:28:35.518Z\"'\n- '\"2019-11-26T17:28:35.518+03:00\"'\n                ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "JSON.stringify keeps the timezone offset of the parsed string",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '\"2019-11-26T14:28:35.518Z\"'\n- '\"2019-11-26T17:28:35.518+03:00\"'\n                ^\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 335,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/335",
+      "headSha": "e06c27ec49b6478cea4b7b37a08a7d6e3d026586",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.169958,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:00:36.652Z",
+  "updatedAt": "2026-12-22T22:00:36.652Z"
+}

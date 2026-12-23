@@ -1,0 +1,136 @@
+{
+  "issue": 2436,
+  "title": "dayjs().format('x')  result output x characters",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/2436.test.cjs",
+  "tz": "Etc/GMT-8",
+  "versions": {
+    "reported": "1.11.9",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:expected_not_in_issue,no_expected_from_issue",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"x\") returns the Unix timestamp in milliseconds",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'x'\n- '1693555936468'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test uses the issue's exact API and both inputs, and checks the expected millisecond timestamp. Both inputs carry an explicit offset, so the result does not depend on the clock or time zone, and the test is faithful. However, in dayjs the 'x' token only works with the AdvancedFormat plugin, and core dayjs prints unknown tokens as literal text. The reporter did not load the plugin, so the output 'x' is correct and the expected behaviour is a misreading."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.9",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"x\") returns the Unix timestamp in milliseconds, not \"x\"",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 'x'"
+        }
+      ],
+      "zone": "Etc/GMT-8"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-8",
+      "tzOffsetMinutes": -480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "format(\"x\") returns the Unix timestamp in milliseconds, not \"x\"",
+          "kind": "assertion",
+          "message": "Expected \"actual\" to be strictly unequal to: 'x'"
+        }
+      ],
+      "zone": "Etc/GMT-8"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 298,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/298",
+      "headSha": "cb84553462e8e981329ce54c3ca37297634f0aa6",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.22594599999999998,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:53:27.079Z",
+  "updatedAt": "2026-12-22T18:53:27.079Z"
+}

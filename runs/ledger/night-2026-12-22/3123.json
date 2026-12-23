@@ -1,0 +1,126 @@
+{
+  "issue": 3123,
+  "title": "dayjs.tz(ms, 'UTC').startOf('day') returns prior-day UTC midnight on hosts with DST",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/3123.test.cjs",
+  "tz": "America/Los_Angeles",
+  "versions": {
+    "reported": "1.11.21",
+    "latest": "1.11.23",
+    "fix": "1.11.22"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input (2024-11-03T23:00Z through dayjs.tz(ms, 'UTC').startOf('day')) and asserts the expected value the issue writes, 2024-11-03T00:00:00.000Z. That assertion fails with the reported buggy output 2024-11-02T23:00Z in America/Los_Angeles. The value 1730592000000 is that same expected ISO timestamp, and the control assertions on dayjs.utc follow the issue's own statement that the UTC plugin gives the correct result."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.21",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(ms, \"UTC\").startOf(\"day\") returns the UTC midnight of the same day",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2024-11-02T23:00:00.000Z'\n- '2024-11-03T00:00:00.000Z'\n            ^\n"
+        }
+      ],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.21",
+      "firstGood": "1.11.22",
+      "probes": [
+        {
+          "version": "1.11.22",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 301,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/301",
+      "headSha": "a2ed163759f1bde3d3248c3d26ed737c9aaeba7d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.181463,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T19:01:17.969Z",
+  "updatedAt": "2026-12-22T19:01:17.969Z"
+}

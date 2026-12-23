@@ -1,0 +1,156 @@
+{
+  "issue": 2266,
+  "title": "Setting minute make hour invalid",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/trial-2026-12-21k/2266.test.cjs",
+  "tz": "Etc/GMT-3",
+  "versions": {
+    "reported": "1.11.7",
+    "latest": "1.11.23",
+    "fix": "1.11.12"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact call chain (dayjs().tz('Europe/Dublin') then .minute(0)) and format string, freezes the clock at the reported instant, and asserts the issue's stated initial value and its expected 2023-03-23T10:00:09+00:00Z. In Etc/GMT-3 the reported bug would give 07:00:09 and fail the final assertion, so the test is deterministic and targets only the reported behaviour."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "minute(0) on a Europe/Dublin tz instance changes only the minute",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2023-03-23T07:00:09+00:00Z'\n- '2023-03-23T10:00:09+00:00Z'\n              ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.7",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Dublin",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Dublin"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.11",
+      "firstGood": "1.11.12",
+      "probes": [
+        {
+          "version": "1.11.15",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.13",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 146,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/146",
+      "headSha": "f4d328229d58963a6bb5361a191528c1d8c02b24",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.17984,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T18:07:41.429Z",
+  "updatedAt": "2026-12-21T18:07:41.429Z"
+}

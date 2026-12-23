@@ -1,32 +1,10 @@
-import { execFile } from 'node:child_process';
 import path from 'node:path';
-import { minimalEnv } from './worktree.js';
+import { defaultRun, minimalEnv } from './worktree.js';
 
 /** Where the fork's own ESLint lives, relative to the fork clone (eslint 4's command-line entry). */
 export const FORK_ESLINT_BIN = ['node_modules', 'eslint', 'bin', 'eslint.js'];
 
 const DEFAULT_TIMEOUT_MS = 120_000;
-
-/**
- * Starts `file` with an argument array (never a shell), writes options.input to its stdin, and resolves for every
- * exit, like worktree.js's defaultRun: { code: 0 | <exit code> | null (killed or timed out), stdout, stderr }.
- * Rejects only when the process could not be started.
- */
-function runWithInput(file, args, options) {
-  const { input = '', ...rest } = options;
-  return new Promise((resolve, reject) => {
-    const child = execFile(file, args, { ...rest, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
-      const out = String(stdout ?? '');
-      const err = String(stderr ?? '');
-      if (!error) return resolve({ code: 0, stdout: out, stderr: err });
-      if (typeof error.code === 'number') return resolve({ code: error.code, stdout: out, stderr: err });
-      if (error.killed || error.signal) return resolve({ code: null, stdout: out, stderr: err || String(error.signal ?? 'killed') });
-      return reject(error);
-    });
-    child.stdin?.on('error', () => {});
-    child.stdin?.end(input, 'utf8');
-  });
-}
 
 function firstLine(text) {
   return String(text ?? '').trim().split(/\r?\n/, 1)[0] ?? '';
@@ -53,7 +31,9 @@ function isRelativeForkPath(p) {
  * @param {string} input.forkDir  Absolute path of the fork clone (config.forkDir), with node_modules installed.
  * @param {string} [input.nodeExe=process.execPath]  Absolute path of node.
  * @param {(file: string, args: string[], options: object) => Promise<{ code: number|null, stdout: string, stderr: string }>}
- *   [input.run]  Process runner; options.input is written to the child's stdin. Default: execFile with an argument array.
+ *   [input.run=defaultRun]  Process runner; it must write options.input to the child's stdin and close it, as worktree.js's
+ *   defaultRun does (the default). A runner that leaves stdin open makes ESLint wait until the timeout kills it
+ *   (night-2026-12-21's fix pass: 'eslint_failed:null:SIGTERM' on all 27 fixes).
  * @param {number} [input.timeoutMs=120000]  Positive integer.
  * @returns {Promise<{ ok: boolean, text: string, fixed: boolean,
  *   errors: Array<{ rule: string, line: number|null, column: number|null, message: string }> }>}  Plain JSON.
@@ -73,7 +53,7 @@ function isRelativeForkPath(p) {
  *   //     errors: [{ rule: 'no-unused-vars', line: 1, column: 7, message: "'unused' is assigned a value but never used." }] }
  */
 export async function lintForkTest(input) {
-  const { text, path: file, forkDir, nodeExe = process.execPath, run = runWithInput, timeoutMs = DEFAULT_TIMEOUT_MS } = input ?? {};
+  const { text, path: file, forkDir, nodeExe = process.execPath, run = defaultRun, timeoutMs = DEFAULT_TIMEOUT_MS } = input ?? {};
   if (typeof text !== 'string' || text.trim() === '') throw new TypeError('text must be a non-empty string');
   if (!isRelativeForkPath(file)) throw new TypeError('path must be a relative /-separated fork path');
   if (typeof forkDir !== 'string' || !path.isAbsolute(forkDir)) throw new TypeError('forkDir must be an absolute path');

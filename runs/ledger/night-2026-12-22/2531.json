@@ -1,0 +1,106 @@
+{
+  "issue": 2531,
+  "title": "add method with a duration with a fractional second gets rounded up",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/2531.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's three additions (1.5 seconds added as a duration, as milliseconds and as seconds) on a fixed UTC date, and asserts both diffs equal 0, which is the result the issue expects. While the bug is present it fails on an assertion, and nothing in it depends on the clock or the machine."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add with a fractional-second duration matches adding the same ms or seconds",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add with a fractional-second duration matches adding the same ms or seconds",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 285,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/285",
+      "headSha": "5ba9fd9ed82559c2c2a0ba3369b33d4230ed48f5",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.184118,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:14:43.691Z",
+  "updatedAt": "2026-12-22T18:14:43.691Z"
+}

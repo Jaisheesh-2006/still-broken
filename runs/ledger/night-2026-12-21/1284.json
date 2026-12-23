@@ -1,0 +1,106 @@
+{
+  "issue": 1284,
+  "title": "format dayjs utc object with current timezone",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1284.test.cjs",
+  "tz": "Etc/GMT-3",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test faithfully checks what the issue asks for. It mocks the clock so `fromNow` gives '16 minutes ago', then expects `format()` and `format('LLL')` of the `dayjs.utc` date to match the same instant in local time. In Etc/GMT-3 it fails on an assertion ('…23:30:00Z' / '11:30 PM' against '…02:30:00+03:00' / '2:30 AM'). But what the reporter expects is wrong: a `dayjs.utc` object is meant to format in UTC, `fromNow` is the same in every zone, and local formatting is already available through `.local()` or `.tz()`, so the behaviour is by design."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "absolute format of a dayjs.utc date is as current-timezone aware as fromNow",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-20T23:30:00Z'\n- '2020-12-21T02:30:00+03:00'\n            ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-3",
+      "tzOffsetMinutes": -180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "absolute format of a dayjs.utc date is as current-timezone aware as fromNow",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-12-20T23:30:00Z'\n- '2020-12-21T02:30:00+03:00'\n            ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-3"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 206,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/206",
+      "headSha": "d4275f13119068e8ccca2b2c71d6896472ae1ac2",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.230483,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T22:58:16.317Z",
+  "updatedAt": "2026-12-21T22:58:16.317Z"
+}

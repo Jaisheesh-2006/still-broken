@@ -7,9 +7,9 @@ import { projectDirs } from '../cli/common.js';
 import { checkFormatPlugin, checkProofSource, checkTest } from '../tools/check_test.js';
 import { fetchIssue } from '../tools/fetch_issues.js';
 import { PROBE_OUTCOMES, findFixVersion } from '../tools/find_fix_version.js';
-import { groupDuplicates } from '../tools/group_duplicates.js';
 import { installVersion, npmVersions } from '../tools/install_version.js';
-import { listRecords, writeRecord } from '../tools/ledger.js';
+import { nightLedgerDir, writeRecord } from '../tools/ledger.js';
+import { lessonsFileFor, recallLesson } from '../tools/lessons.js';
 import { pickCandidates } from '../tools/pick_candidates.js';
 import { runRepro } from '../tools/run_repro.js';
 import { isNightId } from '../tools/log.js';
@@ -49,15 +49,15 @@ export const STEP_IDS = Object.freeze([
   'scout', 'reproducer', 'check_test', 'open_pr', 'sonar_gate', 'examiner', 'sceptic', 'judge', 'publish', 'clerk',
 ]);
 
-/** Shown in records: verdicts are found by npm version only, because bisect_commit is not built yet. */
-export const VERSION_LEVEL_NOTE = 'version level: commit bisect not built, so no fixing commit is named';
+/** Shown in already_fixed records: the night finds the fixing version; the bisect pass, run after it, replaces this note. */
+export const VERSION_LEVEL_NOTE = 'version level: npm run bisect has not looked for the fixing commit yet';
 
 /** The real modules every step uses; deps.tools replaces any of them (tests pass fakes). */
 export const REAL_STEP_TOOLS = Object.freeze({
   fetchIssue, npmVersions, pickCandidates, prepareWorktree, resetWorktree, buildReproducerPrompt, runTirion,
-  parseReproducerResult, checkProofSource, checkFormatPlugin, checkTest, installVersion, runRepro, findFixVersion, groupDuplicates,
-  listRecords, buildScepticPrompt, parseScepticResult, decideVerdict, writeRecord, toForkTest, lintForkTest, openPr,
-  sonarGate, mergeRegressionPr, closePr, closeStalePr, sonarCoverage,
+  parseReproducerResult, checkProofSource, checkFormatPlugin, checkTest, installVersion, runRepro, findFixVersion,
+  buildScepticPrompt, parseScepticResult, decideVerdict, writeRecord, toForkTest, lintForkTest, openPr,
+  sonarGate, mergeRegressionPr, closePr, closeStalePr, sonarCoverage, recallLesson,
 });
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -73,7 +73,7 @@ function sha256(text) {
  * Checks the step configuration and fills its defaults. Pure. Throws only for misconfiguration.
  *
  * @param {object} config
- * @param {string} config.root          Absolute project root: ledger `<root>/runs/ledger`, cache `<root>/.cache`,
+ * @param {string} config.root          Absolute project root: ledger `<root>/runs/ledger/<nightId>`, cache `<root>/.cache`,
  *   proofsDir `<root>/proofs` (the committed proofs of `npm run record`; the night never writes there: the Clerk writes
  *   to nightProofPath, under runs/).
  * @param {string} [config.forkDir=DEFAULT_FORK_DIR]  Absolute path of the dayjs fork clone.
@@ -104,7 +104,8 @@ function sha256(text) {
  *   forbidden edit is refused before it happens and logged to refusalsFileFor(root, nightId).
  * @param {string} [config.nodeExe=process.execPath]  Absolute: the node that runs the hook.
  * @returns {object} A new object with every field above set (token stays undefined when not given), plus
- *   ledgerDir, cacheDir and proofsDir (absolute, from root).
+ *   ledgerRoot (`<root>/runs/ledger`, every night's folder), ledgerDir (this night's own folder in it,
+ *   `<root>/runs/ledger/<nightId>`: a night never overwrites another night's records), cacheDir and proofsDir (absolute).
  * @throws {TypeError} when config is not an object; root, forkDir, workRoot or tirionExe is not an absolute path;
  *   nightId is missing or invalid ('invalid nightId: <value>'); a model or providerProfile is not a non-empty string; the two models are equal ('reproducerModel and
  *   scepticModel must differ'); costCapUsd is not a positive finite number; a timeout or max-requests value is not a
@@ -113,7 +114,8 @@ function sha256(text) {
  *   wait is not a positive integer; nodeExe is not absolute.
  * @example checkStepConfig({ root: 'C:\\repo', tirionExe: 'C:\\t\\tirion.exe', nightId: 'night-2026-12-21', reproducerModel: 'claude-opus-5-5', scepticModel: 'claude-sonnet-5-5', costCapUsd: 1 })
  *   // → { root: 'C:\\repo', forkDir: DEFAULT_FORK_DIR, workRoot: DEFAULT_WORK_ROOT, providerProfile: 'claude-plan',
- *   //     reproducerTimeoutSec: 900, scepticTimeoutSec: 300, ..., ledgerDir: 'C:\\repo\\runs\\ledger', ... }
+ *   //     reproducerTimeoutSec: 900, scepticTimeoutSec: 300, ..., ledgerRoot: 'C:\\repo\\runs\\ledger',
+ *   //     ledgerDir: 'C:\\repo\\runs\\ledger\\night-2026-12-21', ... }
  * @example checkStepConfig({ ..., reproducerModel: 'm', scepticModel: 'm' })  // throws TypeError('reproducerModel and scepticModel must differ')
  */
 export function checkStepConfig(config) {
@@ -146,8 +148,8 @@ export function checkStepConfig(config) {
     if (!isPositiveInt(out[key])) throw new TypeError(`${key} must be a positive integer`);
   }
   if (!isAbsolute(out.nodeExe)) throw new TypeError('nodeExe must be an absolute path');
-  const { ledgerDir, cacheDir, proofsDir } = projectDirs(out.root);
-  return { ...out, ledgerDir, cacheDir, proofsDir };
+  const { ledgerDir: ledgerRoot, cacheDir, proofsDir } = projectDirs(out.root);
+  return { ...out, ledgerRoot, ledgerDir: nightLedgerDir(ledgerRoot, out.nightId), cacheDir, proofsDir };
 }
 
 /**
@@ -247,12 +249,48 @@ function toPlainJson(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function clip(text, max = 300) {
+/**
+ * Text as one log line shows it: whitespace collapsed to single spaces, trimmed, cut to `max` characters plus '…'. Pure.
+ * @param {unknown} text  null and undefined count as ''.
+ * @param {number} [max=300]
+ * @returns {string}
+ * @example clip('a\n b')  // → 'a b'
+ */
+export function clip(text, max = 300) {
   const line = String(text ?? '').replace(/\s+/g, ' ').trim();
   return line.length > max ? `${line.slice(0, max)}…` : line;
 }
 
 const costOf = (result) => (typeof result?.costUsd === 'number' && Number.isFinite(result.costUsd) && result.costUsd >= 0 ? result.costUsd : 0);
+
+/** The most characters of an earlier night's test the Reproducer is shown. */
+const MAX_EARLIER_TEST = 4000;
+
+/**
+ * What an earlier night learned about an issue it could not reproduce, with that night's last test: { lesson, note }.
+ * A memory that can't be read never stops an issue: it gives no lesson and a note for the log.
+ */
+async function lessonFor(issue, { config, tools, now }) {
+  let found;
+  try {
+    found = await tools.recallLesson({ file: lessonsFileFor(config.root), issue, notFrom: config.nightId, now });
+  } catch {
+    return { lesson: null, note: ', lesson unreadable' };
+  }
+  if (!isPlainObject(found)) return { lesson: null, note: '' };
+  let earlierTest = null;
+  if (typeof found.proofFile === 'string' && found.proofFile.startsWith('runs/proofs/') && !found.proofFile.split('/').includes('..')) {
+    try {
+      earlierTest = (await readFile(path.join(config.root, found.proofFile), 'utf8')).slice(0, MAX_EARLIER_TEST);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  return {
+    lesson: { nightId: found.nightId, reason: found.reason, attempts: found.attempts, earlierTest },
+    note: `, recheck of ${found.nightId}`,
+  };
+}
 
 /**
  * Scout (code): reads the issue (cached), the published dayjs versions, and the version the issue reports.
@@ -262,7 +300,8 @@ const costOf = (result) => (typeof result?.costUsd === 'number' && Number.isFini
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ outcome: 'ready'|'not_checked', issue: { number: number, title: string, body: string }|null,
  *   reportedVersion: string|null, versionSource: 'issue_text'|'release_at_creation'|null, latestVersion: string|null,
- *   tz: string, zones: string[], reason: string|null, summary: string }>}  Plain JSON. tz = deps.config.tz (default
+ *   tz: string, zones: string[], lesson: { nightId: string, reason: string, attempts: string[], earlierTest: string|null }|null,
+ *   reason: string|null, summary: string }>}  Plain JSON. tz = deps.config.tz (default
  *   'UTC'). zones = runZones({ base: tz, text: title + '\n' + body }): up to 3 zones the issue writes by name or as a UTC offset,
  *   then tz last (PLAN.md Phase 3 fix 1); [tz] when the issue is unavailable.
  *   1. tools.fetchIssue({ number, token, fetch, cacheDir, now }) gives no issue (outcome 'not_found', or
@@ -271,8 +310,12 @@ const costOf = (result) => (typeof result?.costUsd === 'number' && Number.isFini
  *   3. tools.pickCandidates({ issues: [issue], npm }) drops it → 'not_checked', reason 'dropped:<its reason>' (or
  *      'dropped:not_picked' when neither list holds it), reportedVersion null.
  *   4. Otherwise 'ready' with the candidate's reportedVersion and versionSource, reason null.
- *   summary: 'ready <reported> (<source>), latest <latest>' (plus ', zones <a>,<b>' when there is more than one zone)
- *   or 'not_checked <reason>'.
+ *   5. A ready issue's lesson: tools.recallLesson({ file: lessonsFileFor(root), issue, notFrom: nightId, now }), i.e. why an
+ *      earlier night could not reproduce it. null when there is none (and always for 'not_checked'). earlierTest: the first
+ *      4000 characters of <root>/<the lesson's proofFile> when it is under runs/proofs/ and exists, else null. A
+ *      recallLesson that rejects gives lesson null: a broken memory never stops an issue.
+ *   summary: 'ready <reported> (<source>), latest <latest>' (plus ', zones <a>,<b>' when there is more than one zone, then
+ *   ', recheck of <nightId>' with a lesson, or ', lesson unreadable' when recallLesson rejected) or 'not_checked <reason>'.
  * @throws {TypeError} when issue is not a positive integer. fetchIssue / npmVersions rejections (network down and no
  *   cache) pass through, so the step's retry runs it again.
  * @example await scoutStep({ issue: 929 }, deps)
@@ -286,7 +329,7 @@ export async function scoutStep(args, deps) {
   const { config, tools, now } = deps;
   const tz = config.tz;
   const notChecked = (reason, found, latestVersion, zones = [tz]) => ({
-    outcome: 'not_checked', issue: found, reportedVersion: null, versionSource: null, latestVersion, tz, zones, reason,
+    outcome: 'not_checked', issue: found, reportedVersion: null, versionSource: null, latestVersion, tz, zones, lesson: null, reason,
     summary: `not_checked ${reason}`,
   });
   const fetched = await tools.fetchIssue({ number: issue, token: config.token, fetch: config.fetch, cacheDir: config.cacheDir, now });
@@ -301,11 +344,12 @@ export async function scoutStep(args, deps) {
     const drop = picked.dropped.find((d) => d.number === issue);
     return notChecked(`dropped:${drop?.reason ?? 'not_picked'}`, found, latestVersion, zones);
   }
+  const { lesson, note } = await lessonFor(issue, deps);
   return {
     outcome: 'ready', issue: found, reportedVersion: candidate.reportedVersion, versionSource: candidate.versionSource,
-    latestVersion, tz, zones, reason: null,
+    latestVersion, tz, zones, lesson, reason: null,
     summary: `ready ${candidate.reportedVersion} (${candidate.versionSource}), latest ${latestVersion}`
-      + `${zones.length > 1 ? `, zones ${zones.join(',')}` : ''}`,
+      + `${zones.length > 1 ? `, zones ${zones.join(',')}` : ''}${note}`,
   };
 }
 
@@ -351,9 +395,9 @@ async function isNonEmptyFile(file) {
  *   2. When it was 'reused' (attempt 2, or a rerun after a crash), tools.resetWorktree({ dir, run? }) first; not
  *      'clean' → 'no_proof', reason 'worktree_dirty:<its reason>'.
  *   3. tools.buildReproducerPrompt({ issue: scout.issue, reportedVersion, latestVersion, retryReason, tz, zones,
- *      notFoundValues, sonarFindings, lintFindings }), where retryReason = judge.reason on attempt 2, else null; zones =
- *      scout.zones (or [tz] when missing); notFoundValues = judge.notFound, sonarFindings = judge.sonarFindings and
- *      lintFindings = judge.lintFindings on attempt 2 when each is an array, else [].
+ *      notFoundValues, sonarFindings, lintFindings, crashErrors, lesson: scout.lesson ?? null }), where retryReason = judge.reason on attempt 2, else null; zones =
+ *      scout.zones (or [tz] when missing); notFoundValues = judge.notFound, sonarFindings = judge.sonarFindings,
+ *      lintFindings = judge.lintFindings and crashErrors = judge.crashErrors on attempt 2 when each is an array, else [].
  *   4. tools.runTirion({ role: 'reproducer', issue, nightId, cwd: dir, prompt, model: reproducerModel, providerProfile,
  *      timeoutSec: reproducerTimeoutSec, maxRequests: reproducerMaxRequests, costCapUsd, tirionExe, signal }), plus,
  *      with config.guardHook, hooksConfig = hooksConfigFor({ role: 'reproducer', issue, worktree: dir, logFile:
@@ -418,10 +462,11 @@ export async function reproducerStep(args, deps, ctx) {
   const notFoundValues = Array.isArray(judge?.notFound) ? judge.notFound : [];
   const sonarFindings = Array.isArray(judge?.sonarFindings) ? judge.sonarFindings : [];
   const lintFindings = Array.isArray(judge?.lintFindings) ? judge.lintFindings : [];
+  const crashErrors = Array.isArray(judge?.crashErrors) ? judge.crashErrors : [];
   const prompt = tools.buildReproducerPrompt({
     issue: scout.issue, reportedVersion: scout.reportedVersion, latestVersion: scout.latestVersion, retryReason, tz: scout.tz,
     zones: Array.isArray(scout.zones) && scout.zones.length > 0 ? scout.zones : [scout.tz], notFoundValues, sonarFindings,
-    lintFindings,
+    lintFindings, crashErrors, lesson: isPlainObject(scout.lesson) ? toPlainJson(scout.lesson) : null,
   });
   const hooks = config.guardHook ? {
     hooksConfig: hooksConfigFor({
@@ -794,8 +839,8 @@ async function chooseVerdictZone({ scout, rep, check, attempt }, deps) {
 
 /**
  * Examiner (code): runs the proof on the reported version (today's run comes from check_test), searches for the first
- * fixed version, and checks the ledger for a duplicate. Verdicts stay at version level: bisect_commit is not built,
- * so commit and failingLine are always null for now.
+ * fixed version. Verdicts stay at version level here: the fixing commit comes from the bisect pass and duplicates from the
+ * duplicate check, both the morning after, so duplicateOf, commit and failingLine are always null.
  *   1. The zone (PLAN.md Phase 3 fix 1; the same code as open_pr's zone, so the fork test and the record agree): the
  *      proof runs on the reported version in each zone of scout.zones (or
  *      [scout.tz]) in order, the issue's zones first and the base zone scout.tz last, and the first zone where that
@@ -812,18 +857,16 @@ async function chooseVerdictZone({ scout, rep, check, attempt }, deps) {
  *      proofSha256, zone),
  *      as { issue, proofSha256, saved: { <version>: <outcome> } }, and passed back as `saved`, so a rerun of the step
  *      after a crash repeats no probe. A saved file for another proof is never read (the name holds the proof's hash).
- *   3. tools.groupDuplicates over tools.listRecords({ dir: ledgerDir }) without this issue, plus
- *      { issue, commit: null, failingLine: null }; duplicateOf = its duplicateOf[issue] or null.
  * @param {{ issue: number, scout: object, rep: object, check: object }} args  check: checkTestStep's output for the
  *   same attempt, with ok true.
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ attempt: number, reported: object|null, latest: object, fixVersion: string|null,
  *   fixSearch: null|{ outcome: 'found'|'not_monotonic'|'crashed'|'install_failed', lastBad: string, firstGood: string,
- *     probes: Array<{ version: string, outcome: string, saved: boolean }> }, duplicateOf: number|null, commit: null,
+ *     probes: Array<{ version: string, outcome: string, saved: boolean }> }, duplicateOf: null, commit: null,
  *   failingLine: null, level: 'version', tz: string, zoneRuns: object[], notes: string[], summary: string }>}
  *   reported / latest: run summaries as in check_test, in the chosen zone. zoneRuns: the reported runs of every other
  *   zone tried, in zone order (not chosen; with no zone failing that is every issue zone; [] with one zone). summary: 'reported <outcome|not_run>, latest <outcome>' plus
- *   ', fix <version>' and ', duplicate of #<n>' when found, and ', zone <tz>' when tz is not the base zone.
+ *   ', fix <version>' when found, and ', zone <tz>' when tz is not the base zone.
  * @example // #1272, zones ['America/New_York', 'UTC']: the proof fails in UTC on both versions; in America/New_York it
  *   // fails on 1.9.7 and passes today → tz 'America/New_York', fixVersion found by probes run in America/New_York,
  *   // summary 'reported failed_assertion, latest passed, fix 1.10.5, zone America/New_York'
@@ -872,17 +915,13 @@ export async function examinerStep(args, deps) {
     if (found.outcome !== 'found') notes.push(`fix_search:${found.outcome}:after ${found.lastBad}, by ${found.firstGood}`);
   }
 
-  const others = (await tools.listRecords({ dir: config.ledgerDir })).filter((r) => r.issue !== issue);
-  const grouped = tools.groupDuplicates([...others, { issue, commit: null, failingLine: null }]);
-  const duplicateOf = grouped.duplicateOf[issue] ?? null;
-
   const summary = [
     `reported ${reported?.outcome ?? 'not_run'}`, `latest ${latest.outcome}`,
-    ...(fixVersion ? [`fix ${fixVersion}`] : []), ...(duplicateOf ? [`duplicate of #${duplicateOf}`] : []),
+    ...(fixVersion ? [`fix ${fixVersion}`] : []),
     ...(chosen === base ? [] : [`zone ${tz}`]),
   ].join(', ');
   return {
-    attempt, reported, latest, fixVersion, fixSearch, duplicateOf, commit: null, failingLine: null, level: 'version',
+    attempt, reported, latest, fixVersion, fixSearch, duplicateOf: null, commit: null, failingLine: null, level: 'version',
     tz, zoneRuns, notes, summary,
   };
 }
@@ -900,24 +939,25 @@ export async function examinerStep(args, deps) {
  * providerProfile, timeoutSec: scepticTimeoutSec, maxRequests: scepticMaxRequests, costCapUsd, tirionExe, signal })
  * and tools.parseScepticResult. When that gives no valid answer (timeout, failed, schema_invalid), the same call is made
  * once more (SCEPTIC_TRIES 2, same session; not when signal is already aborted). Still no valid answer → outcome is
- * the last call's, veto false, reason 'sceptic_<outcome>:<reason>'. A failure is never a veto (#1137 lost its retry to
+ * the last call's, veto false, mistakenReport false, reason 'sceptic_<outcome>:<reason>'. A failure is never a veto (#1137 lost its retry to
  * one) and never a pass: the judge sees the outcome and ends the issue as could_not_reproduce 'sceptic_failed'.
  * @param {{ issue: number, scout: object, rep: object, exam: object, check?: object|null }} args  exam: examinerStep's
  *   output, same attempt; check: checkTestStep's output.
  * @param {ReturnType<typeof createStepDeps>} deps
  * @param {{ signal?: AbortSignal }} [ctx]
  * @returns {Promise<{ attempt: number, skipped: boolean, outcome: 'ok'|'timeout'|'failed'|'schema_invalid'|'skipped',
- *   veto: boolean, reason: string, costUsd: number, modelRequests: number|null, summary: string }>}
- *   skipped: outcome 'skipped', veto false, reason 'not_needed:<decideVerdict reason>', costUsd 0. costUsd and
+ *   mistakenReport: boolean, veto: boolean, reason: string, costUsd: number, modelRequests: number|null, summary: string }>}
+ *   mistakenReport: the Sceptic's answer, true only for a valid answer that says so; it changes neither the veto nor the summary.
+ *   skipped: outcome 'skipped', mistakenReport false, veto false, reason 'not_needed:<decideVerdict reason>', costUsd 0. costUsd and
  *   modelRequests are summed over the calls made (modelRequests null when no call reported any).
  *   summary: 'skipped <reason>', 'veto: <reason>', 'no veto: <reason>' or 'no answer: <reason>' (both calls failed;
  *   reason clipped to 300 characters), then requestsTag(modelRequests) for a Tirion call.
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; exam missing or of another attempt.
  * @example await scepticStep({ issue: 929, scout, rep, exam }, deps, { signal })
- *   // → { attempt: 1, skipped: false, outcome: 'ok', veto: false, reason: 'Faithful to the report.', costUsd: 0.05, ... }
- * @example // latest crashed → { skipped: true, outcome: 'skipped', veto: false, reason: 'not_needed:crashed_latest', costUsd: 0, ... }
+ *   // → { attempt: 1, skipped: false, outcome: 'ok', mistakenReport: false, veto: false, reason: 'Faithful to the report.', costUsd: 0.05, ... }
+ * @example // latest crashed → { skipped: true, outcome: 'skipped', mistakenReport: false, veto: false, reason: 'not_needed:crashed_latest', costUsd: 0, ... }
  * @example // the first call fails, the second answers → as if only the second had run, with both calls' cost
- * @example // Tirion timed out twice → { outcome: 'timeout', veto: false, reason: 'sceptic_timeout:exit_143', summary: 'no answer: sceptic_timeout:exit_143', ... }
+ * @example // Tirion timed out twice → { outcome: 'timeout', mistakenReport: false, veto: false, reason: 'sceptic_timeout:exit_143', summary: 'no answer: sceptic_timeout:exit_143', ... }
  */
 export async function scepticStep(args, deps, ctx) {
   const { issue, scout, rep } = args ?? {};
@@ -932,7 +972,10 @@ export async function scepticStep(args, deps, ctx) {
   });
   if (!pre.final || pre.verdict === 'duplicate') {
     const reason = `not_needed:${pre.reason}`;
-    return { attempt, skipped: true, outcome: 'skipped', veto: false, reason, costUsd: 0, modelRequests: null, summary: `skipped ${reason}` };
+    return {
+      attempt, skipped: true, outcome: 'skipped', mistakenReport: false, veto: false, reason, costUsd: 0, modelRequests: null,
+      summary: `skipped ${reason}`,
+    };
   }
   const cwd = path.join(config.workRoot, `issue-${issue}-sceptic`);
   await mkdir(cwd, { recursive: true });
@@ -963,7 +1006,7 @@ export async function scepticStep(args, deps, ctx) {
   let verb = 'no answer';
   if (answered) verb = veto ? 'veto' : 'no veto';
   return {
-    attempt, skipped: false, outcome: parsed.outcome, veto, reason, ...spent,
+    attempt, skipped: false, outcome: parsed.outcome, mistakenReport: answered && parsed.mistakenReport === true, veto, reason, ...spent,
     summary: `${verb}: ${clip(reason)}${requestsTag(spent.modelRequests)}`,
   };
 }
@@ -982,6 +1025,21 @@ function notFoundOf(check) {
 }
 
 /**
+ * The distinct error messages of this attempt's crashed runs: today's version first (every zone), then the reported version.
+ * A failed assertion in a crashed run is not a crash error.
+ */
+function crashErrorsOf(check, exam) {
+  const latest = [...(Array.isArray(check?.latestRuns) ? check.latestRuns : []), check?.latest, exam?.latest];
+  const reported = [exam?.reported, ...(Array.isArray(exam?.zoneRuns) ? exam.zoneRuns : [])];
+  const messages = [...latest, ...reported]
+    .filter((run) => isPlainObject(run) && run.outcome === 'crashed')
+    .flatMap((run) => (Array.isArray(run.failures) ? run.failures : []))
+    .filter((failure) => failure?.kind !== 'assertion' && isText(failure?.message))
+    .map((failure) => failure.message);
+  return [...new Set(messages)];
+}
+
+/**
  * Judge (code): applies the verdict rules (tools.decideVerdict, never re-implemented here) and decides whether the
  * Reproducer tries again. Only this attempt's outputs count: a loop pass leaves the last pass's check_test, examiner
  * and sceptic outputs in the state, so each is used only when its attempt equals rep.attempt.
@@ -990,7 +1048,9 @@ function notFoundOf(check) {
  *   - this attempt's open_pr is 'lint_failed' → cause 'weak_test:fork_lint' (unsettled): the fork's ESLint left errors,
  *     so its CI would fail before any test runs;
  *   - this attempt's open_pr missing or not ready otherwise → cause 'pr_failed:<its reason, or missing>' (unsettled);
- *   - this attempt's sonar_gate missing or not ok → cause 'sonar_rejected:<its reason, or missing>' (unsettled): a
+ *   - this attempt's sonar_gate has outcome 'timeout' → cause 'sonar_timeout' (unsettled): SonarQube never judged the test,
+ *     so it is not a rejection;
+ *   - this attempt's sonar_gate missing or not ok otherwise → cause 'sonar_rejected:<its reason, or missing>' (unsettled): a
  *     verdict counts only when SonarQube passed the test (or the gate is off: its outcome is then 'skipped', ok true);
  *   - this attempt's Sceptic gave no answer (outcome 'timeout', 'failed' or 'schema_invalid', whatever its veto says) →
  *     verdict 'could_not_reproduce', reason 'sceptic_failed', final on any attempt: the test was never reviewed, and a
@@ -1002,13 +1062,19 @@ function notFoundOf(check) {
  *   retry = not final. verdict = decideVerdict's verdict when final, else null.
  *   totalCostUsd = prev.totalCostUsd (when prev is attempt - 1) + rep.costUsd + this attempt's sceptic costUsd.
  *   runs = prev.runs (same rule) + this attempt's { kind: 'attempt', attempt, proof: rep.outcome, reason, retry,
- *     sceptic: { skipped, veto, reason }|null } + its repro runs (reported, latest; or check_test's latest run for a
+ *     sceptic: { skipped, mistakenReport, veto, reason }|null } (mistakenReport true only when the Sceptic's output has it true; it
+ *     never changes the verdict, the reason or the retry) + its repro runs (reported, latest; or check_test's latest run for a
  *     weak test) + { kind: 'fix_search', attempt, ...fixSearch } when one ran. Every entry is plain JSON.
  *   notFound = when this attempt's check_test is not ok and its reasons include 'expected_not_in_issue': the distinct
  *     `value`s of its `checked` entries with found false, in order (strings, finite numbers and booleans only); else [].
  *     reproducerStep shows them to the Reproducer on the retry.
  *   sonarFindings = for a 'sonar_rejected' cause, the gate's findings (else []); reproducerStep shows them too.
  *   lintFindings = for the 'weak_test:fork_lint' cause, open_pr's lintFindings (else []); reproducerStep shows them.
+ *   crashErrors = the distinct failures[].message (as recorded, blank ones left out) of this attempt's runs with outcome
+ *     'crashed', whatever the reason is, also when the crash is not the cause (e.g. a veto): first the runs on today's version
+ *     (check_test's latestRuns in order, or its latest), then those on the reported version (the Examiner's reported, then its
+ *     zoneRuns). A failure of kind 'assertion' is not a crash error. [] when no run crashed, or a crash left no message (a
+ *     timeout, a file that does not load). reproducerStep shows them to the Reproducer on the retry.
  *   tz = the Examiner's zone when the verdict used its runs, else null. pr = { number, url, headSha, outcome } of this
  *   attempt's ready, published PR (null when there is none or the gate is off); gate = { outcome, reason, rules,
  *   issueCount } of this attempt's sonar_gate (null when it did not run). runs also get, after the attempt entry,
@@ -1018,8 +1084,8 @@ function notFoundOf(check) {
  * @param {ReturnType<typeof createStepDeps>} deps
  * @returns {Promise<{ attempt: number, retry: boolean, final: boolean, verdict: string|null, reason: string,
  *   fixVersion: string|null, duplicateOf: number|null, proofFile: string|null, totalCostUsd: number, runs: object[],
- *   notFound: Array<string|number|boolean>, sonarFindings: object[], lintFindings: object[], tz: string|null, pr: object|null,
- *   gate: object|null, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
+ *   notFound: Array<string|number|boolean>, sonarFindings: object[], lintFindings: object[], crashErrors: string[],
+ *   tz: string|null, pr: object|null, gate: object|null, summary: string }>}  summary: '<verdict or retry> <reason>' (clipped).
  * @example // open_pr { ready: false, outcome: 'lint_failed', lintFindings: [{ rule: 'no-unused-vars', line: 4, message: '...' }] }
  *   // → { attempt: 1, retry: true, reason: 'weak_test:fork_lint', lintFindings: [{ rule: 'no-unused-vars', line: 4, ... }], ... }
  * @throws {TypeError} issue not a positive integer; rep without a valid attempt; the Examiner output or the Sceptic
@@ -1033,6 +1099,8 @@ function notFoundOf(check) {
  * @example // weak test on attempt 1 → { attempt: 1, retry: true, final: false, verdict: null, reason: 'weak_test:no_expected_from_issue', ... }
  * @example // #1137: check { ok: false, reasons: ['expected_not_in_issue', 'no_expected_from_issue'], checked: [{ method: 'equal', value: '37 months', found: false }] }
  *   // → { attempt: 1, retry: true, reason: 'weak_test:expected_not_in_issue,no_expected_from_issue', notFound: ['37 months'], ... }
+ * @example // #1234: check { ok: false, reasons: ['crashed_latest:error', 'no_expected_from_issue'], latest: { outcome: 'crashed', failures: [{ name: 't', kind: 'error', message: 'x.toObject is not a function' }], ... } }
+ *   // → { attempt: 1, retry: true, reason: 'weak_test:crashed_latest:error,no_expected_from_issue', crashErrors: ['x.toObject is not a function'], ... }
  * @example // veto on attempt 2 → { attempt: 2, retry: false, final: true, verdict: 'could_not_reproduce', reason: 'sceptic_veto:Expected value is made up.', ... }
  */
 export async function judgeStep(args, deps) {
@@ -1050,6 +1118,7 @@ export async function judgeStep(args, deps) {
   else if (!check?.ok) cause = `weak_test:${(check?.reasons ?? ['not_checked']).join(',')}`;
   else if (pr?.outcome === 'lint_failed') cause = 'weak_test:fork_lint';
   else if (!pr?.ready) cause = `pr_failed:${pr?.reason ?? 'missing'}`;
+  else if (gate?.ok !== true && gate?.outcome === 'timeout') cause = 'sonar_timeout';
   else if (!gate?.ok) cause = `sonar_rejected:${gate?.reason ?? 'missing'}`;
   if (cause === null && !exam) throw new TypeError('exam is missing for a test that passed check_test');
   if (cause === null && !sceptic) throw new TypeError('sceptic is missing for a test that passed check_test');
@@ -1071,7 +1140,9 @@ export async function judgeStep(args, deps) {
     ...(Array.isArray(earlier?.runs) ? earlier.runs : []),
     {
       kind: 'attempt', attempt, proof: rep.outcome, reason, retry,
-      sceptic: sceptic ? { skipped: sceptic.skipped, veto: sceptic.veto, reason: sceptic.reason } : null,
+      sceptic: sceptic ? {
+        skipped: sceptic.skipped, mistakenReport: sceptic.mistakenReport === true, veto: sceptic.veto, reason: sceptic.reason,
+      } : null,
     },
     ...(gate ? [{ kind: 'gate', attempt, outcome: gate.outcome, reason: gate.reason, rules: Array.isArray(gate.rules) ? gate.rules : [] }] : []),
     ...repro.filter(isPlainObject),
@@ -1088,6 +1159,7 @@ export async function judgeStep(args, deps) {
     proofFile: rep.outcome === 'written' ? rep.proofFile : null,
     sonarFindings: cause?.startsWith('sonar_rejected:') && Array.isArray(gate?.findings) ? gate.findings : [],
     lintFindings: cause === 'weak_test:fork_lint' && Array.isArray(pr?.lintFindings) ? pr.lintFindings : [],
+    crashErrors: crashErrorsOf(check, exam),
     tz: useRuns && typeof exam.tz === 'string' ? exam.tz : null,
     pr: pr?.ready && isPositiveInt(pr.number) ? { number: pr.number, url: pr.url, headSha: pr.headSha, outcome: pr.outcome } : null,
     gate: gate ? { outcome: gate.outcome, reason: gate.reason, rules: Array.isArray(gate.rules) ? gate.rules : [], issueCount: gate.issueCount ?? 0 } : null,
@@ -1128,12 +1200,13 @@ export function nightProofPath(root, nightId, issue) {
  *     issue).file, i.e. `<root>/runs/proofs/<nightId>/<issue>.test.cjs` (folder created; through a temp file and a
  *     rename, so a crash never leaves a partial proof), and the record is { issue, title, verdict, reason, proofFile:
  *     'runs/proofs/<nightId>/<issue>.test.cjs' (nightProofPath's relative, '/'-separated) or null, tz,
- *     versions: { reported, latest, fix: judge.fixVersion }, runs: judge.runs + { kind: 'level', level: 'version',
- *     note: VERSION_LEVEL_NOTE }, commit: null, failingLine: null, duplicateOf: judge.duplicateOf,
+ *     versions: { reported, latest, fix: judge.fixVersion }, runs: judge.runs, plus for 'already_fixed' { kind: 'level',
+ *     level: 'version', note: VERSION_LEVEL_NOTE }, commit: null, failingLine: null, duplicateOf: judge.duplicateOf,
  *     costUsd: judge.totalCostUsd, gate }; outcome 'recorded'. tz is judge.tz (the Examiner's zone) when set, else
  *     scout.tz. gate: with config.gate { mode: 'sonar', testPr: judge.pr, sonar: judge.gate, merge: publish.merge ??
  *     null, coverage: publish.coverage ?? null, publish: publish.outcome ?? null }; without it { mode: 'skipped' }.
- *   Both records also carry nightId = config.nightId (the night that wrote them; the report scores only its own night).
+ *   Both records also carry nightId = config.nightId (the night that wrote them; the report scores only its own night) and
+ *   recheckOf = scout.lesson.nightId (the earlier night this one rechecked; null without a lesson).
  *   tools.writeRecord({ dir: ledgerDir, record, now }).
  * @param {{ issue: number, scout: object, judge: object|null, publish?: object|null }} args
  * @param {ReturnType<typeof createStepDeps>} deps
@@ -1143,7 +1216,7 @@ export function nightProofPath(root, nightId, issue) {
  * @throws {TypeError} issue not a positive integer; scout missing; scout 'ready' but judge missing or not final;
  *   writeRecord's TypeErrors.
  * @example await clerkStep({ issue: 929, scout, judge }, deps)
- *   // with nightId 'night-2026-12-21': writes runs/ledger/929.json and runs/proofs/night-2026-12-21/929.test.cjs;
+ *   // with nightId 'night-2026-12-21': writes runs/ledger/night-2026-12-21/929.json and runs/proofs/night-2026-12-21/929.test.cjs;
  *   // <root>/proofs/ is never written
  *   // → { outcome: 'recorded', issue: 929, verdict: 'already_fixed', reason: 'fixed_by_version', proofFile: 'runs/proofs/night-2026-12-21/929.test.cjs', totalCostUsd: 0.31, summary: 'recorded already_fixed fixed_by_version' }
  * @example await clerkStep({ issue: 1, scout: { outcome: 'not_checked', reason: 'dropped:feature_request', ... }, judge: null }, deps)
@@ -1156,12 +1229,13 @@ export async function clerkStep(args, deps) {
   const { config, tools, now } = deps;
   const versions = { reported: scout.reportedVersion ?? null, latest: scout.latestVersion ?? null, fix: null };
   const title = scout.issue?.title ?? '';
+  const recheckOf = scout.lesson?.nightId ?? null;
   if (scout.outcome !== 'ready') {
     const reason = `not_checked:${scout.reason}`;
     await tools.writeRecord({
       dir: config.ledgerDir, now,
       record: toPlainJson({
-        issue, title, verdict: null, reason, tz: scout.tz ?? null, versions, runs: [], costUsd: 0, nightId: config.nightId,
+        issue, title, verdict: null, reason, tz: scout.tz ?? null, versions, runs: [], costUsd: 0, nightId: config.nightId, recheckOf,
       }),
     });
     return { outcome: 'not_checked', issue, verdict: null, reason, proofFile: null, totalCostUsd: 0, summary: `not_checked ${clip(reason)}` };
@@ -1186,13 +1260,13 @@ export async function clerkStep(args, deps) {
     record: toPlainJson({
       issue, title, verdict: judge.verdict, reason: judge.reason, proofFile, tz: judge.tz ?? scout.tz,
       versions: { ...versions, fix: judge.fixVersion ?? null },
-      runs: [...(judge.runs ?? []), { kind: 'level', level: 'version', note: VERSION_LEVEL_NOTE }],
+      runs: [...(judge.runs ?? []), ...(judge.verdict === 'already_fixed' ? [{ kind: 'level', level: 'version', note: VERSION_LEVEL_NOTE }] : [])],
       commit: null, failingLine: null, duplicateOf: judge.duplicateOf ?? null, costUsd: totalCostUsd,
       gate: config.gate ? {
         mode: 'sonar', testPr: judge.pr ?? null, sonar: judge.gate ?? null, merge: publish?.merge ?? null,
         coverage: publish?.coverage ?? null, publish: publish?.outcome ?? null,
       } : { mode: 'skipped' },
-      nightId: config.nightId,
+      nightId: config.nightId, recheckOf,
     }),
   });
   return {

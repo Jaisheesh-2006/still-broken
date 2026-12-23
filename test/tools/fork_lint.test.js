@@ -268,3 +268,31 @@ test('default runner: a fork without node_modules is an Error, never a lint resu
     (err) => !(err instanceof TypeError) && /^eslint_(failed|output_invalid):/.test(err.message),
   );
 });
+
+// ---------- no run given: the default is worktree.js's defaultRun, which writes stdin and closes it ----------
+
+test('no run given: a fake ESLint that reads stdin to its end finishes well inside the timeout', async () => {
+  const started = Date.now();
+  const out = await lintForkTest({ text: TEXT, path: PATH, forkDir, timeoutMs: 60000 });
+  const took = Date.now() - started;
+  assert.ok(took < 30000, `took ${took} ms: stdin was left open until the timeout`);
+  assert.deepEqual(out, { ok: true, fixed: true, errors: [], text: "const a = 1\nit('x', () => { expect(a).toBe(1); })\n" });
+});
+
+test('no run given: a large text reaches ESLint whole and comes back fixed', async () => {
+  const text = 'const a = 1;\n'.repeat(50_000);
+  const out = await lintForkTest({ text, path: PATH, forkDir, timeoutMs: 60000 });
+  assert.equal(out.ok, true);
+  assert.equal(out.fixed, true);
+  assert.equal(out.text, 'const a = 1\n'.repeat(50_000));
+});
+
+test('no run given: an error left is a lint error, not a timeout', async () => {
+  const out = await lintForkTest({ text: 'let unused = 1;\n', path: PATH, forkDir, timeoutMs: 60000 });
+  assert.deepEqual(out, {
+    ok: false,
+    fixed: true,
+    text: 'let unused = 1\n',
+    errors: [{ rule: 'no-unused-vars', line: 1, column: 5, message: "'unused' is assigned a value but never used." }],
+  });
+});

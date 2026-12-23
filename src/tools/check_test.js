@@ -717,6 +717,36 @@ export function loadsCustomParseFormat(source) {
   return requiresPlugin(new ProofLexer(source).run().tokens);
 }
 
+const MAX_INPUT_LENGTH = 40;
+
+/**
+ * What a proof tests, as far as code can compare two proofs: the plugins it loads and the plain values it holds. Pure and
+ * static; comments don't count.
+ * @param {string} source  The proof file's text (CommonJS).
+ * @returns {{ plugins: string[], inputs: string[] }}  Both distinct and sorted. plugins: the names in
+ *   require('dayjs/plugin/<name>'). inputs: every quoted string of 1 to 40 characters that holds a digit, without test
+ *   titles (the first argument of test, it or describe) and require names, e.g. '0001-01-01'.
+ * @throws {TypeError} when source is not a string.
+ * @example proofLiterals("const utc = require('dayjs/plugin/utc');\ntest('parses 2020', () => { assert.equal(dayjs.utc('2020-01-01').year(), 2020); });")
+ *   // → { plugins: ['utc'], inputs: ['2020-01-01'] }
+ */
+export function proofLiterals(source) {
+  if (typeof source !== 'string') throw new TypeError('source must be a string');
+  const { tokens } = new ProofLexer(source).run();
+  const plugins = new Set();
+  const inputs = new Set();
+  tokens.forEach((token, k) => {
+    if (token.type !== 'string') return;
+    const callee = isPunct(tokens[k - 1], '(') && tokens[k - 2]?.type === 'ident' ? tokens[k - 2].value : null;
+    if (callee === 'require') {
+      if (token.value.startsWith('dayjs/plugin/')) plugins.add(token.value.slice('dayjs/plugin/'.length));
+    } else if (!['test', 'it', 'describe'].includes(callee) && token.value.length <= MAX_INPUT_LENGTH && /\d/.test(token.value)) {
+      inputs.add(token.value);
+    }
+  });
+  return { plugins: [...plugins].sort((a, b) => a.localeCompare(b)), inputs: [...inputs].sort((a, b) => a.localeCompare(b)) };
+}
+
 /**
  * Finds a test that parses with a format string but does not load the plugin that reads one. Core dayjs ignores the
  * second argument, so such a test fails whatever dayjs does and would be recorded as a bug (#2382, #933). Pure and

@@ -1,0 +1,146 @@
+{
+  "issue": 1258,
+  "title": "Changing the `weekStart` value (even locally) breaks the `format` function globally",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1258.test.cjs",
+  "tz": "Australia/Sydney",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": "1.11.9"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test does what the issue does: it calls `.locale('en', { weekStart: 1 })` on an instance, then checks that a later `format('DD MM YYYY')` neither throws nor changes from the issue's working output `07 12 2020`. Its only change is a fixed date in place of `dayjs()`, which removes the clock dependence without changing the bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Australia/Sydney",
+      "tzOffsetMinutes": -660,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "changing weekStart on an instance locale does not break format",
+          "kind": "assertion",
+          "message": "Got unwanted exception.\nActual message: \"Cannot read properties of undefined (reading '11')\""
+        }
+      ],
+      "zone": "Australia/Sydney"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Australia/Sydney",
+      "tzOffsetMinutes": -660,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Australia/Sydney"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.8",
+      "firstGood": "1.11.9",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.14",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.9",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 290,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/290",
+      "headSha": "3846c7f1bb323b2985b1a62652c91d037e0c3d50",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.173583,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:29:18.759Z",
+  "updatedAt": "2026-12-22T18:29:18.759Z"
+}

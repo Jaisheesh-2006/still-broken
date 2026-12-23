@@ -1,0 +1,116 @@
+{
+  "issue": 1251,
+  "title": "Default year should be the current year instead of 2001",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1251.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test checks the issue's exact input, dayjs('12/30'). It freezes the clock to a date in 2020 and expects '2020-12-30', the current-year value the issue asks for and the 2020 example it gives, so it fails with the reported 2001 output and passes once the fix lands. The frozen clock means the result doesn't depend on today's date. The report reads as a feature request about dayjs passing non-ISO strings to the native Date parser, but the expectation isn't a misreading, so it isn't marked mistaken."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"12/30\") uses the current year (2020) as the default year",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2001-12-30'\n- '2020-12-30'\n     ^\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(\"12/30\") uses the current year (2020) as the default year",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2001-12-30'\n- '2020-12-30'\n     ^\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 203,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/203",
+      "headSha": "8b710a3bd44e7804c839e92e5ba9f63f994d913b",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 254,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/254"
+      },
+      "attempts": 1,
+      "costUsd": 0.053525
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.180854,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T22:47:44.082Z",
+  "updatedAt": "2026-12-22T09:20:05.189Z"
+}

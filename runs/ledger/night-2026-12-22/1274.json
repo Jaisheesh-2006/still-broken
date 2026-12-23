@@ -1,0 +1,146 @@
+{
+  "issue": 1274,
+  "title": "duration.valueOf() shall return number of milliseconds",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1274.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": "1.11.8"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's own example: it checks `d2 > d1` with `dayjs.duration(1, 'second')` and `dayjs.duration(2, 'second')`, plus the reverse comparison `d1 < d2`, so it fails on an assertion while the bug is present. The values 1000 and 2000 are not made up: they follow the issue's rule that `valueOf()` returns milliseconds, applied to its 1-second and 2-second inputs. The report is not mistaken, because JavaScript compares objects with `>` through `valueOf()`, so returning milliseconds is the right behaviour."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "duration compares by milliseconds through valueOf",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.7",
+      "firstGood": "1.11.8",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.14",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.8",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 291,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/291",
+      "headSha": "1b4f0366a08cc9c9d7d3998892ff1681858b8a28",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.18754600000000002,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T18:32:17.598Z",
+  "updatedAt": "2026-12-22T18:32:17.598Z"
+}

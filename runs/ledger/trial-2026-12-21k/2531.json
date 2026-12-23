@@ -1,0 +1,105 @@
+{
+  "issue": 2531,
+  "title": "add method with a duration with a fractional second gets rounded up",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21k/2531.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.11.10",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input (`seconds: 1.5`), the same three `add` calls and both `diff` checks with the expected value of 0 stated in the issue. It only replaces the current date with a fixed one, so the result doesn't depend on the clock, and the reported -500 would fail an assertion."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.10",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add with a fractional-second duration is not rounded up",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "add with a fractional-second duration is not rounded up",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-500 !== 0\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 149,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/149",
+      "headSha": "d14aa6eb0b51d62ebec02afd1d8c6883b152e1f2",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.173592,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T18:16:18.334Z",
+  "updatedAt": "2026-12-21T18:16:18.334Z"
+}

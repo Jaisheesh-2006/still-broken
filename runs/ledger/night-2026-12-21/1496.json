@@ -1,0 +1,216 @@
+{
+  "issue": 1496,
+  "title": "isDayjs() & moment",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:Issue 2 reports `moment(dayjs('2021-05-21 11:22:33'))` dropping the time, but the test calls `dayjs(foreign)` and never uses moment. That is a different API, and it likely passes whether or not the reported bug is there. Only issue 1 (`isDayjs` on an instance from another dayjs copy) is reproduced faithfully. The value 1621596153000 is just the issue's input as epoch ms, so it is not a problem.",
+  "proofFile": "runs/proofs/night-2026-12-21/1496.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": "1.11.10"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:Case 2 in the issue is moment(dayjsObject) losing the time, but the test checks dayjs(foreign) instead, which is a different API. Also, the stand-in object is hand-built with Object.assign and a made-up clone method rather than coming from a second dayjs copy, so the test can pass or fail because of how that object was built (for example, it has no Dayjs prototype or valueOf) rather than because of the reported bug.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "Case 2 in the issue is moment(dayjsObject) losing the time, but the test checks dayjs(foreign) instead, which is a different API. Also, the stand-in object is hand-built with Object.assign and a made-up clone method rather than coming from a second dayjs copy, so the test can pass or fail because of how that object was built (for example, it has no Dayjs prototype or valueOf) rather than because of the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "a dayjs object from another dayjs copy is recognised and keeps its time",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.9",
+      "firstGood": "1.11.10",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.16",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:Issue 2 reports `moment(dayjs('2021-05-21 11:22:33'))` dropping the time, but the test calls `dayjs(foreign)` and never uses moment. That is a different API, and it likely passes whether or not the reported bug is there. Only issue 1 (`isDayjs` on an instance from another dayjs copy) is reproduced faithfully. The value 1621596153000 is just the issue's input as epoch ms, so it is not a problem.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "Issue 2 reports `moment(dayjs('2021-05-21 11:22:33'))` dropping the time, but the test calls `dayjs(foreign)` and never uses moment. That is a different API, and it likely passes whether or not the reported bug is there. Only issue 1 (`isDayjs` on an instance from another dayjs copy) is reproduced faithfully. The value 1621596153000 is just the issue's input as epoch ms, so it is not a problem."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "an instance from another dayjs copy is a dayjs object and keeps 11:22:33",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.9",
+      "firstGood": "1.11.10",
+      "probes": [
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.16",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.12",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 231,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/231",
+      "headSha": "e2fa04a53d2c390cebd8e5ff1f3a4fc1e56a3041",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.48195200000000005,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:38:23.901Z",
+  "updatedAt": "2026-12-22T00:38:23.901Z"
+}

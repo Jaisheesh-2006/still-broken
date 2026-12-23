@@ -1,0 +1,106 @@
+{
+  "issue": 1590,
+  "title": "isBefore method doesn't work as expected.",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1590.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test runs the issue's calendar loop on a frozen date and asserts the reporter's expectation that `day` eventually stops being before `endDay`. It adds only a length bound so the test can't hang, and changing `let` to `const` makes no difference because `day` is never reassigned in either version. So it is faithful, but the report itself is mistaken: dayjs objects are immutable by design, so `day.add(1, 'day')` returns a new instance and never advances `day`, unlike moment's mutating `add`. The loop is infinite because of how the code uses the API, not because of a bug in `isBefore`."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "calendar loop from the issue stops once day is no longer before endDay",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "calendar loop from the issue stops once day is no longer before endDay",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 242,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/242",
+      "headSha": "02ffd8045286e743d82e707955347f824a1a1739",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.196291,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T01:19:17.240Z",
+  "updatedAt": "2026-12-22T01:19:17.240Z"
+}

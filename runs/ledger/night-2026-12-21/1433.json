@@ -1,0 +1,146 @@
+{
+  "issue": 1433,
+  "title": "Duration between dates seems to be incorrect",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1433.test.cjs",
+  "tz": "Etc/GMT+4",
+  "versions": {
+    "reported": "1.10.3",
+    "latest": "1.11.23",
+    "fix": "1.11.10"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact inputs (local midnight on 2020-03-29, and 2021-03-28 at the 01:04:05.709 implied by the reported output) and the same diff-then-duration API. In Etc/GMT+4 that gap is 364 days, so on 1.10.3 the duration's 30-day month gives months()=12, the issue's buggy output, and the 'less than 12 months' assertion fails as the title says it should; years()=0 is correct for 364 days and doesn't lock in a bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.3",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+4",
+      "tzOffsetMinutes": 240,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "March 29th, 2020 to March 28th, 2021 is less than 12 months and 0 years",
+          "kind": "assertion",
+          "message": "months() was 12"
+        }
+      ],
+      "zone": "Etc/GMT+4"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT+4",
+      "tzOffsetMinutes": 240,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+4"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.9",
+      "firstGood": "1.11.10",
+      "probes": [
+        {
+          "version": "1.11.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.15",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.11",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by f0a0b546b074b3b511c2319a1ce83d412894b91f"
+    }
+  ],
+  "commit": "f0a0b546b074b3b511c2319a1ce83d412894b91f",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 217,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/217",
+      "headSha": "9c578c95569b1b26793b570e0e0b8ad35ae618ed",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.24453399999999997,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:37:54.168Z",
+  "updatedAt": "2026-12-22T04:29:58.845Z"
+}

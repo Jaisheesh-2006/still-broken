@@ -1,0 +1,146 @@
+{
+  "issue": 1272,
+  "title": "daysInMonth() returns 1 for april through october when using timezone",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-21/1272.test.cjs",
+  "tz": "America/New_York",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact input and both of its calls. When run in America/New_York the date is April 1 there, so it asserts the correct 30 where the issue reports 1; the 31 branch only applies the same days-in-month rule to March when the host zone is UTC. The title also mentions May to October, but April is the only case the issue gives code for and it falls in the reported range, so the test is faithful."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "daysInMonth() is right for a April date with a timezone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1 !== 30\n"
+        }
+      ],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/New_York",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/New_York"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.6",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.2",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "commit",
+      "note": "commit level: fixed by 71bed155edf32bff24379930ac684fc783538d8f"
+    }
+  ],
+  "commit": "71bed155edf32bff24379930ac684fc783538d8f",
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 156,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/156",
+      "headSha": "2529dcab91e7450bc73197d2ac62d086b7d2be73",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.16915999999999998,
+  "sameFixAs": 1180,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:48:51.345Z",
+  "updatedAt": "2026-12-22T04:28:57.155Z"
+}

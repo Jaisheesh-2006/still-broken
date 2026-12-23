@@ -50,11 +50,11 @@ export function defaultNightId(now) {
 }
 
 /**
- * Parses `npm run night -- (--issues 929,933 | --dev | --backlog) [--hours 2] [--night-id <id>] [--no-gate] [--no-hook]`.
- * Pure.
+ * Parses `npm run night -- (--issues 929,933 | --dev | --backlog [--after <id>] [--dry-run]) [--hours 2] [--night-id <id>]
+ * [--no-gate] [--no-hook]`. Pure.
  * @param {string[]} argv  The arguments after the script name.
  * @returns {{ ok: true, options: { issues: number[]|null, dev: boolean, backlog: boolean, hours: number,
- *   nightId: string|null, gate: boolean, hook: boolean } } | { ok: false, error: string }}
+ *   nightId: string|null, gate: boolean, hook: boolean, after: string|null, dryRun: boolean } } | { ok: false, error: string }}
  *   Defaults: hours 2, nightId null (the CLI then uses defaultNightId), gate true (--no-gate: no fork PR and no
  *   SonarQube gate; records say so), hook true (--no-hook: the Reproducer runs without the hook_guard hook). issues: in
  *   the order given, duplicates removed; null with --dev or --backlog. ok false (non-empty error) when: not exactly one
@@ -63,9 +63,12 @@ export function defaultNightId(now) {
  *   fails log.js's isNightId (it must match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ and follow git's branch-name rules: no '..',
  *   no trailing '.' or '.lock') or is longer than 64 characters (Tirion's session-id limit, see
  *   run_tirion's sessionIdFor); an unknown flag or any positional argument.
+ *   after (default null): the finished night this one follows, a night id ('invalid --after: <value>'); dryRun (default
+ *   false): print the queue and run nothing. Both only with --backlog ('--after needs --backlog', '--dry-run needs
+ *   --backlog'), and after must differ from --night-id ('--after must name another night than --night-id').
  * @example parseNightArgs(['--issues', '929,933', '--hours', '2'])
- *   // → { ok: true, options: { issues: [929, 933], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true } }
- * @example parseNightArgs(['--dev', '--night-id', 'trial-1', '--no-gate']) // → { ok: true, options: { issues: null, dev: true, backlog: false, hours: 2, nightId: 'trial-1', gate: false, hook: true } }
+ *   // → { ok: true, options: { issues: [929, 933], dev: false, backlog: false, hours: 2, nightId: null, gate: true, hook: true, after: null, dryRun: false } }
+ * @example parseNightArgs(['--dev', '--night-id', 'trial-1', '--no-gate']) // → { ok: true, options: { issues: null, dev: true, backlog: false, hours: 2, nightId: 'trial-1', gate: false, hook: true, after: null, dryRun: false } }
  * @example parseNightArgs(['--issues', '929', '--dev']) // → { ok: false, error: 'give one of --issues, --dev or --backlog' }
  */
 export function parseNightArgs(argv) {
@@ -76,8 +79,14 @@ export function parseNightArgs(argv) {
   let hook = true;
   let hours = 2;
   let nightId = null;
+  let after = null;
+  let dryRun = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === '--dry-run') {
+      dryRun = true;
+      continue;
+    }
     if (arg === '--dev' || arg === '--backlog' || arg === '--no-gate' || arg === '--no-hook') {
       if (arg === '--dev') dev = true;
       else if (arg === '--backlog') backlog = true;
@@ -85,7 +94,7 @@ export function parseNightArgs(argv) {
       else hook = false;
       continue;
     }
-    if (!['--issues', '--hours', '--night-id'].includes(arg)) {
+    if (!['--issues', '--hours', '--night-id', '--after'].includes(arg)) {
       return { ok: false, error: arg.startsWith('--') ? `unknown flag ${arg}` : `unexpected argument ${arg}` };
     }
     const value = argv[i + 1];
@@ -101,12 +110,16 @@ export function parseNightArgs(argv) {
       hours = Number(value);
       if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS) return { ok: false, error: `--hours must be a number > 0 and <= ${MAX_HOURS}` };
     } else {
-      if (!isNightId(value)) return { ok: false, error: `invalid --night-id: ${value}` };
-      nightId = value;
+      if (!isNightId(value)) return { ok: false, error: `invalid ${arg}: ${value}` };
+      if (arg === '--after') after = value;
+      else nightId = value;
     }
   }
   if ([issues !== null, dev, backlog].filter(Boolean).length !== 1) return { ok: false, error: 'give one of --issues, --dev or --backlog' };
-  return { ok: true, options: { issues, dev, backlog, hours, nightId, gate, hook } };
+  if (after !== null && !backlog) return { ok: false, error: '--after needs --backlog' };
+  if (dryRun && !backlog) return { ok: false, error: '--dry-run needs --backlog' };
+  if (after !== null && after === nightId) return { ok: false, error: '--after must name another night than --night-id' };
+  return { ok: true, options: { issues, dev, backlog, hours, nightId, gate, hook, after, dryRun } };
 }
 
 /**
@@ -138,21 +151,32 @@ export function readDevIssues(text) {
  * The issue order of `npm run night -- --backlog` (PLAN.md Phase 3 fix 2): the dev issues, then the holdout issues,
  * then the open dayjs issues pickCandidates keeps, oldest first (createdAt ascending; ties by number), with no issue
  * twice. Pure. Only numbers enter: no answer-key field reaches the night.
+ * After an earlier night (input.after), its rechecks come between the holdout and the open issues, and the open issues it
+ * already settled are left out: dev, holdout, after.recheck in the order given (without dev and holdout issues), then the
+ * open issues not in after.settled.
  * @param {object} input
  * @param {number[]} input.devIssues  @param {number[]} input.holdoutIssues  Positive integers.
  * @param {Array<{ number: number, createdAt: string }>} input.openIssues  fetchIssues' issues.
  * @param {object} input.npm  npmVersions' result (for pickCandidates).
  * @param {typeof import('../tools/pick_candidates.js').pickCandidates} input.pickCandidates
- * @returns {{ issues: number[], dev: number, holdout: number, open: number, dropped: number }}  open: open issues added
- *   (not already in dev or holdout); dropped: open issues pickCandidates dropped.
- * @throws {TypeError} when an issue list is not an array of positive integers, openIssues is not an array, or
+ * @param {{ recheck: number[], settled: number[] }|null} [input.after=null]  The earlier night: the issues it could not
+ *   reproduce, and every issue it has a record of.
+ * @returns {{ issues: number[], dev: number, holdout: number, recheck: number, open: number, dropped: number, settled: number }}
+ *   recheck: rechecks added; open: open issues added (not already in dev, holdout or the rechecks); dropped: open issues
+ *   pickCandidates dropped; settled: open candidates left out only because the earlier night settled them (0 without
+ *   after).
+ * @throws {TypeError} when an issue list (after's two included, 'after.recheck', 'after.settled') is not an array of positive integers, openIssues is not an array, or
  *   pickCandidates is not a function.
  * @example backlogIssues({ devIssues: [929], holdoutIssues: [1272], openIssues: [{ number: 2000, createdAt: '2022-01-01T00:00:00Z', ... }, { number: 1500, createdAt: '2021-01-01T00:00:00Z', ... }], npm, pickCandidates })
- *   // → { issues: [929, 1272, 1500, 2000], dev: 1, holdout: 1, open: 2, dropped: 0 }
+ *   // → { issues: [929, 1272, 1500, 2000], dev: 1, holdout: 1, recheck: 0, open: 2, dropped: 0, settled: 0 }
+ * @example // the same with after: { recheck: [961, 929], settled: [929, 961, 1500] }
+ *   // → { issues: [929, 1272, 961, 2000], dev: 1, holdout: 1, recheck: 1, open: 1, dropped: 0, settled: 1 }
  */
 export function backlogIssues(input) {
-  const { devIssues, holdoutIssues, openIssues, npm, pickCandidates } = input ?? {};
-  for (const [name, list] of [['devIssues', devIssues], ['holdoutIssues', holdoutIssues]]) {
+  const { devIssues, holdoutIssues, openIssues, npm, pickCandidates, after = null } = input ?? {};
+  const lists = [['devIssues', devIssues], ['holdoutIssues', holdoutIssues]];
+  if (after !== null) lists.push(['after.recheck', after?.recheck], ['after.settled', after?.settled]);
+  for (const [name, list] of lists) {
     if (!Array.isArray(list) || !list.every(isPositiveInt)) throw new TypeError(`${name} must be an array of positive integers`);
   }
   if (!Array.isArray(openIssues)) throw new TypeError('openIssues must be an array');
@@ -161,16 +185,27 @@ export function backlogIssues(input) {
   const created = new Map(openIssues.map((issue) => [issue.number, Date.parse(issue.createdAt)]));
   const open = picked.candidates.map((c) => c.number)
     .sort((a, b) => ((created.get(a) || 0) - (created.get(b) || 0)) || a - b);
-  const issues = [...new Set([...devIssues, ...holdoutIssues])];
-  const before = issues.length;
-  for (const n of open) if (!issues.includes(n)) issues.push(n);
+  const keyed = new Set([...devIssues, ...holdoutIssues]);
+  const queue = new Set([...keyed, ...(after?.recheck ?? [])]);
+  const settledIssues = new Set(after?.settled ?? []);
+  const recheck = queue.size - keyed.size;
+  const fresh = open.filter((n) => !queue.has(n));
+  const added = fresh.filter((n) => !settledIssues.has(n));
+  const dev = new Set(devIssues).size;
   return {
-    issues, dev: new Set(devIssues).size, holdout: before - new Set(devIssues).size, open: issues.length - before,
-    dropped: picked.dropped.length,
+    issues: [...queue, ...added], dev, holdout: keyed.size - dev, recheck, open: added.length,
+    dropped: picked.dropped.length, settled: fresh.length - added.length,
   };
 }
 
-function positiveNumber(text) {
+/**
+ * Reads a positive number from an environment variable's text. Pure.
+ * @param {unknown} text
+ * @returns {number|null} null when text is not a string, is blank, or is not a finite number above 0.
+ * @example positiveNumber('2.5')  // → 2.5
+ * @example positiveNumber('0')  // → null
+ */
+export function positiveNumber(text) {
   if (typeof text !== 'string' || text.trim() === '') return null;
   const value = Number(text);
   return Number.isFinite(value) && value > 0 ? value : null;
@@ -332,8 +367,8 @@ function checkNightInput(input) {
 
 const money = (n) => `$${n.toFixed(4)}`;
 
-/** Step 4b of runNight: recovers one unchained last log line, or logs that the log and the chain differ. */
-async function squareLogWithChain({ logText, chain, log, readText }) {
+/** Step 4b of runNight (and of every morning pass): recovers one unchained last log line, or logs that the log and the chain differ. */
+export async function squareLogWithChain({ logText, chain, log, readText }) {
   const chainText = typeof chain.file === 'string' ? await readTextOr(readText, chain.file) : '';
   const fingerprints = chainText.trim() === '' ? [] : chainFingerprints(chainText);
   const plan = planLogRecovery({ logText, fingerprints });

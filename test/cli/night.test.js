@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { nightCommand } from '../../src/cli/night.js';
 import { defaultNightId, runNight, stateFileFor } from '../../src/workflow/night.js';
+import { writeRecord } from '../../src/tools/ledger.js';
+import { recallLesson } from '../../src/tools/lessons.js';
 import { NOW, makeTools, tempRoot } from '../fixtures/workflow/fakes.js';
 
 const env = () => ({
@@ -252,7 +254,7 @@ function openIssue(number, createdAt, body = '```js\ndayjs().format()\n```\nexpe
   return { number, title: `issue ${number}`, body, createdAt, labels: [], state: 'open', url: `https://github.com/iamkun/dayjs/issues/${number}` };
 }
 
-function backlogHarness({ fetched, fetchIssues, readText } = {}) {
+function backlogHarness({ fetched, fetchIssues, readText, deps, ...overrides } = {}) {
   const calls = { fetchIssues: [], npmVersions: [] };
   const fakeFetch = async () => { throw new Error('no network in tests'); };
   const files = {
@@ -281,7 +283,9 @@ function backlogHarness({ fetched, fetchIssues, readText } = {}) {
           ],
         };
       }),
+      ...deps,
     },
+    ...overrides,
   });
   return { ...h, calls, fakeFetch };
 }
@@ -313,6 +317,148 @@ test('--backlog with a rate_limited outcome: exit 2, nothing run', async () => {
   assert.deepEqual(result, { exitCode: 2, result: null });
   assert.ok(h.err.length >= 1);
   assert.equal(h.runs.length, 0);
+});
+
+// ---------- --after and --dry-run ----------
+
+const AFTER = 'night-2026-12-19';
+const cnr = (issue) => ({ issue, verdict: 'could_not_reproduce', reason: 'passes_on_both', runs: [], proofFile: null });
+const LEDGER = [cnr(929), { issue: 933, verdict: 'still_broken' }, cnr(961), cnr(1272), { issue: 1500, verdict: 'already_fixed' }];
+
+/** A backlog harness whose earlier night holds `records`; saved and listed collect the inputs of the two fakes. */
+function afterHarness({ records = LEDGER, saveLessons, ...rest } = {}) {
+  const saved = [];
+  const listed = [];
+  const h = backlogHarness({
+    ...rest,
+    deps: {
+      listRecords: async (input) => { listed.push(input); return records; },
+      saveLessons: saveLessons ?? (async (input) => { saved.push(input); return { saved: [961], already: [] }; }),
+    },
+  });
+  return { ...h, saved, listed };
+}
+
+test('--backlog --after: rechecks after the holdout, settled issues left out, and the two lines printed', async () => {
+  const h = afterHarness();
+  const result = await nightCommand({ ...h.input, argv: ['--backlog', '--after', AFTER] });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(h.runs[0].issues, [929, 933, 1272, 961, 2000]);
+  assert.deepEqual(h.listed.map((input) => input.dir), [path.join(h.input.root, 'runs', 'ledger', AFTER)]);
+  const at = h.out.indexOf(`backlog: 2 dev, 1 holdout, 1 rechecks, 1 open issues (1 dropped by pick_candidates, 1 settled by ${AFTER})`);
+  assert.ok(at >= 0, JSON.stringify(h.out));
+  assert.equal(h.out[at + 1], 'lessons: 1 saved, 0 already there (none for dev and holdout issues)');
+});
+
+test('--backlog --after: saveLessons gets the records and excludes every dev and holdout issue', async () => {
+  const h = afterHarness();
+  await nightCommand({ ...h.input, argv: ['--backlog', '--after', AFTER] });
+  assert.equal(h.saved.length, 1);
+  const [input] = h.saved;
+  assert.equal(input.file, path.join(h.input.root, 'runs', 'memory', 'lessons.sqlite'));
+  assert.equal(input.nightId, AFTER);
+  assert.deepEqual(input.records, LEDGER);
+  assert.deepEqual([...input.exclude].sort((a, b) => a - b), [929, 933, 1272]);
+  assert.equal(input.now(), NOW);
+});
+
+test('--backlog --after: the output and the queue are the same whether the holdout and dev issues failed or not', async () => {
+  const seen = [];
+  for (const verdict of ['could_not_reproduce', 'still_broken']) {
+    const h = afterHarness({ records: LEDGER.map((r) => ([929, 933, 1272].includes(r.issue) ? { ...r, verdict } : r)) });
+    const result = await nightCommand({ ...h.input, argv: ['--backlog', '--after', AFTER] });
+    seen.push({ out: h.out, err: h.err, issues: h.runs[0].issues, result });
+  }
+  assert.deepEqual(seen[0], seen[1]);
+});
+
+test('--backlog --after without records of that night: exit 2, nothing saved or run', async () => {
+  const h = afterHarness({ records: [] });
+  const result = await nightCommand({ ...h.input, argv: ['--backlog', '--after', AFTER] });
+  assert.deepEqual(result, { exitCode: 2, result: null });
+  assert.deepEqual(h.err, [`error: no ledger records for night ${AFTER}`]);
+  assert.equal(h.saved.length, 0);
+  assert.equal(h.runs.length, 0);
+});
+
+test('--backlog --after when the lessons cannot be saved: exit 2, nothing run', async () => {
+  const h = afterHarness({ saveLessons: async () => { throw new Error('disk full'); } });
+  const result = await nightCommand({ ...h.input, argv: ['--backlog', '--after', AFTER] });
+  assert.deepEqual(result, { exitCode: 2, result: null });
+  assert.deepEqual(h.err, [`error: cannot save the lessons of night ${AFTER}: disk full`]);
+  assert.equal(h.runs.length, 0);
+});
+
+test('--dry-run with --after: reads, saves and prints the same, then runs nothing', async () => {
+  const h = afterHarness();
+  const result = await nightCommand({ ...h.input, argv: ['--backlog', '--after', AFTER, '--dry-run'] });
+  assert.deepEqual(result, { exitCode: 0, result: null });
+  assert.equal(h.runs.length, 0);
+  assert.equal(h.saved.length, 1);
+  assert.ok(h.out.some((line) => line.startsWith('backlog: 2 dev, 1 holdout, 1 rechecks,')), JSON.stringify(h.out));
+  assert.equal(h.out.at(-1), 'dry run: 5 issues queued, nothing was run');
+});
+
+test('--dry-run without --after: the plain backlog line, then nothing run', async () => {
+  const h = afterHarness();
+  const result = await nightCommand({ ...h.input, argv: ['--backlog', '--dry-run'] });
+  assert.deepEqual(result, { exitCode: 0, result: null });
+  assert.deepEqual(h.out, [
+    'backlog: 2 dev, 1 holdout, 2 open issues (1 dropped by pick_candidates)', 'dry run: 5 issues queued, nothing was run',
+  ]);
+  assert.equal(h.runs.length, 0);
+});
+
+test('without --after no ledger is read, no lesson is saved and no lessons line is printed', async () => {
+  const h = afterHarness();
+  await nightCommand({ ...h.input, argv: ['--backlog'] });
+  assert.deepEqual([h.listed.length, h.saved.length], [0, 0]);
+  assert.deepEqual(h.runs[0].issues, [929, 933, 1272, 1500, 2000]);
+  assert.deepEqual(h.out, ['backlog: 2 dev, 1 holdout, 2 open issues (1 dropped by pick_candidates)']);
+});
+
+test('--after with --dev, or naming the night itself: exit 2 with the stated message', async () => {
+  for (const [argv, message] of [
+    [['--dev', '--after', AFTER], '--after needs --backlog'],
+    [['--backlog', '--after', AFTER, '--night-id', AFTER], '--after must name another night than --night-id'],
+  ]) {
+    const h = afterHarness();
+    assert.deepEqual(await nightCommand({ ...h.input, argv }), { exitCode: 2, result: null });
+    assert.ok(h.err.some((line) => line.includes(message)), JSON.stringify(h.err));
+    assert.equal(h.runs.length, 0);
+  }
+});
+
+test('--after naming today\'s default night id: exit 2 with the stated message, nothing saved or run', async () => {
+  const today = defaultNightId(NOW);
+  for (const extra of [[], ['--dry-run']]) {
+    const h = afterHarness();
+    assert.deepEqual(await nightCommand({ ...h.input, argv: ['--backlog', '--after', today, ...extra] }), { exitCode: 2, result: null });
+    assert.ok(h.err.includes(`error: --after must name another night than this one (${today})`), JSON.stringify(h.err));
+    assert.deepEqual([h.saved.length, h.runs.length], [0, 0]);
+  }
+});
+
+test('--after naming today\'s default night id is fine when --night-id names another night', async () => {
+  const h = afterHarness();
+  const result = await nightCommand({ ...h.input, argv: ['--backlog', '--after', defaultNightId(NOW), '--night-id', 'night-two'] });
+  assert.equal(result.exitCode, 0);
+  assert.equal(h.runs[0].nightId, 'night-two');
+});
+
+test('--after with the real ledger and memory: the recheck gets a lesson, the dev and holdout issues none', async (t) => {
+  const root = await tempRoot(t, 'still broken after ');
+  for (const record of LEDGER) await writeRecord({ dir: path.join(root, 'runs', 'ledger', AFTER), record, now: () => NOW });
+  const h = backlogHarness({ root });
+  h.input.readText = async (file) => (path.basename(file) === 'dev.json' ? '[{"issue":929},{"issue":933}]' : '[{"issue":1272}]');
+  const argv = ['--backlog', '--after', AFTER, '--dry-run'];
+  assert.deepEqual(await nightCommand({ ...h.input, argv }), { exitCode: 0, result: null });
+  assert.ok(h.out.includes('lessons: 1 saved, 0 already there (none for dev and holdout issues)'), JSON.stringify(h.out));
+  const file = path.join(root, 'runs', 'memory', 'lessons.sqlite');
+  assert.equal((await recallLesson({ file, issue: 961, now: () => NOW })).nightId, AFTER);
+  for (const issue of [929, 933, 1272, 1500]) assert.equal(await recallLesson({ file, issue, now: () => NOW }), null, String(issue));
+  await nightCommand({ ...h.input, argv });
+  assert.ok(h.out.includes('lessons: 0 saved, 1 already there (none for dev and holdout issues)'), JSON.stringify(h.out));
 });
 
 // ---------- the real defaults (readText, exists, backlogDeps.fetch), against a temp root ----------

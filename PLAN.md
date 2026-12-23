@@ -13,7 +13,7 @@ What the project is, the rules and the gotchas are in `AGENTS.md`. This file onl
 | 2. Pipeline | Sun 20 | Omega runs the agents per issue and survives restarts | **Done** |
 | 3. SonarQube, fixes and report | Mon 21 | Every test and fix is gated; the morning report; first 6-hour night | **Done** (morning report on Pages and holdout score still to run) |
 | Docs update | Mon 21 | This plan matches what was built; Phase 4 in build order | **Done** |
-| 4. Harden | Tue 22 | Fix what night 1 exposed; night 2 (6 hours), which scores the holdout | |
+| 4. Harden | Tue 22 | Fix what night 1 exposed; night 2 (6 hours), which scores the holdout | **Done** (night 2 `night-2026-12-21` ran 5.95 h and scored the holdout once; the failed fixes still to rerun with `--retry-failed`) |
 | 5. Ship | Wed 23 | Video, posts, submission by 20:00 IST | |
 
 **Cut line:** if Phase 2 isn't working end to end by Sun 20 evening, drop the Fixer and the commit-level bisect. Version-level verdicts with tests and SonarQube are still a complete project.
@@ -75,14 +75,14 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 | `install_version` | Installs one dayjs version into its own cached folder |
 | `run_repro` | Runs one test on one version, with the timezone set inside node, and returns `passed`, `failed_assertion` or `crashed` |
 | `check_test` | Rejects a test when none of its expected values is in the issue (values it can't find go to the Sceptic), or when it parses a format string without `customParseFormat`. An expected true or false counts when the assertion's inputs are in the issue. Missing assertions and skipped tests are left to SonarQube (Phase 3) |
-| `ledger` | One record per issue, keyed by issue number: verdict, proof files, versions, commit, gate result, cost |
+| `ledger` | One folder per night (Phase 4), and in it one record per issue, keyed by issue number: verdict, proof files, versions, commit, gate result, cost |
 | `log` | One readable, timestamped line per step in `runs/` |
 | `npm run prove -- <issue>` | For judges: re-runs an issue's saved test on the reported version and on today's, and prints the verdict in under a minute. No model, no keys; the only network use is installing those dayjs versions from npm. Reuses `install_version` and `run_repro` |
 
 **Verdict rules (code decides):**
 - **Still broken:** the test fails on an assertion on today's code, and does not pass on the reported version. A crash, import error or syntax error doesn't count.
 - **Already fixed:** the test fails on an assertion on the reported version, passes today, and a fixing version is found.
-- **Duplicate:** the same fixing commit, or the same failing line. Still-broken issues need Phase 4's duplicate check.
+- **Duplicate:** only Phase 4's duplicate check sets it: two still-broken issues that code pairs and the Sceptic confirms are the same bug. A shared fixing commit or failing line never changes a verdict: both issues stay already fixed, and the newer one says "same fix as #<older issue>".
 - **Could not reproduce:** two attempts gave no verdict (for example a weak test, a veto or a gate that didn't pass), or the Sceptic gave no valid answer twice (`sceptic_failed`).
 
 **Checked early on the fork (done 19 Dec):**
@@ -105,7 +105,7 @@ SonarQube project key: `Jaisheesh-2006_dayjs-nightshift`. Local clone: `C:\Users
 |---|---|---|
 | Scout | Code | Picks the next candidate and prepares its data |
 | Reproducer | Tirion | Writes one test that reproduces the reported behaviour |
-| Examiner | Code | Runs the test on the reported and today's versions, finds the fix, checks duplicates. The Judge step (code) then applies the verdict rules |
+| Examiner | Code | Runs the test on the reported and today's versions, finds the fixing version. The Judge step (code) then applies the verdict rules |
 | Sceptic | Tirion, other model, read-only | Sees only the issue and the test, never the Reproducer's reasoning, and can veto |
 | Clerk | Code | Writes the ledger and the log (opens PRs from Phase 3) |
 
@@ -134,7 +134,7 @@ A weak test or a veto is a returned value, not an error, so the retry is a workf
   - It parses Tirion's JSON result and checks it with Omega's `validateAgainstSchema` before using it.
 - **`find_fix_version`:** binary search over published npm versions.
 - **`bisect_commit`:** `git bisect run` between the last bad and first good version, saving progress after every step. When old commits won't install, the verdict stays at version level and says so. **Not built in Phase 2** (cut line): verdicts are version-level and every record says so. Built in Phase 4, as a morning pass after the night (see Phase 4).
-- **`group_duplicates`:** groups issues with the same fixing commit or the same failing line. Until `bisect_commit` exists, both are null, so no issue gets the `duplicate` verdict (2 of the 15 dev issues are duplicates; the report says so). Both dev duplicates (#1237 of #596, #2459 of #1923) are still broken, so they have no fixing commit and `bisect_commit` can't find them: Phase 4's duplicate check covers them.
+- **`group_duplicates`:** groups issues with the same fixing commit or the same failing line. It never sets a verdict: after `bisect_commit`, the newer issue's record gets `sameFixAs`, and both stay `already_fixed`. The `duplicate` verdict comes only from Phase 4's duplicate check. Both dev duplicates (#1237 of #596, #2459 of #1923) are still broken, so they have no fixing commit.
 - **Workflow: one Omega workflow per issue.**
   - `defineWorkflow` with one `toolStep` per role; give each step a `label` and `description` so roles read clearly.
   - `createWorkflowCheckpointer` with `await SqliteWorkflowRunStore.open(path)` (`durability: "sync"`), one state file per night (`runs/state/<nightId>.sqlite`), and `threadId = issue-<n>`. With one shared file, a later night would skip every issue an earlier night finished. A restart resumes only with the same `--night-id`, so real runs always pass it (the default is the UTC date, which changes at midnight UTC). `runWorkflow` and `getWorkflowState` are methods of the app from `createOmega()`; create it with `journal: false`.
@@ -240,13 +240,13 @@ Details are in `wiki/phase-3-sonarqube-fixes-and-report.md`.
 **After the fixes (`trial-2026-12-21i`, gate off):** dev score 13/15. The misses are the duplicates #1237 and #2459, which Phase 4's duplicate check targets.
 
 ### Agents added
-- **Fixer** (Tirion): only for small confirmed bugs (changes under `src/`, at most 40 added lines). It runs after the night with `npm run fix -- --night-id <id>`. If the gate fails, it gets SonarQube's findings and tries again, at most twice.
+- **Fixer** (Tirion): only for small confirmed bugs (changes under `src/`, at most 40 added lines). It runs after the night with `npm run fix -- --night-id <id>`. If the gate fails, it gets SonarQube's findings and the gate's failed conditions (metric, actual value, threshold, e.g. `new_coverage 0.0 (needs 80)`), inside `<retry_reason>`, and tries again, at most twice. The fix record keeps the conditions, and the report shows them.
 - **Reporter** (Tirion, read-only): words the report. Every number in it comes from `report_data`.
 
 ### How SonarQube is used
 1. **SonarQube is the referee of AI-written proof.** Every reproducing test goes through a PR, and a verdict counts only if `sonar_gate` passes: the gate is OK and SonarQube found no new issue. For example, rule S2699 flags a test with no assertions.
 2. **Every fix goes through the same check** before a human sees it.
-3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count. Not computed yet: no record names the failing dayjs line, so the report says "not checked".
+3. **"SonarQube already knew":** for each confirmed bug, check whether SonarQube had flagged those lines, and report the honest count. Not computed yet: no record names the failing dayjs line, so the report leaves the row out until a record is checked.
 4. **Coverage gain:** regression tests raise coverage, and the report shows it.
 5. **Agents can't cheat:** they only get read-only SonarQube tools. The tools for marking issues accepted and hotspots safe are blocked with `--deny-tool` (`mcp__sonarqube__change_*`), and the code reads the gate itself.
 6. **Count the refusals honestly:** the report says "SonarQube rejected N agent tests" and "N edits blocked", even when N is zero. Never stage one: a staged demo disqualifies.
@@ -265,9 +265,9 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - accuracy, dev and holdout shown separately
   - SonarQube rejections of agent tests
   - fixes waiting for approval
-  - the "already knew" count
+  - the "already knew" count, once a record is checked
   - coverage change
-  - cost
+  - cost: the night's, each morning pass's (duplicate check, Fixer, bisect) from its own log, and the total
   - restarts
 - **Per issue:**
   - the verdict
@@ -275,7 +275,7 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
   - a ready-to-paste reply for the maintainer
 - **Honesty section:**
   - the Sceptic's vetoes
-  - fixes SonarQube rejected
+  - fixes SonarQube rejected, with the gate's failed conditions
   - checks that didn't run
   - issues whose workflow failed and got no verdict (for example, today's dayjs version wouldn't install), read from Omega's state, because they have no ledger record
   - what went wrong
@@ -291,36 +291,44 @@ Written for a maintainer first, and published on **GitHub Pages** from this repo
 
 ## Phase 4 — Harden (Tue 22)
 
-**Build in this order:**
+**Built in the order 1, 3, 4, 2, 5, 7** (night 2 needs only 1, 3 and 4). The live runs come after the build; decisions are in `wiki/phase-4-harden.md`.
 
-1. **A separate ledger per night.** Today every run writes the same ledger, one record per issue, so a later run overwrites an earlier night's records.
-   - Night 1's 15 dev records were overwritten by the dev trials; they are in commit `4e7143b`.
-   - Build night 1's report with them before night 2, without `--holdout`: the first night scored on the holdout is the only one.
-2. **Duplicate check for still-broken issues:** a bug never fixed has no fixing commit, so duplicates like #1237 (of #596) need their own check, a morning pass that doesn't wait for `bisect_commit`.
+1. **A separate ledger per night (built):** `runs/ledger/<nightId>/<issue>.json`; hand-made records are in `manual/`.
+   - Before, every run wrote one shared ledger, so the dev trials overwrote night 1's 15 dev records. `split_ledger` copied every record byte for byte and restored those 15 from commit `4e7143b`.
+   - Build night 1's report before night 2, without `--holdout`: the first night scored on the holdout is the only one.
+2. **Duplicate check for still-broken issues (built):** a bug never fixed has no fixing commit, so duplicates like #1237 (of #596) need their own check, a morning pass: `npm run duplicates -- --night-id <id>`. It is the only thing that sets `duplicate`.
    - It compares against the newest `still_broken` record of each issue from any night, not only the same night, so #1237 can match night 1's #596.
-   - Code proposes pairs: two `still_broken` issues in those records where the newer one links to the older on GitHub (a "#596" mention or a timeline cross-reference), or both proofs call the same dayjs API with the same plugins.
+   - Code proposes pairs of `still_broken` issues in those records, at most 3 per newer issue. Either rule is enough:
+     - a GitHub link in either direction: a mention in an issue or a comment, or a timeline cross-reference. #1237 never mentions #596; the link is a comment on #596;
+     - both proofs load the same plugins and share an input value, such as `0001-01-01`. A `customParseFormat` the issue doesn't name is ignored, because our own check asks for it. The same plugins alone gave 136 pairs on 46 proofs; with a shared value, 1.
    - Code confirms both proofs still fail on today's version.
-   - The Sceptic (read-only, no new role) judges from both issues and both proofs whether they are the same bug. On a yes, code marks the newer issue `duplicate` of the older.
+   - The Sceptic (read-only, no new role, one session per pair) judges from both issues and both proofs whether they are the same bug. On a yes, code marks the newer issue `duplicate` of the first original.
    - Limit: a duplicate whose original has no `still_broken` record from any night isn't found. #2459 needs #1923 checked first, and night 1 never reached it, so the dev rerun can miss #2459. The report counts these honestly.
-3. **Night 2 rechecks through Omega memory:** night 1's "could not reproduce" issues are saved to Omega memory (`recordOperationalLesson` with a `FileMemoryStore`, tagged by issue), and night 2 rechecks them with a different approach. The report shows how many night 2 resolved. All 15 holdout issues are left out, so they run fresh: feeding their results into night 2's prompts would break the "never tune on the holdout" rule.
-4. **Small fixes:**
-   - Close the gaps in the guard rules.
-   - Check the Reporter's numbers more strictly: today a number passes if it appears anywhere in the facts, even when the text uses it for something else.
-   - Report a gate timeout as a timeout: today the report counts it as a SonarQube rejection (#1437 on night 1).
-   - Give the Fixer its own spending cap: today it has the cap per Tirion call and the night's budget, checked only between issues.
-   - Ask the Sceptic for its reason before its verdict; today `veto` comes first.
+3. **Night 2 rechecks through Omega memory (built):** night 1's "could not reproduce" issues are saved to Omega memory (`recordOperationalLesson` with a `SqliteMemoryStore`, tagged by issue; `FileMemoryStore` can't write on Windows without symlink rights), and night 2 rechecks them. It keeps the earlier test's approach when only lint, a gate timeout or a missing Sceptic answer stopped it, and tries a different one otherwise. The report shows how many night 2 resolved. All 15 dev and 15 holdout issues are left out, so they run fresh: feeding their results into night 2's prompts would break the "never tune on the holdout" rule.
+4. **Small fixes (built):**
+   - The guard rules catch chained skips, `fit(` and `fdescribe(`, `v8 ignore` and `node:coverage` comments, `any` inside a larger type, a nested `package.json` and a renamed file's old path.
+   - The Reporter types no numbers: it writes placeholders such as `{{fix}}`, and code fills in the values.
+   - A gate timeout is reported as a timeout, not as a SonarQube rejection (#1437 on night 1).
+   - The Fixer has its own caps: `FIX_BUDGET_USD` for the pass, and `FIX_ISSUE_CAP_USD` per issue, checked before each retry.
+   - The Sceptic gives its reason before its verdict.
+   - A retry after a crash shows the Reproducer the crash's error messages, inside `<retry_reason>` (#1234).
+   - The Sceptic flags a report whose expected behaviour is itself wrong (`mistakenReport`, #878). The verdict doesn't change; the report lists the issue under "Needs a human look".
 5. **Run the Fixer on night 1:** `npm run fix -- --night-id night-2026-12-20`. It has never run on a real night.
-   - The Fixer skips an issue when a newer run no longer says `still_broken` (for example #2382, `could_not_reproduce` since the fixes).
+   - The Fixer skips an issue, and logs why, when a newer run no longer says `still_broken` (for example #2382, `could_not_reproduce` since the fixes).
+   - It also skips an issue whose fix PR from another night still waits for a human; this night's report lists that PR.
+   - It also skips an issue whose report the Sceptic flagged as mistaken.
+   - `npm run fix -- --night-id <id> --retry-failed` runs each issue whose fix thread failed again, on a new thread `fix-<n>-retry-<k>` (at most 9 per issue) with a fresh Fixer session. The failed thread and its `runs/` files stay as they are; the log says `fix_retry`. Without the flag, a failed thread is never rerun.
+   - Run the duplicate check on night 1 first, so the same bug isn't fixed twice.
 6. **Rerun the 15 dev issues, then run night 2** (6+ hours, `--backlog`) with sleep and screen timeout off. The holdout is then scored once, on night 2.
    - Night 2's order: the 15 dev and 15 holdout issues, then night 1's `could_not_reproduce` issues (step 3's rechecks, without the holdout), then the open issues night 1 never finished, oldest first.
-   - It skips the other issues night 1 already settled. `--backlog` doesn't do this yet: today it queues every open issue after the holdout.
+   - It skips the other issues night 1 already settled: `npm run night -- --backlog --after night-2026-12-20`. `--dry-run` saves the lessons and prints the queue's counts without running it.
    - The morning after night 2, run the duplicate check, then `npm run fix -- --night-id <night 2's id>`, then `bisect_commit`, and build the morning report last, so it includes all three. If time is short, the report and the submission come before more fixes.
 7. **`bisect_commit`, then the README.**
    - `bisect_commit` is a morning pass: `npm run bisect -- --night-id <id>` runs after the night, never inside it, the way `npm run fix` does.
-     - Only for the night's `already_fixed` records: `git bisect run` on the fork between the last failing and first passing version, building dayjs at each step and running the proof.
+     - Only for the night's `already_fixed` records: `git bisect run` in a throwaway worktree of the fork, between the last failing and first passing version, compiling dayjs's source at each step and running the proof. Both ends are checked first.
      - The commit goes into the record, the report and the replies: "fixed in 1.10.5 by commit `abc123`".
      - Restart-safe (progress saved after every step), with a cap on steps and time per issue. When an old commit won't build, the record stays version-level and says so.
-     - This gives `group_duplicates` its fixing commit, so two issues fixed by the same commit become duplicates.
+     - **A shared fixing commit never changes a verdict.** Both issues stay `already_fixed`; the newer one's record (`sameFixAs`), report entry and reply add "same fix as #<older issue>".
    - The full README:
      - what the agents do
      - how to run them

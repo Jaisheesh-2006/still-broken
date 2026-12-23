@@ -1,0 +1,106 @@
+{
+  "issue": 1543,
+  "title": "dayjs(item).isValid() is not validate item.values",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1543.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.10.2",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test is faithful. It uses the issue's exact input, `{values: ['2017-06-17']}`, and asserts the two outcomes the issue expects: `dayjs(o).isValid()` is true and equals `dayjs(o.values).isValid()`. In core dayjs, `new Date(o)` gives an invalid date, while `new Date(['2017-06-17'])` turns the array into the string '2017-06-17' and is valid, so the test fails on an assertion while the bug is present. The expected behaviour is itself mistaken, though. Moment reads a plain object as date units and ignores the unknown `values` key, so `moment({values: [...]})` is simply 'now' and valid, just like `moment({})`. Neither library documents reading a `values` property, and core dayjs doesn't accept objects at all (that needs the objectSupport plugin)."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.2",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(o) with a values array is valid, like dayjs(o.values)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs(o) with a values array is valid, like dayjs(o.values)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 237,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/237",
+      "headSha": "0f1f14b8b2dd34bf5b0b7f293c88ab1c7acdf8fc",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.180699,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T01:00:15.887Z",
+  "updatedAt": "2026-12-22T01:00:15.887Z"
+}

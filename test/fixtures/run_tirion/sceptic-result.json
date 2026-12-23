@@ -9,7 +9,7 @@
   "turn_ids": [
     "turn-1"
   ],
-  "final_text": "{\"veto\": false, \"reason\": \"probe ok\"}",
+  "final_text": "{\"reason\": \"probe ok\", \"mistakenReport\": false, \"veto\": false}",
   "stop_reason": "end_turn",
   "tools": {
     "calls": 0,

@@ -22,8 +22,8 @@
 - Install: `npm ci`
 - Verify (run before finishing): `npm run verify` (lint, then tests with coverage)
 - Test one file: `node --test test/tools/<name>.test.js`
-- Night run: `npm run night -- --backlog --hours 6.5` (or `--issues` / `--dev`; `--no-gate` skips the fork PR and SonarQube)
-- Morning report: `npm run report -- --night-id <id> [--holdout] [--words]`; fixes for a night's confirmed bugs: `npm run fix -- --night-id <id>`
+- Night run: `npm run night -- --backlog --hours 6.5` (or `--issues` / `--dev`; `--no-gate` skips the fork PR and SonarQube). A later night: add `--after <earlier night id>`; `--dry-run` only prints the queue
+- The morning after, in this order: `npm run duplicates`, `npm run fix`, `npm run bisect`, each with `-- --night-id <id>`; then the report: `npm run report -- --night-id <id> [--holdout] [--words]`
 - Check Tirion and SonarQube are connected: `tirion mcp show sonarqube --probe`
 
 ## Golden rules
@@ -37,7 +37,7 @@
 - **Every workflow step is safe to rerun.** Omega reruns an interrupted step after a restart, so:
   - Use a fixed Tirion session ID per issue, role and night (for example `issue-929-sceptic-night-2026-12-21`), so roles never share a conversation and a new night starts fresh.
   - Use a fixed branch name per issue and night, and check whether the PR exists before opening it.
-  - Write the ledger keyed by issue number.
+  - Write the ledger keyed by issue number, in the night's own folder: `runs/ledger/<nightId>/<issue>.json`.
   - Reset the worktree before a retry.
 - **Every run is capped:** a time limit and cost cap per Tirion call, at most two retries per issue and role (the proof gets one, the Fixer up to two), and a budget for the night that stops cleanly and logs why.
 - **Least privilege.**

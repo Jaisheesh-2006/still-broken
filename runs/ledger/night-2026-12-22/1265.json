@@ -1,0 +1,117 @@
+{
+  "issue": 1265,
+  "title": "dayjs.tz(datetimeStrWithOffset) changes local date time with the same offset",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1265.test.cjs",
+  "tz": "Etc/GMT-9",
+  "versions": {
+    "reported": "1.9.7",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's input string and expects the issue's own output, 2020-11-24T02:55:43+09:00. It passes 'Asia/Tokyo' where the issue relied on the default zone. Tokyo has the same +09:00 offset as the reporter's zone and no daylight saving time in 2020. dayjs.tz() with no zone falls back to the default zone and runs the same parsing code, so the test fails on that bug and passes once it is fixed. The expectation is also correct: a string with an explicit +09:00 offset is one fixed moment, and in a +09:00 zone it should show the same local time."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.7",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz keeps a date time string that already carries the +09:00 offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-11-23T17:55:43+09:00'\n- '2020-11-24T02:55:43+09:00'\n            ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz keeps a date time string that already carries the +09:00 offset",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-11-23T17:55:43+09:00'\n- '2020-11-24T02:55:43+09:00'\n            ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 348,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/348",
+      "headSha": "30ea8725bb1be27b242e1ab1909af96e97e68760",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 378,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/378"
+      },
+      "attempts": 1,
+      "costUsd": 0.065854,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.187005,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:42:30.597Z",
+  "updatedAt": "2026-12-23T05:01:26.635Z"
+}

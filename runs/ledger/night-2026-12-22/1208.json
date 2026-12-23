@@ -1,0 +1,116 @@
+{
+  "issue": 1208,
+  "title": "\"IsSame\" After TZ Conversion Yields False",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1208.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.0.0",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test copies the issue's code exactly and asserts the result the issue expects (badResult true), so it reproduces the report faithfully. The report itself looks mistaken: isSame(..., 'date') compares instants against the day as it falls in the converted object's zone. Under the UTC run, equivalentDate is 2020-11-23T00:00Z, which is 2020-11-22 17:00 in America/Phoenix (on the reporter's -05:00 machine it is 2020-11-22 22:00 there). That falls outside Phoenix's Nov 23 (07:00Z to 06:59:59.999Z the next day), so false is the correct answer."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "isSame by date stays true after converting to America/Phoenix",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "America/Phoenix",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Phoenix"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 339,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/339",
+      "headSha": "3fa1ff6ce77af8366a70a22fe1a79b9122dac44a",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.219123,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:10:51.474Z",
+  "updatedAt": "2026-12-22T22:10:51.474Z"
+}

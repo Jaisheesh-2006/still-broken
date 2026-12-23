@@ -1,0 +1,105 @@
+{
+  "issue": 929,
+  "title": "customParseFormat strict mode bug",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-21k/929.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.28",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact format string, strict mode and API, and covers the reported failing input plus both other offsets the issue lists as affected (+0600 and -0200), asserting only that each is valid, as the issue expects. In UTC the +0600 and -0200 inputs still trigger the reported strict-mode mismatch with local-zone formatting, and the fixed dates make the result independent of the clock, machine and network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.28",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parsing with ZZ accepts offsets differing from the local zone",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "strict parsing with ZZ accepts offsets differing from the local zone",
+          "kind": "assertion",
+          "message": "2018-03-01 00:01:00 +0600\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 137,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/137",
+      "headSha": "26e8f5e9512835989f44cdc6eaa6d86174b994a5",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.170978,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T17:16:29.901Z",
+  "updatedAt": "2026-12-21T17:16:29.901Z"
+}

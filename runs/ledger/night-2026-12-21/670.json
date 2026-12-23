@@ -1,0 +1,236 @@
+{
+  "issue": 670,
+  "title": "Localization in combination with MuiPickersUtilsProvider seems to be broken",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue says the picker ignores the nl locale. This test instead checks that `add` keeps the locale, which the issue never reports. On 1.8.16 it would fail only because that version's nl ordinal gives '28.' rather than '28ste', a locale data gap unrelated to the reported bug. The locale itself is applied there and 'augustus' would pass.",
+  "proofFile": "runs/proofs/night-2026-12-21/670.test.cjs",
+  "tz": "Etc/GMT-2",
+  "versions": {
+    "reported": "1.8.16",
+    "latest": "1.11.23",
+    "fix": "1.11.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:In dayjs 1.8.16 the nl locale's ordinal returns `n + \".\"`, while the latest returns '28ste'. So on the reported version the test fails only because of that ordinal data, not because the localization is ignored. The 'augustus' assertion should pass there, since `dayjs(x).locale('nl')` applies the month names. The test therefore fails for a reason unrelated to the reported bug (the date picker not applying the locale) and does not reproduce the picker scenario.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "In dayjs 1.8.16 the nl locale's ordinal returns `n + \".\"`, while the latest returns '28ste'. So on the reported version the test fails only because of that ordinal data, not because the localization is ignored. The 'augustus' assertion should pass there, since `dayjs(x).locale('nl')` applies the month names. The test therefore fails for a reason unrelated to the reported bug (the date picker not applying the locale) and does not reproduce the picker scenario."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.16",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 670: shipped nl locale formats the date as augustus 28ste",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'augustus 28.'\n- 'augustus 28ste'\n              ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.11.4",
+      "firstGood": "1.11.5",
+      "probes": [
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue says the picker ignores the nl locale. This test instead checks that `add` keeps the locale, which the issue never reports. On 1.8.16 it would fail only because that version's nl ordinal gives '28.' rather than '28ste', a locale data gap unrelated to the reported bug. The locale itself is applied there and 'augustus' would pass.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue says the picker ignores the nl locale. This test instead checks that `add` keeps the locale, which the issue never reports. On 1.8.16 it would fail only because that version's nl ordinal gives '28.' rather than '28ste', a locale data gap unrelated to the reported bug. The locale itself is applied there and 'augustus' would pass."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.16",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 670: picker date localized with nl shows augustus 28ste",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'augustus 28.'\n- 'augustus 28ste'\n              ^\n"
+        }
+      ],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.4",
+      "firstGood": "1.11.5",
+      "probes": [
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 183,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/183",
+      "headSha": "a100e39a658732eb502c647a592eef47e491f23c",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.603667,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T21:19:00.438Z",
+  "updatedAt": "2026-12-21T21:19:00.438Z"
+}

@@ -1,0 +1,190 @@
+{
+  "issue": 1487,
+  "title": "The behavior of tz's second parameter can be documented",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue asks for documentation, not a behaviour change. The test asserts the output the reporter saw with tz('Asia/Tokyo', true): '2021/4' and 2021-04-30T06:00Z (its timestamps fix the year typo in the issue's numbers, matching the issue's own JST descriptions). So it asserts the observed, likely buggy output rather than an expected one, and it cannot fail while the problem is present and pass once it is fixed. The reporter's reading is also mistaken: keepLocalTime keeps the local clock time and changes only the zone, so run in Asia/Tokyo the true call should give the same instant and '2021/5' as the plain tz call, not a 'conceptual UTC time' worth documenting.",
+  "proofFile": "runs/proofs/night-2026-12-21/1487.test.cjs",
+  "tz": "Asia/Tokyo",
+  "versions": {
+    "reported": "1.9.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Asia/Tokyo",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Asia/Tokyo"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue asks for documentation, not a behaviour change. The test asserts the output the reporter saw with tz('Asia/Tokyo', true): '2021/4' and 2021-04-30T06:00Z (its timestamps fix the year typo in the issue's numbers, matching the issue's own JST descriptions). So it asserts the observed, likely buggy output rather than an expected one, and it cannot fail while the problem is present and pass once it is fixed. The reporter's reading is also mistaken: keepLocalTime keeps the local clock time and changes only the zone, so run in Asia/Tokyo the true call should give the same instant and '2021/5' as the plain tz call, not a 'conceptual UTC time' worth documenting.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": true,
+        "reason": "The issue asks for documentation, not a behaviour change. The test asserts the output the reporter saw with tz('Asia/Tokyo', true): '2021/4' and 2021-04-30T06:00Z (its timestamps fix the year typo in the issue's numbers, matching the issue's own JST descriptions). So it asserts the observed, likely buggy output rather than an expected one, and it cannot fail while the problem is present and pass once it is fixed. The reporter's reading is also mistaken: keepLocalTime keeps the local clock time and changes only the zone, so run in Asia/Tokyo the true call should give the same instant and '2021/5' as the plain tz call, not a 'conceptual UTC time' worth documenting."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Tokyo",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz(\"Asia/Tokyo\", true) reuses the UTC clock time (2021/4, 04/30 15:00 JST)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'2021/5' !== '2021/4'\n"
+        }
+      ],
+      "zone": "Asia/Tokyo"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Asia/Tokyo",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz(\"Asia/Tokyo\", true) reuses the UTC clock time (2021/4, 04/30 15:00 JST)",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'2021/5' !== '2021/4'\n"
+        }
+      ],
+      "zone": "Asia/Tokyo"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 227,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/227",
+      "headSha": "5b43d4d772728ba07a646406235d8e6f472bfa7e",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.349269,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-22T00:19:54.736Z",
+  "updatedAt": "2026-12-22T00:19:54.736Z"
+}

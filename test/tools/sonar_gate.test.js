@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sonarGate } from '../../src/tools/sonar_gate.js';
+import { describeCondition, failedConditions, sonarGate } from '../../src/tools/sonar_gate.js';
 import { FORK_PROJECT_KEY } from '../../src/tools/sonar_api.js';
 
 const TOKEN = 'secret-token-xyz';
@@ -391,4 +391,141 @@ test('bad input throws TypeError', async () => {
   for (const patch of bad) {
     await assert.rejects(sonarGate({ ...base, ...patch }), TypeError, JSON.stringify(patch));
   }
+});
+
+// ---------- failedConditions ----------
+
+const cond = (metric, condStatus, actual = '1', threshold = '0') => ({ metric, status: condStatus, actual, threshold });
+
+test('failedConditions: the contract example', () => {
+  assert.deepEqual(
+    failedConditions([
+      { metric: 'new_coverage', status: 'ERROR', actual: '0.0', threshold: '80' },
+      { metric: 'new_violations', status: 'OK', actual: '0', threshold: '0' },
+    ]),
+    [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }],
+  );
+});
+
+test('failedConditions: ERROR and WARN are kept in order; OK, NONE and other statuses are dropped', () => {
+  const input = [
+    cond('a', 'OK'),
+    cond('b', 'WARN', '3', '1'),
+    cond('c', 'NONE'),
+    cond('d', 'ERROR', '0.0', '80'),
+    cond('e', 'error'),
+    cond('f', undefined),
+    cond('g', 'FAILED'),
+  ];
+  assert.deepEqual(failedConditions(input), [
+    { metric: 'b', actual: '3', threshold: '1' },
+    { metric: 'd', actual: '0.0', threshold: '80' },
+  ]);
+});
+
+test('failedConditions: an entry without a non-empty string metric is dropped', () => {
+  const input = [
+    { status: 'ERROR', actual: '1', threshold: '0' },
+    cond('', 'ERROR'),
+    cond(5, 'ERROR'),
+    cond(null, 'ERROR'),
+    cond('kept', 'ERROR'),
+  ];
+  assert.deepEqual(failedConditions(input), [{ metric: 'kept', actual: '1', threshold: '0' }]);
+});
+
+test('failedConditions: an entry that is not an object is dropped', () => {
+  assert.deepEqual(failedConditions([null, 'ERROR', 7, cond('kept', 'ERROR')]), [{ metric: 'kept', actual: '1', threshold: '0' }]);
+});
+
+test('failedConditions: anything that is not an array counts as []', () => {
+  for (const value of [undefined, null, 'ERROR', 5, {}, { metric: 'new_coverage', status: 'ERROR' }]) {
+    assert.deepEqual(failedConditions(value), [], String(value));
+  }
+  assert.deepEqual(failedConditions([]), []);
+});
+
+test('failedConditions: a missing or non-string actual or threshold is null', () => {
+  assert.deepEqual(
+    failedConditions([
+      { metric: 'a', status: 'ERROR' },
+      { metric: 'b', status: 'ERROR', actual: 0, threshold: 80 },
+      { metric: 'c', status: 'WARN', actual: null, threshold: null },
+      { metric: 'd', status: 'ERROR', actual: { v: 1 }, threshold: ['80'] },
+    ]),
+    [
+      { metric: 'a', actual: null, threshold: null },
+      { metric: 'b', actual: null, threshold: null },
+      { metric: 'c', actual: null, threshold: null },
+      { metric: 'd', actual: null, threshold: null },
+    ],
+  );
+});
+
+test('failedConditions: at most the first 10 failed entries', () => {
+  const input = [cond('ok-first', 'OK')];
+  for (let i = 0; i < 12; i += 1) input.push(cond(`m${i}`, i % 2 ? 'WARN' : 'ERROR'));
+  const out = failedConditions(input);
+  assert.equal(out.length, 10);
+  assert.deepEqual(out.map((c) => c.metric), ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9']);
+});
+
+test('failedConditions: metric is cut to 80 characters, actual and threshold to 40', () => {
+  const metric = 'm'.repeat(200);
+  const actual = 'a'.repeat(100);
+  const threshold = 't'.repeat(41);
+  const [out] = failedConditions([{ metric, status: 'ERROR', actual, threshold }]);
+  assert.equal(out.metric.length, 80);
+  assert.ok(metric.startsWith(out.metric.slice(0, 79)));
+  assert.equal(out.actual.length, 40);
+  assert.ok(actual.startsWith(out.actual.slice(0, 39)));
+  assert.equal(out.threshold.length, 40);
+  assert.ok(threshold.startsWith(out.threshold.slice(0, 39)));
+  const [exact] = failedConditions([{ metric: 'm'.repeat(80), status: 'ERROR', actual: 'a'.repeat(40), threshold: 't'.repeat(40) }]);
+  assert.deepEqual(exact, { metric: 'm'.repeat(80), actual: 'a'.repeat(40), threshold: 't'.repeat(40) });
+});
+
+test('failedConditions: whitespace in actual and threshold is collapsed', () => {
+  const [out] = failedConditions([{ metric: 'new_coverage', status: 'ERROR', actual: '0.0  \n\t%', threshold: '8\r\n0' }]);
+  assert.deepEqual(out, { metric: 'new_coverage', actual: '0.0 %', threshold: '8 0' });
+});
+
+test('failedConditions: plain JSON with only metric, actual and threshold; the input is left alone', () => {
+  const input = [{ metric: 'new_coverage', status: 'ERROR', actual: '0.0', threshold: '80', extra: 'x' }];
+  const before = structuredClone(input);
+  const out = failedConditions(input);
+  assert.deepEqual(out, JSON.parse(JSON.stringify(out)));
+  assert.deepEqual(Object.keys(out[0]).sort(), ['actual', 'metric', 'threshold']);
+  assert.deepEqual(input, before);
+});
+
+test('failedConditions reads sonarGate\'s conditions', async () => {
+  const h = harness(happy(status('ERROR', [
+    { metricKey: 'new_coverage', status: 'ERROR', actualValue: '0.0', errorThreshold: '80' },
+    { metricKey: 'new_violations', status: 'OK', actualValue: '0', errorThreshold: '0' },
+  ])));
+  const result = await sonarGate(h.input);
+  assert.deepEqual(failedConditions(result.conditions), [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }]);
+});
+
+// ---------- describeCondition ----------
+
+test('describeCondition: the contract examples', () => {
+  assert.equal(describeCondition({ metric: 'new_coverage', actual: '0.0', threshold: '80' }), 'new_coverage 0.0 (needs 80)');
+  assert.equal(describeCondition({ metric: 'new_coverage', actual: null, threshold: null }), 'new_coverage not computed');
+});
+
+test('describeCondition: without a threshold there is no "(needs ...)"', () => {
+  assert.equal(describeCondition({ metric: 'new_violations', actual: '3', threshold: null }), 'new_violations 3');
+  assert.equal(describeCondition({ metric: 'new_violations', actual: '3' }), 'new_violations 3');
+});
+
+test('describeCondition: a null or missing actual is "not computed", the threshold still shown', () => {
+  assert.equal(describeCondition({ metric: 'new_coverage', actual: null, threshold: '80' }), 'new_coverage not computed (needs 80)');
+  assert.equal(describeCondition({ metric: 'new_coverage', threshold: '80' }), 'new_coverage not computed (needs 80)');
+  assert.equal(describeCondition({ metric: 'new_coverage' }), 'new_coverage not computed');
+});
+
+test('describeCondition: whitespace is collapsed', () => {
+  assert.equal(describeCondition({ metric: 'new_coverage', actual: '0.0 \n %', threshold: '8\t\t0' }), 'new_coverage 0.0 % (needs 8 0)');
 });

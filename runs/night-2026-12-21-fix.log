@@ -1,0 +1,362 @@
+2026-12-22T01:38:35Z  -  fix_start  issues 737,774,929,1001,1029,1137,1234,1245,1251,1284,1296,1373,1405,1406,1484,1488,1492,1494,1525,1526,1534,1543,1545,1550,1561,1590,1595,1653,2136,2249,2298,2459,2531,2546,2901,3396; budget $20.0000  $0.0000
+2026-12-22T01:38:58Z  #737  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0921
+2026-12-22T01:40:58Z  #737  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T01:43:08Z  #737  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T01:43:08Z  #737  fix_end  failed  $0.0000
+2026-12-22T01:43:32Z  #774  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0587
+2026-12-22T01:45:32Z  #774  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T01:47:42Z  #774  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T01:47:43Z  #774  fix_end  failed  $0.0000
+2026-12-22T01:48:44Z  #929  fixer  changed attempt 1: 1 files, 11 lines [attempt 1, pass 1/3]  $0.1390
+2026-12-22T01:50:44Z  #929  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T01:52:54Z  #929  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T01:52:54Z  #929  fix_end  failed  $0.0000
+2026-12-22T01:53:47Z  #1001  fixer  changed attempt 1: 1 files, 9 lines [attempt 1, pass 1/3]  $0.1200
+2026-12-22T01:55:47Z  #1001  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T01:57:57Z  #1001  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T01:57:57Z  #1001  fix_end  failed  $0.0000
+2026-12-22T02:03:15Z  #1029  fixer  changed attempt 1: 1 files, 4 lines [attempt 1, pass 1/3]  $0.8170
+2026-12-22T02:05:15Z  #1029  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:07:25Z  #1029  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:07:25Z  #1029  fix_end  failed  $0.0000
+2026-12-22T02:08:20Z  #1137  fixer  changed attempt 1: 1 files, 8 lines [attempt 1, pass 1/3]  $0.1132
+2026-12-22T02:10:20Z  #1137  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:12:30Z  #1137  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:12:30Z  #1137  fix_end  failed  $0.0000
+2026-12-22T02:13:02Z  #1234  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0731
+2026-12-22T02:15:02Z  #1234  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:17:12Z  #1234  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:17:12Z  #1234  fix_end  failed  $0.0000
+2026-12-22T02:17:49Z  #1245  fixer  changed attempt 1: 1 files, 8 lines [attempt 1, pass 1/3]  $0.0758
+2026-12-22T02:19:49Z  #1245  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:21:59Z  #1245  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:21:59Z  #1245  fix_end  failed  $0.0000
+2026-12-22T02:22:20Z  #1251  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0510
+2026-12-22T02:24:20Z  #1251  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:26:30Z  #1251  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:26:30Z  #1251  fix_end  failed  $0.0000
+2026-12-22T02:26:30Z  #1284  fix_skip  the Sceptic says the report is mistaken: The test faithfully checks what the issue asks for. It mocks the clock so `fromNow` gives '16 minutes ago', then expects `format()` and `format('LLL')` of the `dayjs.utc` date to match the same instant in local time. In Etc/GMT-3 it fails on an assertion ('…23:30:00Z' / '11:30 PM' against '…02:30:00…  $0.0000
+2026-12-22T02:26:59Z  #1296  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0758
+2026-12-22T02:28:59Z  #1296  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:31:09Z  #1296  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:31:09Z  #1296  fix_end  failed  $0.0000
+2026-12-22T02:31:34Z  #1373  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0645
+2026-12-22T02:33:34Z  #1373  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:35:44Z  #1373  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:35:44Z  #1373  fix_end  failed  $0.0000
+2026-12-22T02:36:05Z  #1405  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0500
+2026-12-22T02:38:05Z  #1405  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:40:15Z  #1405  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:40:15Z  #1405  fix_end  failed  $0.0000
+2026-12-22T02:40:54Z  #1406  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0887
+2026-12-22T02:42:54Z  #1406  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:45:04Z  #1406  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:45:04Z  #1406  fix_end  failed  $0.0000
+2026-12-22T02:45:04Z  #1484  fix_skip  the Sceptic says the report is mistaken: The test feeds dayjs.extend the object that a CommonJS require of an ESM `export default` plugin returns, `{ default: fn }`. That reproduces the reporter's 't is not a function' error, and the test checks for the expected 'foo' result, so it fails on an assertion while the behaviour is present and i…  $0.0000
+2026-12-22T02:45:04Z  #1488  fix_skip  the Sceptic says the report is mistaken: The test uses both of the issue's inputs and its format string ' HH:mm:ss ' unchanged, and asserts the expected values the issue gives ([true, false]), so it is faithful. But case 1's expectation is wrong: strict mode checks that the input exactly matches the date formatted back with the format, and…  $0.0000
+2026-12-22T02:46:08Z  #1492  fixer  changed attempt 1: 1 files, 15 lines [attempt 1, pass 1/3]  $0.1419
+2026-12-22T02:48:08Z  #1492  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:50:18Z  #1492  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:50:18Z  #1492  fix_end  failed  $0.0000
+2026-12-22T02:50:18Z  #1494  fix_skip  the Sceptic says the report is mistaken: The test does what the issue reports: in the UMD build the plugin's global is `dayjs_plugin_isSameOrAfter`, not `isSameOrAfter`, so `window.isSameOrAfter` is undefined. The test likewise passes undefined to `dayjs.extend` and asserts the 'no error' the reporter expects. But that expectation is the r…  $0.0000
+2026-12-22T02:51:02Z  #1525  fixer  changed attempt 1: 1 files, 11 lines [attempt 1, pass 1/3]  $0.1007
+2026-12-22T02:53:02Z  #1525  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:55:12Z  #1525  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:55:12Z  #1525  fix_end  failed  $0.0000
+2026-12-22T02:55:12Z  #1526  fix_skip  the Sceptic says the report is mistaken: The test calls the same API and input as the issue, today.isSame(undefined, 'day'), with the clock frozen. It asserts the reporter's expectation that the result should not be true, so it is faithful to the report. But the report is mistaken: dayjs(undefined) is documented to mean the current time, t…  $0.0000
+2026-12-22T02:55:39Z  #1534  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0701
+2026-12-22T02:57:40Z  #1534  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T02:59:50Z  #1534  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T02:59:50Z  #1534  fix_end  failed  $0.0000
+2026-12-22T02:59:50Z  #1543  fix_skip  the Sceptic says the report is mistaken: The test is faithful. It uses the issue's exact input, `{values: ['2017-06-17']}`, and asserts the two outcomes the issue expects: `dayjs(o).isValid()` is true and equals `dayjs(o.values).isValid()`. In core dayjs, `new Date(o)` gives an invalid date, while `new Date(['2017-06-17'])` turns the array…  $0.0000
+2026-12-22T03:00:10Z  #1545  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0522
+2026-12-22T03:02:10Z  #1545  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:04:20Z  #1545  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:04:20Z  #1545  fix_end  failed  $0.0000
+2026-12-22T03:04:20Z  #1550  fix_skip  the Sceptic says the report is mistaken: The test is faithful: it calls the reported API with the reported input, dayjs('21', 'YY').isoWeek(n), and checks all three weeks against the start and end dates from the issue's table, with nothing tied to the clock or machine. The report itself looks mistaken, though: the parsed date, Jan 1 2021, …  $0.0000
+2026-12-22T03:06:12Z  #1561  fixer  changed attempt 1: 1 files, 21 lines [attempt 1, pass 1/3]  $0.2371
+2026-12-22T03:08:12Z  #1561  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:10:22Z  #1561  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:10:22Z  #1561  fix_end  failed  $0.0000
+2026-12-22T03:10:22Z  #1590  fix_skip  the Sceptic says the report is mistaken: The test runs the issue's calendar loop on a frozen date and asserts the reporter's expectation that `day` eventually stops being before `endDay`. It adds only a length bound so the test can't hang, and changing `let` to `const` makes no difference because `day` is never reassigned in either version…  $0.0000
+2026-12-22T03:10:22Z  #1595  fix_skip  the Sceptic says the report is mistaken: The test uses the reporter's exact config and the expected output the issue states, 'in 10 seconds', with the clock frozen. It calls fromNow() rather than the issue's fromNow(true), but only the suffixed call can produce the 'in …' string the reporter expects, so the test matches the stated expectat…  $0.0000
+2026-12-22T03:10:39Z  #1653  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0422
+2026-12-22T03:12:39Z  #1653  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:14:50Z  #1653  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:14:50Z  #1653  fix_end  failed  $0.0000
+2026-12-22T03:15:08Z  #2136  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0449
+2026-12-22T03:17:09Z  #2136  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:19:19Z  #2136  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:19:19Z  #2136  fix_end  failed  $0.0000
+2026-12-22T03:19:39Z  #2249  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0540
+2026-12-22T03:21:39Z  #2249  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:23:49Z  #2249  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:23:49Z  #2249  fix_end  failed  $0.0000
+2026-12-22T03:25:47Z  #2298  fixer  changed attempt 1: 1 files, 26 lines [attempt 1, pass 1/3]  $0.2409
+2026-12-22T03:27:47Z  #2298  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:29:57Z  #2298  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:29:57Z  #2298  fix_end  failed  $0.0000
+2026-12-22T03:30:24Z  #2459  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0674
+2026-12-22T03:32:24Z  #2459  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:34:34Z  #2459  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:34:34Z  #2459  fix_end  failed  $0.0000
+2026-12-22T03:35:12Z  #2531  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0947
+2026-12-22T03:37:12Z  #2531  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:39:23Z  #2531  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:39:23Z  #2531  fix_end  failed  $0.0000
+2026-12-22T03:40:06Z  #2546  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0646
+2026-12-22T03:42:06Z  #2546  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:44:16Z  #2546  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:44:16Z  #2546  fix_end  failed  $0.0000
+2026-12-22T03:45:00Z  #2901  fixer  changed attempt 1: 1 files, 7 lines [attempt 1, pass 1/3]  $0.0745
+2026-12-22T03:47:01Z  #2901  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:49:11Z  #2901  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:49:11Z  #2901  fix_end  failed  $0.0000
+2026-12-22T03:49:45Z  #3396  fixer  changed attempt 1: 1 files, 5 lines [attempt 1, pass 1/3]  $0.0546
+2026-12-22T03:51:45Z  #3396  fix_pr  retrying: eslint_failed:null:SIGTERM [attempt 1]  $0.0000
+2026-12-22T03:53:55Z  #3396  fix_pr  failed: eslint_failed:null:SIGTERM [attempt 2, pass 1/3]  $0.0000
+2026-12-22T03:53:55Z  #3396  fix_end  failed  $0.0000
+2026-12-22T03:53:55Z  -  fix_stop  done: 36 of 36 issues  $0.0000
+2026-12-22T08:34:43Z  -  fix_start  issues 737,774,929,1001,1029,1137,1234,1245,1251,1284,1296,1373,1405,1406,1484,1488,1492,1494,1525,1526,1534,1543,1545,1550,1561,1590,1595,1653,2136,2249,2298,2459,2531,2546,2901,3396; budget $20.0000  $0.0000
+2026-12-22T08:34:43Z  #737  fix_retry  fix-737 failed; retrying on fix-737-retry-1  $0.0000
+2026-12-22T08:37:35Z  -  fix_start  issues 737,774,929,1001,1029,1137,1234,1245,1251,1284,1296,1373,1405,1406,1484,1488,1492,1494,1525,1526,1534,1543,1545,1550,1561,1590,1595,1653,2136,2249,2298,2459,2531,2546,2901,3396; budget $20.0000  $0.0000
+2026-12-22T08:38:04Z  #737  fixer  changed attempt 1: 1 files, 4 lines [attempt 1, pass 1/3]  $0.0935
+2026-12-22T08:38:18Z  #737  fix_pr  opened #246 4b55542800ca [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:40:26Z  #737  fix_gate  failed ci_failed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:40:26Z  #737  fix_judge  retry ci_failed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:41:22Z  #737  fixer  changed attempt 2: 1 files, 1 lines [attempt 1, pass 2/3]  $0.1523
+2026-12-22T08:41:32Z  #737  fix_pr  updated #246 f59c73e7260c [attempt 1, pass 2/3]  $0.0000
+2026-12-22T08:43:07Z  #737  fix_gate  passed [attempt 1, pass 2/3]  $0.0000
+2026-12-22T08:43:07Z  #737  fix_judge  opened [attempt 1, pass 2/3]  $0.0000
+2026-12-22T08:43:08Z  #737  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T08:43:08Z  #737  fix_end  succeeded  $0.0000
+2026-12-22T08:43:08Z  #774  fix_retry  fix-774 failed; retrying on fix-774-retry-1  $0.0000
+2026-12-22T08:43:43Z  #774  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0678
+2026-12-22T08:43:53Z  #774  fix_pr  opened #247 ac9e10eb447d [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:45:27Z  #774  fix_gate  failed sonar_new_issues [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:45:27Z  #774  fix_judge  retry sonar_new_issues [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:45:49Z  #774  fixer  changed attempt 2: 1 files, 3 lines [attempt 1, pass 2/3]  $0.0659
+2026-12-22T08:45:58Z  #774  fix_pr  updated #247 4cdbad9f9241 [attempt 1, pass 2/3]  $0.0000
+2026-12-22T08:48:04Z  #774  fix_gate  passed [attempt 1, pass 2/3]  $0.0000
+2026-12-22T08:48:04Z  #774  fix_judge  opened [attempt 1, pass 2/3]  $0.0000
+2026-12-22T08:48:04Z  #774  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T08:48:04Z  #774  fix_end  succeeded  $0.0000
+2026-12-22T08:48:04Z  #929  fix_retry  fix-929 failed; retrying on fix-929-retry-1  $0.0000
+2026-12-22T08:49:27Z  #929  fixer  changed attempt 1: 1 files, 11 lines [attempt 1, pass 1/3]  $0.1776
+2026-12-22T08:49:35Z  #929  fix_pr  opened #248 54eaac80086a [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:51:42Z  #929  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:51:42Z  #929  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:51:42Z  #929  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T08:51:43Z  #929  fix_end  succeeded  $0.0000
+2026-12-22T08:51:43Z  #1001  fix_retry  fix-1001 failed; retrying on fix-1001-retry-1  $0.0000
+2026-12-22T08:52:29Z  #1001  fixer  changed attempt 1: 1 files, 10 lines [attempt 1, pass 1/3]  $0.1116
+2026-12-22T08:52:38Z  #1001  fix_pr  opened #249 03f1190d2432 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:54:44Z  #1001  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:54:44Z  #1001  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T08:54:44Z  #1001  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T08:54:44Z  #1001  fix_end  succeeded  $0.0000
+2026-12-22T08:54:44Z  #1029  fix_retry  fix-1029 failed; retrying on fix-1029-retry-1  $0.0000
+2026-12-22T08:58:28Z  #1029  fixer  no_fix attempt 1: no_change [attempt 1, pass 1/3]  $0.5813
+2026-12-22T08:58:28Z  #1029  fix_judge  retry no_change [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:02:06Z  #1029  fixer  changed attempt 2: 1 files, 6 lines [attempt 1, pass 2/3]  $0.6649
+2026-12-22T09:02:15Z  #1029  fix_pr  opened #250 524cf980dbd1 [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:03:49Z  #1029  fix_gate  passed [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:03:49Z  #1029  fix_judge  opened [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:03:49Z  #1029  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:03:49Z  #1029  fix_end  succeeded  $0.0000
+2026-12-22T09:03:49Z  #1137  fix_retry  fix-1137 failed; retrying on fix-1137-retry-1  $0.0000
+2026-12-22T09:04:23Z  #1137  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0847
+2026-12-22T09:04:32Z  #1137  fix_pr  opened #251 4831b13a5d33 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:06:07Z  #1137  fix_gate  failed sonar_gate_error [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:06:07Z  #1137  fix_judge  retry sonar_gate_error [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:06:40Z  #1137  fixer  changed attempt 2: 1 files, 6 lines [attempt 1, pass 2/3]  $0.1112
+2026-12-22T09:06:50Z  #1137  fix_pr  updated #251 2a11d3d66f5d [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:08:58Z  #1137  fix_gate  passed [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:08:58Z  #1137  fix_judge  opened [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:08:58Z  #1137  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:08:58Z  #1137  fix_end  succeeded  $0.0000
+2026-12-22T09:08:58Z  #1234  fix_retry  fix-1234 failed; retrying on fix-1234-retry-1  $0.0000
+2026-12-22T09:09:26Z  #1234  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0571
+2026-12-22T09:09:37Z  #1234  fix_pr  opened #252 87e37dd52e0b [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:11:44Z  #1234  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:11:44Z  #1234  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:11:44Z  #1234  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:11:44Z  #1234  fix_end  succeeded  $0.0000
+2026-12-22T09:11:44Z  #1245  fix_retry  fix-1245 failed; retrying on fix-1245-retry-1  $0.0000
+2026-12-22T09:12:14Z  #1245  fixer  changed attempt 1: 1 files, 8 lines [attempt 1, pass 1/3]  $0.0750
+2026-12-22T09:12:25Z  #1245  fix_pr  opened #253 e0025dd2ad11 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:14:30Z  #1245  fix_gate  failed sonar_new_issues [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:14:30Z  #1245  fix_judge  retry sonar_new_issues [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:15:02Z  #1245  fixer  changed attempt 2: 1 files, 8 lines [attempt 1, pass 2/3]  $0.0819
+2026-12-22T09:15:12Z  #1245  fix_pr  updated #253 bf73cdb75c08 [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:17:18Z  #1245  fix_gate  passed [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:17:18Z  #1245  fix_judge  opened [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:17:18Z  #1245  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:17:18Z  #1245  fix_end  succeeded  $0.0000
+2026-12-22T09:17:18Z  #1251  fix_retry  fix-1251 failed; retrying on fix-1251-retry-1  $0.0000
+2026-12-22T09:17:41Z  #1251  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0535
+2026-12-22T09:17:51Z  #1251  fix_pr  opened #254 1b3b519800bf [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:20:05Z  #1251  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:20:05Z  #1251  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:20:05Z  #1251  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:20:05Z  #1251  fix_end  succeeded  $0.0000
+2026-12-22T09:20:05Z  #1284  fix_skip  the Sceptic says the report is mistaken: The test faithfully checks what the issue asks for. It mocks the clock so `fromNow` gives '16 minutes ago', then expects `format()` and `format('LLL')` of the `dayjs.utc` date to match the same instant in local time. In Etc/GMT-3 it fails on an assertion ('…23:30:00Z' / '11:30 PM' against '…02:30:00…  $0.0000
+2026-12-22T09:20:05Z  #1296  fix_retry  fix-1296 failed; retrying on fix-1296-retry-1  $0.0000
+2026-12-22T09:20:37Z  #1296  fixer  changed attempt 1: 1 files, 4 lines [attempt 1, pass 1/3]  $0.0778
+2026-12-22T09:20:47Z  #1296  fix_pr  opened #255 9fe55ad69f51 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:22:21Z  #1296  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:22:21Z  #1296  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:22:21Z  #1296  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:22:21Z  #1296  fix_end  succeeded  $0.0000
+2026-12-22T09:22:21Z  #1373  fix_retry  fix-1373 failed; retrying on fix-1373-retry-1  $0.0000
+2026-12-22T09:22:44Z  #1373  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0637
+2026-12-22T09:22:54Z  #1373  fix_pr  opened #256 aae0e1188824 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:25:00Z  #1373  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:25:00Z  #1373  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:25:00Z  #1373  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:25:00Z  #1373  fix_end  succeeded  $0.0000
+2026-12-22T09:25:00Z  #1405  fix_retry  fix-1405 failed; retrying on fix-1405-retry-1  $0.0000
+2026-12-22T09:25:20Z  #1405  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0468
+2026-12-22T09:25:31Z  #1405  fix_pr  opened #257 10bb551fec0b [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:27:36Z  #1405  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:27:36Z  #1405  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:27:36Z  #1405  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:27:36Z  #1405  fix_end  succeeded  $0.0000
+2026-12-22T09:27:36Z  #1406  fix_retry  fix-1406 failed; retrying on fix-1406-retry-1  $0.0000
+2026-12-22T09:28:23Z  #1406  fixer  changed attempt 1: 1 files, 5 lines [attempt 1, pass 1/3]  $0.0971
+2026-12-22T09:28:33Z  #1406  fix_pr  opened #258 07ff78eac906 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:30:38Z  #1406  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:30:38Z  #1406  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:30:38Z  #1406  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:30:38Z  #1406  fix_end  succeeded  $0.0000
+2026-12-22T09:30:38Z  #1484  fix_skip  the Sceptic says the report is mistaken: The test feeds dayjs.extend the object that a CommonJS require of an ESM `export default` plugin returns, `{ default: fn }`. That reproduces the reporter's 't is not a function' error, and the test checks for the expected 'foo' result, so it fails on an assertion while the behaviour is present and i…  $0.0000
+2026-12-22T09:30:38Z  #1488  fix_skip  the Sceptic says the report is mistaken: The test uses both of the issue's inputs and its format string ' HH:mm:ss ' unchanged, and asserts the expected values the issue gives ([true, false]), so it is faithful. But case 1's expectation is wrong: strict mode checks that the input exactly matches the date formatted back with the format, and…  $0.0000
+2026-12-22T09:30:38Z  #1492  fix_retry  fix-1492 failed; retrying on fix-1492-retry-1  $0.0000
+2026-12-22T09:32:18Z  #1492  fixer  changed attempt 1: 1 files, 21 lines [attempt 1, pass 1/3]  $0.2131
+2026-12-22T09:32:27Z  #1492  fix_pr  opened #259 18157e861c59 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:34:33Z  #1492  fix_gate  failed ci_failed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:34:33Z  #1492  fix_judge  retry ci_failed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:35:28Z  #1492  fixer  changed attempt 2: 1 files, 20 lines [attempt 1, pass 2/3]  $0.1431
+2026-12-22T09:35:38Z  #1492  fix_pr  updated #259 864f8915a61e [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:37:42Z  #1492  fix_gate  failed sonar_gate_error [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:37:43Z  #1492  fix_judge  retry sonar_gate_error [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:38:36Z  #1492  fixer  changed attempt 3: 1 files, 19 lines [attempt 1, pass 3/3]  $0.1586
+2026-12-22T09:38:46Z  #1492  fix_pr  updated #259 0aa27fac84bb [attempt 1, pass 3/3]  $0.0000
+2026-12-22T09:40:19Z  #1492  fix_gate  failed sonar_gate_error [attempt 1, pass 3/3]  $0.0000
+2026-12-22T09:40:19Z  #1492  fix_judge  gate_failed sonar_gate_error [attempt 1, pass 3/3]  $0.0000
+2026-12-22T09:40:19Z  #1492  fix_clerk  recorded fix gate_failed [attempt 1]  $0.0000
+2026-12-22T09:40:19Z  #1492  fix_end  succeeded  $0.0000
+2026-12-22T09:40:19Z  #1494  fix_skip  the Sceptic says the report is mistaken: The test does what the issue reports: in the UMD build the plugin's global is `dayjs_plugin_isSameOrAfter`, not `isSameOrAfter`, so `window.isSameOrAfter` is undefined. The test likewise passes undefined to `dayjs.extend` and asserts the 'no error' the reporter expects. But that expectation is the r…  $0.0000
+2026-12-22T09:40:19Z  #1525  fix_retry  fix-1525 failed; retrying on fix-1525-retry-1  $0.0000
+2026-12-22T09:40:57Z  #1525  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0896
+2026-12-22T09:41:07Z  #1525  fix_pr  opened #260 22e7f63dea3a [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:42:41Z  #1525  fix_gate  failed sonar_gate_error [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:42:41Z  #1525  fix_judge  retry sonar_gate_error [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:43:14Z  #1525  fixer  changed attempt 2: 1 files, 2 lines [attempt 1, pass 2/3]  $0.0873
+2026-12-22T09:43:24Z  #1525  fix_pr  updated #260 7f1dba0fef52 [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:44:58Z  #1525  fix_gate  failed sonar_gate_error [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:44:58Z  #1525  fix_judge  retry sonar_gate_error [attempt 1, pass 2/3]  $0.0000
+2026-12-22T09:45:27Z  #1525  fixer  changed attempt 3: 1 files, 1 lines [attempt 1, pass 3/3]  $0.0939
+2026-12-22T09:45:36Z  #1525  fix_pr  updated #260 b041f84118f8 [attempt 1, pass 3/3]  $0.0000
+2026-12-22T09:47:42Z  #1525  fix_gate  passed [attempt 1, pass 3/3]  $0.0000
+2026-12-22T09:47:42Z  #1525  fix_judge  opened [attempt 1, pass 3/3]  $0.0000
+2026-12-22T09:47:42Z  #1525  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:47:43Z  #1525  fix_end  succeeded  $0.0000
+2026-12-22T09:47:43Z  #1526  fix_skip  the Sceptic says the report is mistaken: The test calls the same API and input as the issue, today.isSame(undefined, 'day'), with the clock frozen. It asserts the reporter's expectation that the result should not be true, so it is faithful to the report. But the report is mistaken: dayjs(undefined) is documented to mean the current time, t…  $0.0000
+2026-12-22T09:47:43Z  #1534  fix_retry  fix-1534 failed; retrying on fix-1534-retry-1  $0.0000
+2026-12-22T09:48:09Z  #1534  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0685
+2026-12-22T09:48:19Z  #1534  fix_pr  opened #261 405075800f9f [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:50:24Z  #1534  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:50:24Z  #1534  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:50:24Z  #1534  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:50:24Z  #1534  fix_end  succeeded  $0.0000
+2026-12-22T09:50:24Z  #1543  fix_skip  the Sceptic says the report is mistaken: The test is faithful. It uses the issue's exact input, `{values: ['2017-06-17']}`, and asserts the two outcomes the issue expects: `dayjs(o).isValid()` is true and equals `dayjs(o.values).isValid()`. In core dayjs, `new Date(o)` gives an invalid date, while `new Date(['2017-06-17'])` turns the array…  $0.0000
+2026-12-22T09:50:24Z  #1545  fix_retry  fix-1545 failed; retrying on fix-1545-retry-1  $0.0000
+2026-12-22T09:51:04Z  #1545  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0545
+2026-12-22T09:51:21Z  #1545  fix_pr  opened #262 1dc014dfc253 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:52:56Z  #1545  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:52:56Z  #1545  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:52:56Z  #1545  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:52:56Z  #1545  fix_end  succeeded  $0.0000
+2026-12-22T09:52:56Z  #1550  fix_skip  the Sceptic says the report is mistaken: The test is faithful: it calls the reported API with the reported input, dayjs('21', 'YY').isoWeek(n), and checks all three weeks against the start and end dates from the issue's table, with nothing tied to the clock or machine. The report itself looks mistaken, though: the parsed date, Jan 1 2021, …  $0.0000
+2026-12-22T09:52:57Z  #1561  fix_retry  fix-1561 failed; retrying on fix-1561-retry-1  $0.0000
+2026-12-22T09:55:18Z  #1561  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.1560
+2026-12-22T09:55:47Z  #1561  fix_pr  opened #263 e8dc576a0159 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:57:23Z  #1561  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:57:23Z  #1561  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T09:57:23Z  #1561  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T09:57:23Z  #1561  fix_end  succeeded  $0.0000
+2026-12-22T09:57:23Z  #1590  fix_skip  the Sceptic says the report is mistaken: The test runs the issue's calendar loop on a frozen date and asserts the reporter's expectation that `day` eventually stops being before `endDay`. It adds only a length bound so the test can't hang, and changing `let` to `const` makes no difference because `day` is never reassigned in either version…  $0.0000
+2026-12-22T09:57:23Z  #1595  fix_skip  the Sceptic says the report is mistaken: The test uses the reporter's exact config and the expected output the issue states, 'in 10 seconds', with the clock frozen. It calls fromNow() rather than the issue's fromNow(true), but only the suffixed call can produce the 'in …' string the reporter expects, so the test matches the stated expectat…  $0.0000
+2026-12-22T09:57:23Z  #1653  fix_retry  fix-1653 failed; retrying on fix-1653-retry-1  $0.0000
+2026-12-22T09:57:55Z  #1653  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0427
+2026-12-22T09:58:09Z  #1653  fix_pr  opened #264 3d3f2468c97a [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:00:16Z  #1653  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:00:16Z  #1653  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:00:16Z  #1653  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:00:16Z  #1653  fix_end  succeeded  $0.0000
+2026-12-22T10:00:16Z  #2136  fix_retry  fix-2136 failed; retrying on fix-2136-retry-1  $0.0000
+2026-12-22T10:01:00Z  #2136  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0441
+2026-12-22T10:01:15Z  #2136  fix_pr  opened #265 6fc55985a8e4 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:03:20Z  #2136  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:03:20Z  #2136  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:03:20Z  #2136  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:03:21Z  #2136  fix_end  succeeded  $0.0000
+2026-12-22T10:03:21Z  #2249  fix_retry  fix-2249 failed; retrying on fix-2249-retry-1  $0.0000
+2026-12-22T10:03:55Z  #2249  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0647
+2026-12-22T10:04:07Z  #2249  fix_pr  opened #266 153380a93a2f [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:06:13Z  #2249  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:06:13Z  #2249  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:06:13Z  #2249  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:06:13Z  #2249  fix_end  succeeded  $0.0000
+2026-12-22T10:06:13Z  #2298  fix_retry  fix-2298 failed; retrying on fix-2298-retry-1  $0.0000
+2026-12-22T10:07:42Z  #2298  fixer  changed attempt 1: 1 files, 9 lines [attempt 1, pass 1/3]  $0.1847
+2026-12-22T10:07:56Z  #2298  fix_pr  opened #267 7c73893171e8 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:10:04Z  #2298  fix_gate  failed sonar_gate_error [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:10:04Z  #2298  fix_judge  retry sonar_gate_error [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:10:55Z  #2298  fixer  changed attempt 2: 1 files, 7 lines [attempt 1, pass 2/3]  $0.1341
+2026-12-22T10:11:09Z  #2298  fix_pr  updated #267 0aa68f35837d [attempt 1, pass 2/3]  $0.0000
+2026-12-22T10:13:14Z  #2298  fix_gate  failed sonar_gate_error [attempt 1, pass 2/3]  $0.0000
+2026-12-22T10:13:14Z  #2298  fix_judge  retry sonar_gate_error [attempt 1, pass 2/3]  $0.0000
+2026-12-22T10:14:08Z  #2298  fixer  changed attempt 3: 1 files, 8 lines [attempt 1, pass 3/3]  $0.1533
+2026-12-22T10:14:20Z  #2298  fix_pr  updated #267 24da29068744 [attempt 1, pass 3/3]  $0.0000
+2026-12-22T10:16:27Z  #2298  fix_gate  failed sonar_gate_error [attempt 1, pass 3/3]  $0.0000
+2026-12-22T10:16:27Z  #2298  fix_judge  gate_failed sonar_gate_error [attempt 1, pass 3/3]  $0.0000
+2026-12-22T10:16:27Z  #2298  fix_clerk  recorded fix gate_failed [attempt 1]  $0.0000
+2026-12-22T10:16:27Z  #2298  fix_end  succeeded  $0.0000
+2026-12-22T10:16:28Z  #2459  fix_retry  fix-2459 failed; retrying on fix-2459-retry-1  $0.0000
+2026-12-22T10:17:54Z  #2459  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0525
+2026-12-22T10:18:23Z  #2459  fix_pr  opened #268 e17779ae273d [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:20:29Z  #2459  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:20:29Z  #2459  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:20:29Z  #2459  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:20:29Z  #2459  fix_end  succeeded  $0.0000
+2026-12-22T10:20:29Z  #2531  fix_retry  fix-2531 failed; retrying on fix-2531-retry-1  $0.0000
+2026-12-22T10:21:17Z  #2531  fixer  changed attempt 1: 1 files, 1 lines [attempt 1, pass 1/3]  $0.0902
+2026-12-22T10:21:32Z  #2531  fix_pr  opened #269 81a34ed2ae6c [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:23:37Z  #2531  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:23:37Z  #2531  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:23:38Z  #2531  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:23:38Z  #2531  fix_end  succeeded  $0.0000
+2026-12-22T10:23:38Z  #2546  fix_retry  fix-2546 failed; retrying on fix-2546-retry-1  $0.0000
+2026-12-22T10:24:43Z  #2546  fixer  changed attempt 1: 1 files, 2 lines [attempt 1, pass 1/3]  $0.0490
+2026-12-22T10:25:11Z  #2546  fix_pr  opened #270 ad576a157d84 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:27:16Z  #2546  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:27:16Z  #2546  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:27:16Z  #2546  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:27:16Z  #2546  fix_end  succeeded  $0.0000
+2026-12-22T10:27:16Z  #2901  fix_retry  fix-2901 failed; retrying on fix-2901-retry-1  $0.0000
+2026-12-22T10:28:26Z  #2901  fixer  changed attempt 1: 1 files, 3 lines [attempt 1, pass 1/3]  $0.0691
+2026-12-22T10:28:52Z  #2901  fix_pr  opened #271 b0b1d61e3c34 [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:30:58Z  #2901  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:30:58Z  #2901  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:30:58Z  #2901  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:30:58Z  #2901  fix_end  succeeded  $0.0000
+2026-12-22T10:30:58Z  #3396  fix_retry  fix-3396 failed; retrying on fix-3396-retry-1  $0.0000
+2026-12-22T10:32:12Z  #3396  fixer  changed attempt 1: 1 files, 5 lines [attempt 1, pass 1/3]  $0.0539
+2026-12-22T10:32:38Z  #3396  fix_pr  opened #272 1ecaef3ba26a [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:34:44Z  #3396  fix_gate  passed [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:34:44Z  #3396  fix_judge  opened [attempt 1, pass 1/3]  $0.0000
+2026-12-22T10:34:44Z  #3396  fix_clerk  recorded fix opened [attempt 1]  $0.0000
+2026-12-22T10:34:44Z  #3396  fix_end  succeeded  $0.0000
+2026-12-22T10:34:44Z  -  fix_stop  done: 36 of 36 issues  $0.0000

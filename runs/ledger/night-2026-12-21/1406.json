@@ -1,0 +1,116 @@
+{
+  "issue": 1406,
+  "title": "Cloning a dayjs instance with utcOffset results in incorrect object",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1406.test.cjs",
+  "tz": "Etc/GMT+5",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the same API and input as the issue: dayjs.utc('2000-01-01T06:01:02Z').utcOffset(1, true) followed by .clone() and .format(). It asserts the expected output the issue gives, '2000-01-01T06:01:02+01:00', for both the original and the clone, so the clone's assertion fails while the bug is present and nothing depends on the clock, network or machine. A clone that prints a different time from its original is a real defect, not a misread of correct output."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+5",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "clone of dayjs.utc(...).utcOffset(1, true) formats like the original",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2000-01-01T01:01:02+01:00'\n- '2000-01-01T06:01:02+01:00'\n               ^\n"
+        }
+      ],
+      "zone": "Etc/GMT+5"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+5",
+      "tzOffsetMinutes": 300,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "clone of dayjs.utc(...).utcOffset(1, true) formats like the original",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2000-01-01T01:01:02+01:00'\n- '2000-01-01T06:01:02+01:00'\n               ^\n"
+        }
+      ],
+      "zone": "Etc/GMT+5"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 214,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/214",
+      "headSha": "5250f0e46e1fc93cc727b816df7b6b2760f417ba",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 258,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/258"
+      },
+      "attempts": 1,
+      "costUsd": 0.097146
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.188049,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T23:23:02.101Z",
+  "updatedAt": "2026-12-22T09:30:38.469Z"
+}

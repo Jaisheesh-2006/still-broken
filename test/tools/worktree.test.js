@@ -121,6 +121,121 @@ test('defaultRun gives the child a minimal env by default (no tokens)', async (t
   assert.equal(result.stdout, 'undefined');
 });
 
+// ---------- defaultRun options.input (real node children, scripts in a temp folder whose name has a space) ----------
+
+const STDIN_SCRIPTS = {
+  // Reads stdin to its end, then prints what it got.
+  'reader.cjs': [
+    'const chunks = [];',
+    "process.stdin.on('data', (c) => chunks.push(c));",
+    "process.stdin.on('end', () => {",
+    "  const text = Buffer.concat(chunks).toString('utf8');",
+    '  process.stdout.write(JSON.stringify({ text, bytes: Buffer.byteLength(text), cwd: process.cwd(), token: String(process.env.GITHUB_TOKEN) }));',
+    '});',
+  ].join('\n'),
+  // Says whether stdin reached its end within 500 ms ('ended') or is still open ('open'), then exits.
+  'sniff.cjs': [
+    "let state = 'open';",
+    "process.stdin.on('data', () => {});",
+    "process.stdin.on('end', () => { state = 'ended'; });",
+    'setTimeout(() => { process.stdout.write(state); process.exit(0); }, 500);',
+  ].join('\n'),
+  // Writes a marker file (argv[2]) to show it started.
+  'marker.cjs': "require('node:fs').writeFileSync(process.argv[2], 'started');",
+  // Exits at once with argv[2] as its code, never reading stdin.
+  'early.cjs': "process.stdout.write('bye'); process.exit(Number(process.argv[2] || 0));",
+};
+
+async function stdinSetup(t) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'default run stdin '));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  for (const [name, source] of Object.entries(STDIN_SCRIPTS)) await writeFile(path.join(dir, name), source);
+  return { dir, script: (name) => path.join(dir, name) };
+}
+
+test('defaultRun: options.input reaches the child\'s stdin as UTF-8, and stdin is closed (contract example)', async (t) => {
+  const { script } = await stdinSetup(t);
+  const text = 'héllo wörld ✓\nline two\n';
+  const started = Date.now();
+  const result = await defaultRun(process.execPath, [script('reader.cjs')], { input: text, timeout: 30000 });
+  assert.ok(Date.now() - started < 20000, 'the child got the end of stdin and finished well before the timeout');
+  assert.equal(result.code, 0);
+  assert.equal(result.stderr, '');
+  const got = JSON.parse(result.stdout);
+  assert.equal(got.text, text);
+  assert.equal(got.bytes, Buffer.byteLength(text, 'utf8'));
+});
+
+test('defaultRun: the contract example pipes stdin to stdout', async () => {
+  const result = await defaultRun(process.execPath, ['-e', 'process.stdin.pipe(process.stdout)'], { input: 'hi', timeout: 30000 });
+  assert.deepEqual(result, { code: 0, stdout: 'hi', stderr: '' });
+});
+
+test('defaultRun: an empty input is written and closed too', async (t) => {
+  const { script } = await stdinSetup(t);
+  const result = await defaultRun(process.execPath, [script('sniff.cjs')], { input: '', timeout: 30000 });
+  assert.deepEqual(result, { code: 0, stdout: 'ended', stderr: '' });
+});
+
+test('defaultRun: a large input arrives whole', async (t) => {
+  const { script } = await stdinSetup(t);
+  const text = 'const a = 1;\n'.repeat(200_000);
+  const result = await defaultRun(process.execPath, [script('reader.cjs')], { input: text, timeout: 60000 });
+  assert.equal(result.code, 0);
+  assert.equal(JSON.parse(result.stdout).bytes, Buffer.byteLength(text));
+});
+
+test('defaultRun: with input, the other options and defaults still apply (cwd, minimal env)', async (t) => {
+  const { dir, script } = await stdinSetup(t);
+  const before = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = 'ghp_should_not_leak';
+  t.after(() => {
+    if (before === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = before;
+  });
+  const result = await defaultRun(process.execPath, [script('reader.cjs')], { input: 'x', cwd: dir, timeout: 30000 });
+  const got = JSON.parse(result.stdout);
+  assert.equal(got.text, 'x');
+  assert.equal(path.resolve(got.cwd).toLowerCase(), path.resolve(dir).toLowerCase());
+  assert.equal(got.token, 'undefined');
+});
+
+test('defaultRun: without input, stdin is left as execFile opens it (not closed) and the run is as before', async (t) => {
+  const { script } = await stdinSetup(t);
+  const result = await defaultRun(process.execPath, [script('sniff.cjs')], { timeout: 30000 });
+  assert.deepEqual(result, { code: 0, stdout: 'open', stderr: '' });
+  const early = await defaultRun(process.execPath, [script('early.cjs'), '4']);
+  assert.deepEqual(early, { code: 4, stdout: 'bye', stderr: '' });
+});
+
+test('defaultRun: an input that is not a string rejects with the TypeError and starts nothing', async (t) => {
+  const { dir, script } = await stdinSetup(t);
+  for (const [i, input] of [42, {}, ['x'], Buffer.from('x'), true].entries()) {
+    const marker = path.join(dir, `started-${i}.txt`);
+    let pending;
+    assert.doesNotThrow(() => { pending = defaultRun(process.execPath, [script('marker.cjs'), marker], { input }); }, 'it rejects, never throws');
+    await assert.rejects(pending, (err) => err instanceof TypeError && err.message === 'options.input must be a string', String(input));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(existsSync(marker), false, `nothing was started for ${JSON.stringify(input)}`);
+  }
+  // The marker script itself works, so its absence above means it never ran.
+  const marker = path.join(dir, 'started-ok.txt');
+  await defaultRun(process.execPath, [script('marker.cjs'), marker]);
+  assert.equal(existsSync(marker), true);
+});
+
+test('defaultRun: a child that exits without reading its input still resolves (EPIPE ignored)', async (t) => {
+  const { script } = await stdinSetup(t);
+  const big = 'x'.repeat(8 * 1024 * 1024);
+  for (const code of [0, 3]) {
+    const result = await defaultRun(process.execPath, [script('early.cjs'), String(code)], { input: big, timeout: 60000 });
+    assert.equal(result.code, code);
+    assert.equal(result.stdout, 'bye');
+  }
+  const small = await defaultRun(process.execPath, [script('early.cjs')], { input: 'tiny', timeout: 30000 });
+  assert.deepEqual(small, { code: 0, stdout: 'bye', stderr: '' });
+});
+
 // ---------- prepareWorktree ----------
 
 test('prepareWorktree: new worktree → created (list, prune, add), workRoot made', async (t) => {

@@ -1,0 +1,86 @@
+{
+  "issue": 961,
+  "title": "Add Latin locale",
+  "verdict": "could_not_reproduce",
+  "reason": "weak_test:crashed_latest:load_error,no_expected_from_issue",
+  "proofFile": "runs/proofs/night-2026-12-22/961.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.8.29",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:fork_lint",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "Latin locale \"la\" names weekdays like the issue (variant C)",
+          "kind": "assertion",
+          "message": "locale load error: Error: Cannot find module 'dayjs/locale/la'\nRequire stack:\n- C:\\Users\\BALAGO~1\\AppData\\Local\\Temp\\repro-U1vCmE\\repro.test.cjs\n+ actual - expected\n\n  [\n+   'Sunday',\n+   'Monday',\n+   'Tuesday',\n+   'Wednesday',\n+   'Thursday',\n+   'Friday',\n+   'Saturday'\n-   'Dominica',\n-   'feria secunda',\n-   'feria tertia',\n-   'feria quarta',\n-   'feria quinta',\n-   'feria sexta',\n-   'Sabbato'\n  ]\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "weak_test:crashed_latest:load_error,no_expected_from_issue",
+      "retry": false,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": null,
+    "sonar": null,
+    "merge": null,
+    "coverage": null,
+    "publish": "none"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.1446,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T19:40:13.669Z",
+  "updatedAt": "2026-12-22T19:40:13.669Z"
+}

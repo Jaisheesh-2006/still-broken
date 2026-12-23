@@ -1,0 +1,170 @@
+{
+  "issue": 759,
+  "title": "In IE, milliseconds format may be not correct.",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The first assertions match the issue: a dayjs object built from a Date for 1575441029123 should format milliseconds as '123', the same as the unix-ms input. The rest of the test checks string parsing, including the 2-digit and 1-digit fraction cases ('120', '100'), which the issue never reports. Older dayjs versions are known to parse those fractions differently, so the test could fail for a reason unrelated to the IE Date-object bug.",
+  "proofFile": "runs/proofs/night-2026-12-22/759.test.cjs",
+  "tz": "Etc/GMT-9",
+  "versions": {
+    "reported": "1.8.15",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue reports that in IE 11 a dayjs object built from a Date object always formats milliseconds as '000'. The test instead parses date strings with 1–3 fractional digits in Node, so it tests a different input path and asserts truncation and padding cases (120, 100) that the issue never mentions; the IE-only Date-object bug could not show up in this harness either way.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue reports that in IE 11 a dayjs object built from a Date object always formats milliseconds as '000'. The test instead parses date strings with 1–3 fractional digits in Node, so it tests a different input path and asserts truncation and padding cases (120, 100) that the issue never mentions; the IE-only Date-object bug could not show up in this harness either way."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.15",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "milliseconds parsed from a local date string keep their fractional meaning",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'012' !== '120'\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "milliseconds parsed from a local date string keep their fractional meaning",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'012' !== '120'\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The first assertions match the issue: a dayjs object built from a Date for 1575441029123 should format milliseconds as '123', the same as the unix-ms input. The rest of the test checks string parsing, including the 2-digit and 1-digit fraction cases ('120', '100'), which the issue never reports. Older dayjs versions are known to parse those fractions differently, so the test could fail for a reason unrelated to the IE Date-object bug.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The first assertions match the issue: a dayjs object built from a Date for 1575441029123 should format milliseconds as '123', the same as the unix-ms input. The rest of the test checks string parsing, including the 2-digit and 1-digit fraction cases ('120', '100'), which the issue never reports. Older dayjs versions are known to parse those fractions differently, so the test could fail for a reason unrelated to the IE Date-object bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.8.15",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "milliseconds of the Date for 1575441029123 survive a format and parse round trip",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'012' !== '120'\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-9",
+      "tzOffsetMinutes": -540,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "milliseconds of the Date for 1575441029123 survive a format and parse round trip",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n'012' !== '120'\n"
+        }
+      ],
+      "zone": "Etc/GMT-9"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 305,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/305",
+      "headSha": "0840630ed49a53b9a5f120c37af8548cb5a6e796",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.47467400000000004,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T19:25:09.379Z",
+  "updatedAt": "2026-12-22T19:25:09.379Z"
+}

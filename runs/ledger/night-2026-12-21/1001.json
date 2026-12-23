@@ -1,0 +1,116 @@
+{
+  "issue": 1001,
+  "title": "Timezone plugin unexpected daylight calculation",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1001.test.cjs",
+  "tz": "America/Vancouver",
+  "versions": {
+    "reported": "1.8.33",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's API and input (dayjs.tz('2020-03-08', 'America/Vancouver').set('hour', 12).set('minute', 30)). It asserts the expected '2020-03-08T12:30:00-07:00' from the issue, not the buggy '2020-03-07T12:30:00-08:00', and its valueOf check is the issue's 1583694000000. Nothing depends on the clock or network, and the expectation is right: 12:30 on 2020-03-08 in Vancouver falls after the DST switch, so it is PDT (-07:00)."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.33",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Vancouver",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(...).set keeps the DST day for America/Vancouver",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-03-07T12:30:00-08:00'\n- '2020-03-08T12:30:00-07:00'\n            ^\n"
+        }
+      ],
+      "zone": "America/Vancouver"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Vancouver",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.tz(...).set keeps the DST day for America/Vancouver",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-03-08T12:30:00-08:00'\n- '2020-03-08T12:30:00-07:00'\n                        ^\n"
+        }
+      ],
+      "zone": "America/Vancouver"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 167,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/167",
+      "headSha": "6e66613ed4189e65be06ed1ecf60d30a350f110a",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 249,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/249"
+      },
+      "attempts": 1,
+      "costUsd": 0.111612
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.232272,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T20:23:44.857Z",
+  "updatedAt": "2026-12-22T08:54:44.192Z"
+}

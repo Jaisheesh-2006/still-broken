@@ -1,0 +1,146 @@
+{
+  "issue": 1216,
+  "title": "inconsistent timezone offset when passing in unix timestamp and iso string",
+  "verdict": "already_fixed",
+  "reason": "fixed_by_version",
+  "proofFile": "runs/proofs/night-2026-12-22/1216.test.cjs",
+  "tz": "America/Los_Angeles",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": "1.10.5"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fixed_by_version",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test checks all four inputs from the issue: the timestamp, the ISO string through dayjs.tz, and dayjs(...).tz(...) through format and utcOffset. Every expected value comes from the issue's stated expectation of -07:00, which is correct because 1596265200000 is 2020-08-01T07:00Z, midnight PDT. Checking only format('Z') in the third case still catches the reported offset bug, and nothing depends on the clock, the network or the machine."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1216: America/Los_Angeles is -07:00 on 2020-08-01 for every input",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2020-08-01T00:00:00-08:00'\n- '2020-08-01T00:00:00-07:00'\n                        ^\n"
+        }
+      ],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "America/Los_Angeles",
+      "tzOffsetMinutes": 480,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Los_Angeles"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 1,
+      "outcome": "found",
+      "lastBad": "1.10.4",
+      "firstGood": "1.10.5",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.1",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.10.4",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    },
+    {
+      "kind": "level",
+      "level": "version",
+      "note": "version level: npm run bisect has not looked for the fixing commit yet"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 340,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/340",
+      "headSha": "53fe73542daf5c09622de407470ee46fc7662783",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": {
+      "outcome": "merged",
+      "reason": null
+    },
+    "coverage": {
+      "before": 99.8,
+      "after": 99.8,
+      "change": 0
+    },
+    "publish": "merged"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.19623,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:13:58.696Z",
+  "updatedAt": "2026-12-22T22:13:58.696Z"
+}

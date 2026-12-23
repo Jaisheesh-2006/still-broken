@@ -1,0 +1,106 @@
+{
+  "issue": 684,
+  "title": "date1.diff(date2, 'day') does not produce expected result",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/684.test.cjs",
+  "tz": "Etc/GMT+7",
+  "versions": {
+    "reported": "1.8.16",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test uses the issue's exact inputs (2019-09-28T23:00 to 2019-09-29T00:00) and asserts what the reporter expects: day diff 1, alongside the 1 hour and 0 minutes the issue says already work, so it fails on the day assertion while dayjs returns 0. The expectation itself is wrong, though: diff(..., 'day') counts whole elapsed 24-hour days (like moment), so one hour apart is correctly 0 days; the reporter wanted a calendar-date difference, which is a different operation."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.16",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in day counts the calendar day change from 23:00 to 00:00",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+7",
+      "tzOffsetMinutes": 420,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "diff in day counts the calendar day change from 23:00 to 00:00",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n0 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+7"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 332,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/332",
+      "headSha": "0e04102ec384d078c71fbc6f585b8634f93f451b",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.170602,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T21:52:59.953Z",
+  "updatedAt": "2026-12-22T21:52:59.953Z"
+}

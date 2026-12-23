@@ -1,0 +1,143 @@
+{
+  "issue": 1237,
+  "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
+  "verdict": "duplicate",
+  "reason": "same_bug",
+  "proofFile": "runs/proofs/night-2026-12-21/1237.test.cjs",
+  "tz": "Etc/GMT+3",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:missing_plugin:customParseFormat",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 correctly",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test parses the two dates the issue reports as broken, \"0001-01-01\" and \"0000-01-01\", with the same dayjs(string, 'YYYY-MM-DD') call. It asserts the years, months and dates written in those strings (years 1 and 0, not the buggy 1901 and 1900), so it fails on an assertion while the bug exists and does not depend on the clock or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 correctly",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 correctly",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 596,
+      "same": true,
+      "reason": "Both failures come from building the Date with the multi-argument `new Date(year, monthIndex, ...)` constructor, which turns years 0–99 into 1900–1999. #596 hits it in core `dayjs()` string parsing, and #1237 hits it in customParseFormat's own Date construction (the dayjs source wasn't in this worktree, so the call sites weren't read). One fix to that construction, such as setting the year with `setFullYear`, would fix both, so the different inputs and parse paths share one cause.",
+      "latest": "1.11.23"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": 596,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 155,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/155",
+      "headSha": "43c4ed7ab7950ab25792b26769237022bc85654d",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.352699,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:46:17.497Z",
+  "updatedAt": "2026-12-22T01:37:09.485Z"
+}

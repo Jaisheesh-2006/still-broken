@@ -1,0 +1,116 @@
+{
+  "issue": 1029,
+  "title": "System's timezone isn't correctly recognized/handled",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1029.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.8.34",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test covers all 11 failures the issue lists (8 timezone DST cases, 2 utcOffset tests, 1 badMutable week() test), and its expected values are the issue's own 'Expected value to be' figures, not the buggy output. It also swaps the original's date-dependent dayjs() for the fixed instant the issue shows, so in Europe/Berlin it fails on assertions for the reported bug and should pass once that bug is fixed."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.8.34",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1029: timezone, utcOffset and week() results do not depend on the system zone",
+          "kind": "assertion",
+          "message": "2012-11-04 01:00:00\n+ actual - expected\n\n+ '2012-11-04T01:00:00-05:00'\n- '2012-11-04T01:00:00-04:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "issue 1029: timezone, utcOffset and week() results do not depend on the system zone",
+          "kind": "assertion",
+          "message": "2012-11-04 01:00:00\n+ actual - expected\n\n+ '2012-11-04T01:00:00-05:00'\n- '2012-11-04T01:00:00-04:00'\n                        ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 192,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/192",
+      "headSha": "39967cd6edf74819961df6a25a060d23256e5632",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 250,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/250"
+      },
+      "attempts": 2,
+      "costUsd": 1.24625
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.478044,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T21:59:51.887Z",
+  "updatedAt": "2026-12-22T09:03:49.631Z"
+}

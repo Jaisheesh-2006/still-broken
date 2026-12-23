@@ -1,0 +1,170 @@
+{
+  "issue": 1538,
+  "title": "dayjs.duration is not a function",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1538.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue's only complaint is that `dayjs.duration` is undefined when dayjs is loaded from unpkg. The test loads and extends the duration plugin itself, so it can't show that bug, and its expected values 0, -7 and -20 for years, months and days are invented checks on negative-diff parts that the issue never mentions. The report is also mistaken: `duration` is a plugin that has to be loaded (dayjs/plugin/duration, or `dayjs_plugin_duration` in the browser) and registered with `dayjs.extend` before `dayjs.duration` exists, so the error the reporter saw is correct behaviour.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": true,
+        "reason": "The issue's only complaint is that `dayjs.duration` is undefined when dayjs is loaded from unpkg. The test loads and extends the duration plugin itself, so it can't show that bug, and its expected values 0, -7 and -20 for years, months and days are invented checks on negative-diff parts that the issue never mentions. The report is also mistaken: `duration` is a plugin that has to be loaded (dayjs/plugin/duration, or `dayjs_plugin_duration` in the browser) and registered with `dayjs.extend` before `dayjs.duration` exists, so the error the reporter saw is correct behaviour."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.duration from a negative diff has no positive-looking parts",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-24 !== -20\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.duration from a negative diff has no positive-looking parts",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n-21 !== -20\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": false,
+        "reason": "The test matches the issue: it loads only the dayjs core, as the reporter did, and checks what the issue expects, that `dayjs.duration` is a function and returns an object. With the bug present it fails on an assertion, and nothing in it depends on the clock or the network. The report itself is mistaken, though: `duration` is an opt-in plugin that must be loaded (`dayjs/plugin/duration`, or `dayjs_plugin_duration` from unpkg) and registered with `dayjs.extend` before `dayjs.duration` exists, as the linked docs say, so the error is the intended behaviour and not a bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.duration creates a duration object from a diff with no plugin set up",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'undefined'\n- 'function'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs.duration creates a duration object from a diff with no plugin set up",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'undefined'\n- 'function'\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 330,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/330",
+      "headSha": "06f8f469cd81936fa1ad2fa376f1440e73799bab",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.445368,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T21:41:07.274Z",
+  "updatedAt": "2026-12-22T21:41:07.274Z"
+}

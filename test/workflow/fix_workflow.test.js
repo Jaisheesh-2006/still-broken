@@ -12,7 +12,9 @@ import {
 } from '../../src/workflow/fix_workflow.js';
 import { buildFixerPrompt } from '../../src/agents/fixer.js';
 import { toForkTest } from '../../src/tools/fork_test.js';
-import { readRecord, listRecords } from '../../src/tools/ledger.js';
+import { readRecord, listRecords, writeRecord } from '../../src/tools/ledger.js';
+import { appendLog } from '../../src/tools/log.js';
+import { auditDir as auditDirOf, verifyLog } from '../../src/cli/verify_log.js';
 import { takeLock, AUDIT_FILE } from '../../src/tools/audit_chain.js';
 import { NIGHT_LOCK, STATE_DIR, costFromLog, stateFileFor } from '../../src/workflow/night.js';
 import {
@@ -51,6 +53,7 @@ test('createFixDeps: fixer defaults come from the reproducer model, 900 s and 40
   assert.equal(deps.config.fixerModel, 'claude-opus-5-5');
   assert.equal(deps.config.fixerTimeoutSec, 900);
   assert.equal(deps.config.fixerMaxRequests, 40);
+  assert.equal(deps.config.fixIssueCapUsd, null, 'no cap by default');
   assert.equal(deps.config.gate, true);
   assert.equal(deps.config.root, ROOT);
   assert.equal(typeof deps.now, 'function');
@@ -61,7 +64,8 @@ test('createFixDeps: fixer defaults come from the reproducer model, 900 s and 40
 });
 
 test('createFixDeps: fixer fields can be overridden', () => {
-  const deps = createFixDeps({ config: fixConfig(ROOT, { fixerModel: 'claude-sonnet-5-5', fixerTimeoutSec: 120, fixerMaxRequests: 7 }) });
+  const deps = createFixDeps({ config: fixConfig(ROOT, { fixerModel: 'claude-sonnet-5-5', fixerTimeoutSec: 120, fixerMaxRequests: 7, fixIssueCapUsd: 1.5 }) });
+  assert.equal(deps.config.fixIssueCapUsd, 1.5);
   assert.equal(deps.config.fixerModel, 'claude-sonnet-5-5');
   assert.equal(deps.config.fixerTimeoutSec, 120);
   assert.equal(deps.config.fixerMaxRequests, 7);
@@ -70,7 +74,8 @@ test('createFixDeps: fixer fields can be overridden', () => {
 test('createFixDeps: checkStepConfig defaults and derived folders are filled in', () => {
   const deps = createFixDeps({ config: fixConfig(ROOT) });
   assert.equal(deps.config.providerProfile, 'claude-plan');
-  assert.equal(deps.config.ledgerDir, path.join(ROOT, 'runs', 'ledger'));
+  assert.equal(deps.config.ledgerRoot, path.join(ROOT, 'runs', 'ledger'));
+  assert.equal(deps.config.ledgerDir, path.join(ROOT, 'runs', 'ledger', NIGHT));
   assert.equal(deps.config.proofsDir, path.join(ROOT, 'proofs'));
 });
 
@@ -111,6 +116,11 @@ for (const [name, patch] of [
   ['fixerTimeoutSec a string', { fixerTimeoutSec: '900' }],
   ['fixerMaxRequests negative', { fixerMaxRequests: -1 }],
   ['fixerMaxRequests NaN', { fixerMaxRequests: Number.NaN }],
+  ['fixIssueCapUsd 0', { fixIssueCapUsd: 0 }],
+  ['fixIssueCapUsd negative', { fixIssueCapUsd: -1 }],
+  ['fixIssueCapUsd NaN', { fixIssueCapUsd: Number.NaN }],
+  ['fixIssueCapUsd infinite', { fixIssueCapUsd: Infinity }],
+  ['fixIssueCapUsd a string', { fixIssueCapUsd: '1' }],
 ]) {
   test(`createFixDeps refuses ${name}`, () => {
     assert.throws(() => createFixDeps({ config: fixConfig(ROOT, patch) }), TypeError);
@@ -429,6 +439,33 @@ test('fixerStep: a retry carries the previous judge\'s reason, findings and fail
   assert.equal(checkouts.length, 2, 'every attempt starts from the fork\'s latest dev');
 });
 
+test('fixerStep: a retry after a failed gate condition tells the Fixer, inside <retry_reason> only', async (t) => {
+  const h = await fixerSetup(t);
+  await fixerStep({ issue: 929, judge: null }, h.deps);
+  const conditions = [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }];
+  const judge = { attempt: 1, retry: true, final: false, outcome: null, reason: 'sonar_gate_error', findings: [], failedChecks: [], conditions, pr: { number: 14, url: PR_URL }, totalCostUsd: 0.3, summary: 'retry sonar_gate_error' };
+  const second = await fixerStep({ issue: 929, judge }, h.deps);
+  assert.equal(second.attempt, 2);
+  const prompt = h.fake.calls.runTirion[1].prompt;
+  const issue = { number: 929, title: 'customParseFormat strict mode bug 929', body: 'dayjs("2018-04-01 00:01:00 +0000", "YYYY-MM-DD HH:mm:ss ZZ", true).toISOString() returns Invalid Date' };
+  assert.equal(prompt, buildFixerPrompt({ issue, testSource: goodProof(929), retryReason: 'sonar_gate_error', findings: [], failedChecks: [], conditions }));
+  const line = 'SonarQube gate failed: new_coverage 0.0 (needs 80)';
+  const open = prompt.indexOf('<retry_reason>');
+  const close = prompt.indexOf('</retry_reason>');
+  const at = prompt.indexOf(line);
+  assert.ok(open >= 0 && at > open && at < close, 'the line is inside the retry_reason tag');
+  assert.equal(prompt.split(line).length - 1, 1, 'and nowhere else');
+});
+
+test('fixerStep: a retry judge whose conditions are not an array gives the Fixer no gate line', async (t) => {
+  const h = await fixerSetup(t);
+  await fixerStep({ issue: 929, judge: null }, h.deps);
+  const judge = { attempt: 1, retry: true, final: false, outcome: null, reason: 'sonar_gate_error', findings: [], failedChecks: [], conditions: 'new_coverage', pr: { number: 14, url: PR_URL }, totalCostUsd: 0.3, summary: 'retry' };
+  const second = await fixerStep({ issue: 929, judge }, h.deps);
+  assert.equal(second.outcome, 'changed');
+  assert.ok(!h.fake.calls.runTirion[1].prompt.includes('SonarQube gate failed'));
+});
+
 test('fixerStep: the third attempt is the last', async (t) => {
   const h = await fixerSetup(t);
   const judge = { attempt: 2, retry: true, final: false, outcome: null, reason: 'no_change', findings: [], failedChecks: [], pr: null, totalCostUsd: 0.6, summary: 'retry' };
@@ -659,6 +696,7 @@ test('fixGateStep: SonarQube and CI both pass → ok', async (t) => {
   assert.equal(out.attempt, 1);
   assert.deepEqual(out.findings, []);
   assert.deepEqual(out.failedChecks, []);
+  assert.deepEqual(out.conditions, []);
   assert.equal(typeof out.summary, 'string');
   assert.deepEqual(JSON.parse(JSON.stringify(out)), out, 'plain JSON');
 });
@@ -707,6 +745,65 @@ test('fixGateStep: a gate that did not pass for another reason keeps that reason
   }
 });
 
+/** A gate result that failed on new_coverage with no open issue (fork PRs #259 and #267). */
+const coverageGate = (extra = {}) => ({
+  outcome: 'failed', reason: 'gate_error', gateStatus: 'ERROR', analysedSha: HEAD_SHA,
+  conditions: [
+    { metric: 'new_coverage', status: 'ERROR', actual: '0.0', threshold: '80' },
+    { metric: 'new_violations', status: 'OK', actual: '0', threshold: '0' },
+  ],
+  issues: [], issueCount: 0, polls: 1, lastNote: null, summary: 'failed gate_error', ...extra,
+});
+
+test('fixGateStep: the contract example: a gate ERROR on new_coverage with no issue keeps the failed condition', async (t) => {
+  const h = await gateSetup(t, { sonar: [coverageGate()] });
+  const out = await fixGateStep({ issue: 929, pr: readyPr() }, h.deps);
+  assert.equal(out.ok, false);
+  assert.equal(out.reason, 'sonar_gate_error');
+  assert.deepEqual(out.findings, []);
+  assert.deepEqual(out.failedChecks, []);
+  assert.deepEqual(out.conditions, [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }]);
+  assert.equal(out.summary, 'failed sonar_gate_error');
+  assert.equal(h.fake.count('ciState'), 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(out)), out, 'plain JSON');
+});
+
+test('fixGateStep: a SonarQube failure with issues keeps both its findings and its failed conditions', async (t) => {
+  const issues = [{ key: 'K1', rule: 'javascript:S1481', severity: 'MAJOR', file: 'src/index.js', line: 12, message: 'Remove the unused variable.' }];
+  const conditions = [
+    { metric: 'new_violations', status: 'ERROR', actual: '1', threshold: '0' },
+    { metric: 'new_coverage', status: 'OK', actual: '100.0', threshold: '80' },
+    { metric: 'new_duplicated_lines_density', status: 'WARN', actual: '4.0', threshold: '3' },
+  ];
+  const h = await gateSetup(t, { sonar: [coverageGate({ issues, issueCount: 1, conditions })] });
+  const out = await fixGateStep({ issue: 929, pr: readyPr() }, h.deps);
+  assert.equal(out.reason, 'sonar_gate_error');
+  assert.deepEqual(out.findings, [{ rule: 'javascript:S1481', line: 12, message: 'Remove the unused variable.' }]);
+  assert.deepEqual(out.conditions, [
+    { metric: 'new_violations', actual: '1', threshold: '0' },
+    { metric: 'new_duplicated_lines_density', actual: '4.0', threshold: '3' },
+  ]);
+});
+
+test('fixGateStep: a SonarQube failure without conditions, or with conditions not an array, gives conditions []', async (t) => {
+  for (const conditions of [undefined, null, 'ERROR', []]) {
+    const result = coverageGate({ conditions });
+    if (conditions === undefined) delete result.conditions;
+    const h = await gateSetup(t, { sonar: [result] });
+    const out = await fixGateStep({ issue: 929, pr: readyPr() }, h.deps);
+    assert.equal(out.reason, 'sonar_gate_error', String(conditions));
+    assert.deepEqual(out.conditions, [], String(conditions));
+  }
+});
+
+test('fixGateStep: a gate that passes has conditions [], even when SonarQube lists its conditions', async (t) => {
+  const passed = { ...passedGate(), conditions: [{ metric: 'new_coverage', status: 'OK', actual: '100.0', threshold: '80' }] };
+  const h = await gateSetup(t, { sonar: [passed] });
+  const out = await fixGateStep({ issue: 929, pr: readyPr() }, h.deps);
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.conditions, []);
+});
+
 test('fixGateStep: CI pending is polled every gateIntervalMs until it passes', async (t) => {
   const h = await gateSetup(t, { ci: [pendingCi(), pendingCi(), passedCi()] });
   const out = await fixGateStep({ issue: 929, pr: readyPr() }, h.deps);
@@ -735,6 +832,7 @@ test('fixGateStep: CI failed → ci_failed with the names of the runs that did n
   assert.equal(out.reason, 'ci_failed');
   assert.deepEqual(out.failedChecks, ['check / lint-and-test', 'deploy preview', 'slow']);
   assert.deepEqual(out.findings, []);
+  assert.deepEqual(out.conditions, []);
 });
 
 test('fixGateStep: CI still pending after mergeTimeoutMs → ci_timeout', async (t) => {
@@ -743,6 +841,7 @@ test('fixGateStep: CI still pending after mergeTimeoutMs → ci_timeout', async 
   assert.equal(out.ok, false);
   assert.equal(out.reason, 'ci_timeout');
   assert.deepEqual(out.failedChecks, []);
+  assert.deepEqual(out.conditions, []);
   assert.ok(h.fake.count('ciState') >= 2, 'it polled more than once');
   const waited = h.clock.sleeps.reduce((a, b) => a + b, 0);
   assert.ok(waited >= 100 - 10, `it waited about mergeTimeoutMs: ${waited}`);
@@ -843,6 +942,37 @@ test('fixJudgeStep: a gate that is not ok is the cause; its findings and failed 
   assert.equal(ci.reason, 'ci_failed');
   assert.deepEqual(ci.failedChecks, ['check / lint-and-test']);
   assert.deepEqual(ci.findings, []);
+});
+
+test('fixJudgeStep: a gate\'s failed conditions go back to the Fixer on a retry', async () => {
+  const conditions = [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }];
+  const out = await judge({ fix: changedFix(), pr: readyPr(), gate: gateOf({ ok: false, reason: 'sonar_gate_error', conditions }) });
+  assert.equal(out.retry, true);
+  assert.equal(out.final, false);
+  assert.equal(out.reason, 'sonar_gate_error');
+  assert.deepEqual(out.conditions, conditions);
+  assert.deepEqual(out.findings, []);
+  assert.deepEqual(out.failedChecks, []);
+  assert.deepEqual(JSON.parse(JSON.stringify(out)), out, 'plain JSON');
+});
+
+test('fixJudgeStep: a gate that still fails on the last attempt keeps its failed conditions', async () => {
+  const conditions = [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }];
+  const gate = gateOf({ attempt: 3, ok: false, reason: 'sonar_gate_error', conditions });
+  const out = await judge({ fix: changedFix({ attempt: 3 }), pr: readyPr({ attempt: 3 }), gate, prev: prevOf({ attempt: 2 }) });
+  assert.equal(out.final, true);
+  assert.equal(out.outcome, 'gate_failed');
+  assert.equal(out.reason, 'sonar_gate_error');
+  assert.deepEqual(out.conditions, conditions);
+});
+
+test('fixJudgeStep: conditions are [] when the gate is missing, has none, or they are not an array', async () => {
+  assert.deepEqual((await judge({ fix: noFix(1, 'no_change') })).conditions, [], 'no gate');
+  assert.deepEqual((await judge({ fix: changedFix(), pr: readyPr(), gate: gateOf() })).conditions, [], 'a passed gate without conditions');
+  for (const conditions of [null, 'new_coverage', { metric: 'new_coverage' }]) {
+    const out = await judge({ fix: changedFix(), pr: readyPr(), gate: gateOf({ ok: false, reason: 'sonar_gate_error', conditions }) });
+    assert.deepEqual(out.conditions, [], JSON.stringify(conditions));
+  }
 });
 
 test('fixJudgeStep: the cause is the fixer\'s first, then the PR\'s, then the gate\'s', async () => {
@@ -954,6 +1084,73 @@ test('fixJudgeStep: the total cost adds this attempt to the previous total', asy
   assert.ok(near(third.totalCostUsd, 0.75), String(third.totalCostUsd));
 });
 
+// The issue's spending cap: the second attempt brings the total to exactly $1.00.
+const secondFailure = (cap, over = {}) => fixJudgeStep({
+  issue: 929,
+  fix: changedFix({ attempt: 2, costUsd: 0.5 }),
+  pr: readyPr({ attempt: 2 }),
+  gate: gateOf({ attempt: 2, ok: false, reason: 'ci_failed', failedChecks: ['x'] }),
+  prev: prevOf({ totalCostUsd: 0.5 }),
+  ...over,
+}, cap === undefined ? undefined : { config: { fixIssueCapUsd: cap } });
+
+test('fixJudgeStep: the cap reached exactly stops the retry; the final outcome and reason still apply', async () => {
+  const out = await secondFailure(1);
+  assert.equal(out.totalCostUsd, 1);
+  assert.equal(out.capped, true);
+  assert.equal(out.retry, false);
+  assert.equal(out.final, true);
+  assert.equal(out.outcome, 'gate_failed');
+  assert.equal(out.reason, 'ci_failed');
+  assert.deepEqual(out.failedChecks, ['x']);
+  assert.deepEqual(out.pr, { number: 14, url: PR_URL });
+  assert.ok(out.summary.endsWith(' (issue cap $1.00 reached)'), out.summary);
+});
+
+test('fixJudgeStep: just below the cap, or without a cap, the Fixer is sent back', async () => {
+  for (const cap of [1.01, null, undefined]) {
+    const out = await secondFailure(cap);
+    assert.equal(out.retry, true, String(cap));
+    assert.equal(out.final, false, String(cap));
+    assert.equal(out.capped, false, String(cap));
+    assert.ok(!out.summary.includes('issue cap'), out.summary);
+  }
+});
+
+test('fixJudgeStep: the cap can stop the loop on the first attempt', async () => {
+  const out = await secondFailure(0.25, { fix: noFix(1, 'no_change'), pr: null, gate: null, prev: null });
+  assert.equal(out.capped, true);
+  assert.equal(out.final, true);
+  assert.equal(out.outcome, 'no_fix');
+  assert.equal(out.reason, 'no_change');
+  assert.ok(out.summary.endsWith(' (issue cap $0.25 reached)'), out.summary);
+});
+
+test('fixJudgeStep: a capped guard refusal is still refused', async () => {
+  const out = await secondFailure(0.25, { fix: noFix(1, 'guard:config_file'), pr: null, gate: null, prev: null });
+  assert.equal(out.capped, true);
+  assert.equal(out.outcome, 'refused');
+  assert.equal(out.reason, 'guard:config_file');
+});
+
+for (const [name, over, outcome] of [
+  ['a fix that passed', { gate: gateOf({ attempt: 2 }) }, 'opened'],
+  ['the last attempt', {
+    fix: changedFix({ attempt: 3, costUsd: 0.5 }), pr: readyPr({ attempt: 3 }), gate: gateOf({ attempt: 3, ok: false, reason: 'ci_failed' }), prev: prevOf({ attempt: 2 }),
+  }, 'gate_failed'],
+  ['a cause that is never retried', {
+    fix: changedFix({ costUsd: 0.5 }), pr: readyPr({ ready: false, outcome: 'lint_failed', number: null, url: null, headSha: null, reason: 'fork_lint:semi' }), gate: null, prev: null,
+  }, 'no_fix'],
+]) {
+  test(`fixJudgeStep: over the cap but no retry was due (${name}): not capped`, async () => {
+    const out = await secondFailure(0.1, over);
+    assert.equal(out.capped, false);
+    assert.equal(out.final, true);
+    assert.equal(out.outcome, outcome);
+    assert.ok(!out.summary.includes('issue cap'), out.summary);
+  });
+}
+
 test('fixJudgeStep: a bad issue, or a fix without a valid attempt, is a TypeError', async () => {
   for (const issue of [0, -1, 1.5, '929', undefined]) {
     await assert.rejects(async () => fixJudgeStep({ issue, fix: changedFix(), pr: null, gate: null, prev: null }), TypeError, String(issue));
@@ -977,7 +1174,7 @@ test('fixClerkStep: writes gate.fix into the record and keeps every other field'
   const h = makeFixDeps(root);
   const out = await fixClerkStep({ issue: 929, judge: finalJudge() }, h.deps);
   assert.equal(out.outcome, 'recorded');
-  const fix = { outcome: 'opened', reason: null, pr: { number: 14, url: PR_URL }, attempts: 2, costUsd: 0.7 };
+  const fix = { outcome: 'opened', reason: null, pr: { number: 14, url: PR_URL }, attempts: 2, costUsd: 0.7, conditions: [] };
   assert.deepEqual(out.fix, fix);
   assert.equal(typeof out.summary, 'string');
 
@@ -996,7 +1193,7 @@ test('fixClerkStep: a final failure is recorded with its reason', async (t) => {
   const judgeOut = finalJudge({ attempt: 3, outcome: 'gate_failed', reason: 'ci_failed', totalCostUsd: 0.9, failedChecks: ['x'] });
   const out = await fixClerkStep({ issue: 929, judge: judgeOut }, h.deps);
   assert.equal(out.outcome, 'recorded');
-  assert.deepEqual(out.fix, { outcome: 'gate_failed', reason: 'ci_failed', pr: { number: 14, url: PR_URL }, attempts: 3, costUsd: 0.9 });
+  assert.deepEqual(out.fix, { outcome: 'gate_failed', reason: 'ci_failed', pr: { number: 14, url: PR_URL }, attempts: 3, costUsd: 0.9, conditions: [] });
   assert.deepEqual((await readRecord({ dir: ledgerDirOf(root), issue: 929 })).gate.fix, out.fix);
 });
 
@@ -1005,7 +1202,34 @@ test('fixClerkStep: a fix with no PR records pr null', async (t) => {
   await seedIssue(root, 929);
   const h = makeFixDeps(root);
   const out = await fixClerkStep({ issue: 929, judge: finalJudge({ attempt: 1, outcome: 'no_fix', reason: 'not_fixable', pr: null, totalCostUsd: 0 }) }, h.deps);
-  assert.deepEqual(out.fix, { outcome: 'no_fix', reason: 'not_fixable', pr: null, attempts: 1, costUsd: 0 });
+  assert.deepEqual(out.fix, { outcome: 'no_fix', reason: 'not_fixable', pr: null, attempts: 1, costUsd: 0, conditions: [] });
+});
+
+test('fixClerkStep: the final judge\'s failed gate conditions are saved in gate.fix', async (t) => {
+  const root = await tempRoot(t);
+  const before = await seedIssue(root, 929);
+  const h = makeFixDeps(root);
+  const conditions = [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }];
+  const judgeOut = finalJudge({ attempt: 3, outcome: 'gate_failed', reason: 'sonar_gate_error', totalCostUsd: 0.9, conditions });
+  const out = await fixClerkStep({ issue: 929, judge: judgeOut }, h.deps);
+  assert.equal(out.outcome, 'recorded');
+  assert.deepEqual(out.fix, { outcome: 'gate_failed', reason: 'sonar_gate_error', pr: { number: 14, url: PR_URL }, attempts: 3, costUsd: 0.9, conditions });
+  const after = await readRecord({ dir: ledgerDirOf(root), issue: 929 });
+  assert.deepEqual(after.gate.fix, out.fix);
+  for (const key of ['mode', 'testPr', 'sonar', 'merge', 'coverage', 'publish']) assert.deepEqual(after.gate[key], before.gate[key], `gate.${key} is kept`);
+});
+
+test('fixClerkStep: conditions that are missing or not an array are saved as []', async (t) => {
+  const root = await tempRoot(t);
+  await seedIssue(root, 929);
+  const h = makeFixDeps(root);
+  for (const conditions of [undefined, null, 'new_coverage', { metric: 'new_coverage' }]) {
+    const judgeOut = finalJudge({ outcome: 'gate_failed', reason: 'sonar_gate_error', conditions });
+    if (conditions === undefined) delete judgeOut.conditions;
+    const out = await fixClerkStep({ issue: 929, judge: judgeOut }, h.deps);
+    assert.deepEqual(out.fix.conditions, [], JSON.stringify(conditions));
+    assert.deepEqual((await readRecord({ dir: ledgerDirOf(root), issue: 929 })).gate.fix.conditions, [], JSON.stringify(conditions));
+  }
 });
 
 test('fixClerkStep: running it again rewrites the same gate.fix', async (t) => {
@@ -1145,7 +1369,7 @@ const nightLog = (issues) => issues.map(logLine).join('\n') + (issues.length ? '
  * (proof `null` in `proofless`); `logged`: issue numbers the night log names (default: records).
  */
 async function fixNight(t, {
-  records = [929, 933], logged, scenario = {}, input = {}, deps = {}, proofless = [], extraRecords = [], nightId = NIGHT, before,
+  records = [929, 933], logged, scenario = {}, input = {}, deps = {}, proofless = [], extraRecords = [], nightId = NIGHT, before, config = {},
 } = {}) {
   const root = await tempRoot(t);
   for (const n of records) await seedIssue(root, n, proofless.includes(n) ? { proof: null } : {});
@@ -1160,7 +1384,7 @@ async function fixNight(t, {
   const prints = [];
   const result = await runFixes({
     nightId,
-    config: fixConfig(root),
+    config: fixConfig(root, config),
     budgetUsd: 5,
     auditKey: KEY,
     now: clock.now,
@@ -1201,7 +1425,7 @@ test('runFixes: tries each confirmed bug of the night, in order, and records gat
 
   for (const n of [929, 933]) {
     const fix = (await recordOf(h.root, n)).gate.fix;
-    assert.deepEqual(fix, { outcome: 'opened', reason: null, pr: { number: 14, url: PR_URL }, attempts: 1, costUsd: fix.costUsd });
+    assert.deepEqual(fix, { outcome: 'opened', reason: null, pr: { number: 14, url: PR_URL }, attempts: 1, costUsd: fix.costUsd, conditions: [] });
     assert.ok(near(fix.costUsd, 0.3), String(fix.costUsd));
   }
   assert.equal((await recordOf(h.root, 940)).gate.fix, undefined);
@@ -1279,6 +1503,19 @@ test('runFixes: CI failing on every attempt ends gate_failed after three tries, 
   assert.ok(near(h.result.costUsd, 0.9), String(h.result.costUsd));
 });
 
+test('runFixes: the cap per issue stops the retries of one issue, not the pass', async (t) => {
+  const failedCi = { state: 'failed', runs: [{ name: 'check / lint-and-test', status: 'completed', conclusion: 'failure' }] };
+  const h = await fixNight(t, { records: [929, 933], config: { fixIssueCapUsd: 0.5 }, scenario: { ci: [failedCi] } });
+  assert.equal(h.result.exitCode, 0);
+  assert.equal(h.result.reason, 'done');
+  assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [929, 929, 933, 933], 'each issue has its own cap');
+  const fix = (await recordOf(h.root, 929)).gate.fix;
+  assert.equal(fix.outcome, 'gate_failed');
+  assert.equal(fix.reason, 'ci_failed');
+  assert.equal(fix.attempts, 2);
+  assert.ok((await fixLines(h)).some((l) => stepOf(l) === 'fix_judge' && l.includes('(issue cap $0.50 reached)')), 'the log says why');
+});
+
 test('runFixes: a SonarQube rejection sends its findings to the next attempt', async (t) => {
   const issues = [{ key: 'K1', rule: 'javascript:S1481', severity: 'MAJOR', file: 'src/index.js', line: 12, message: 'Remove the unused variable.' }];
   const failed = { outcome: 'failed', reason: 'new_issues', gateStatus: 'OK', analysedSha: HEAD_SHA, issues, issueCount: 1, polls: 1, lastNote: null, summary: 'failed new_issues' };
@@ -1287,6 +1524,22 @@ test('runFixes: a SonarQube rejection sends its findings to the next attempt', a
   assert.ok(h.fake.calls.runTirion[1].prompt.includes('javascript:S1481 (line 12): Remove the unused variable.'));
   assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
   assert.equal(h.fake.count('ciState'), 1, 'CI is only asked once SonarQube passes');
+});
+
+test('runFixes: a gate that fails only on new_coverage (fork PRs #259, #267) tells the Fixer and records the condition', async (t) => {
+  const h = await fixNight(t, { records: [929], scenario: { sonar: [coverageGate()] } });
+  assert.equal(h.result.exitCode, 0);
+  assert.equal(h.fake.count('runTirion'), 3);
+  const line = 'SonarQube gate failed: new_coverage 0.0 (needs 80)';
+  assert.ok(!h.fake.calls.runTirion[0].prompt.includes(line), 'not on the first try');
+  for (const call of h.fake.calls.runTirion.slice(1)) {
+    const at = call.prompt.indexOf(line);
+    assert.ok(at > call.prompt.indexOf('<retry_reason>') && at < call.prompt.indexOf('</retry_reason>'), 'inside retry_reason');
+  }
+  const fix = (await recordOf(h.root, 929)).gate.fix;
+  assert.equal(fix.outcome, 'gate_failed');
+  assert.equal(fix.reason, 'sonar_gate_error');
+  assert.deepEqual(fix.conditions, [{ metric: 'new_coverage', actual: '0.0', threshold: '80' }]);
 });
 
 for (const [name, key, message] of [
@@ -1328,7 +1581,7 @@ test('runFixes: not_fixable is recorded without a retry or a Tirion call', async
   const h = await fixNight(t, { records: [929], proofless: [929] });
   assert.equal(h.result.exitCode, 0);
   assert.equal(h.fake.count('runTirion'), 0);
-  assert.deepEqual((await recordOf(h.root, 929)).gate.fix, { outcome: 'no_fix', reason: 'not_fixable', pr: null, attempts: 1, costUsd: 0 });
+  assert.deepEqual((await recordOf(h.root, 929)).gate.fix, { outcome: 'no_fix', reason: 'not_fixable', pr: null, attempts: 1, costUsd: 0, conditions: [] });
 });
 
 test('runFixes: nothing to fix is a clean, empty night', async (t) => {
@@ -1372,7 +1625,7 @@ test('runFixes: a finished thread is skipped, never run again', async (t) => {
   assert.ok(near(second.costUsd, 0.3), 'the cost already spent is still counted');
 });
 
-test('runFixes: the ledger is listed from <root>/runs/ledger and the night log is read from <root>/runs/<nightId>.log', async (t) => {
+test('runFixes: the ledger is listed from <root>/runs/ledger/<nightId> and the night log is read from <root>/runs/<nightId>.log', async (t) => {
   const listed = [];
   const read = [];
   const h = await fixNight(t, {
@@ -1387,8 +1640,207 @@ test('runFixes: the ledger is listed from <root>/runs/ledger and the night log i
   });
   assert.equal(h.result.reason, 'done');
   assert.ok(listed.length >= 1);
-  assert.equal(listed[0].dir, ledgerDirOf(h.root));
+  assert.equal(listed[0].dir, path.join(h.root, 'runs', 'ledger', NIGHT));
   assert.ok(read.includes(path.join(h.root, 'runs', `${NIGHT}.log`)), JSON.stringify(read));
+});
+
+test('runFixes: a record of another night is not tried and stays as it was', async (t) => {
+  const other = (root) => path.join(ledgerDirOf(root, 'trial-1'), '933.json');
+  let before;
+  const h = await fixNight(t, {
+    records: [929],
+    logged: [929, 933],
+    before: async (root) => {
+      const record = await readRecord({ dir: ledgerDirOf(root), issue: 929 });
+      await mkdir(ledgerDirOf(root, 'trial-1'), { recursive: true });
+      await writeFile(other(root), JSON.stringify({ ...record, issue: 933, nightId: 'trial-1' }));
+      before = await readFile(other(root), 'utf8');
+    },
+  });
+  assert.deepEqual(h.result.issues, [929]);
+  assert.equal(await readFile(other(h.root), 'utf8'), before);
+});
+
+/** Writes issue 929's record of another ledger folder, decided `hours` after (or before) this night's. */
+const otherNight = (folder, verdict, hours) => (root) => writeRecord({
+  dir: ledgerDirOf(root, folder),
+  record: { issue: 929, verdict, reason: 'x', nightId: folder === 'manual' ? null : folder },
+  now: () => NOW + hours * 3600_000,
+});
+
+for (const verdict of ['could_not_reproduce', 'duplicate', 'already_fixed']) {
+  test(`runFixes: an issue a newer night calls ${verdict} is skipped and logged, and is no failure`, async (t) => {
+    const h = await fixNight(t, { before: otherNight('night-2026-12-21', verdict, 24) });
+    assert.equal(h.result.exitCode, 0);
+    assert.equal(h.result.reason, 'done');
+    assert.deepEqual(h.result.issues, [929, 933]);
+    assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'skipped'], [933, 'succeeded']]);
+    assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [933]);
+    assert.equal((await recordOf(h.root, 929)).gate.fix, undefined);
+    const skips = (await fixLines(h)).filter((l) => stepOf(l) === 'fix_skip');
+    assert.equal(skips.length, 1);
+    assert.equal(skips[0].split('  ')[1], '#929');
+    assert.equal(skips[0].split('  ')[3], `newest record (night-2026-12-21) says ${verdict}`);
+  });
+}
+
+test('runFixes: a newer record made by hand is named manual in the skip', async (t) => {
+  const h = await fixNight(t, { records: [929], before: otherNight('manual', 'could_not_reproduce', 1) });
+  assert.deepEqual(h.result.results.map((r) => r.status), ['skipped']);
+  assert.ok((await fixLines(h)).some((l) => l.includes('newest record (manual) says could_not_reproduce')));
+});
+
+for (const [name, before] of [
+  ['an older night\'s other verdict', otherNight('night-2026-12-19', 'could_not_reproduce', -24)],
+  ['a newest record without a verdict', otherNight('night-2026-12-21', null, 24)],
+  ['a newer still_broken record', otherNight('night-2026-12-21', 'still_broken', 24)],
+]) {
+  test(`runFixes: ${name} does not stop the fix`, async (t) => {
+    const h = await fixNight(t, { records: [929], before });
+    assert.deepEqual(h.result.results.map((r) => r.status), ['succeeded']);
+    assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
+    assert.ok(!(await fixLines(h)).some((l) => stepOf(l) === 'fix_skip'));
+  });
+}
+
+/** Writes issue 929's record with a fix result into another ledger folder, decided `hours` after (or before) this night's. */
+const otherFix = (folder, { outcome = 'opened', number = 130, verdict = 'still_broken', hours = -24 } = {}) => (root) => writeRecord({
+  dir: ledgerDirOf(root, folder),
+  record: {
+    issue: 929, verdict, reason: 'x', nightId: folder === 'manual' ? null : folder,
+    gate: {
+      mode: 'sonar',
+      fix: { outcome, reason: null, pr: number === null ? null : { number, url: `https://github.com/f/d/pull/${number}` }, attempts: 1, costUsd: 0.2 },
+    },
+  },
+  now: () => NOW + hours * 3600_000,
+});
+const skipsOf = async (h) => (await fixLines(h)).filter((l) => stepOf(l) === 'fix_skip').map((l) => l.split('  ').slice(1, 4));
+
+for (const [name, folder, options] of [
+  ['an older night opened', 'night-2026-12-19', {}],
+  ['an older night updated', 'night-2026-12-19', { outcome: 'updated' }],
+  ['a newer night opened', 'night-2026-12-21', { hours: 24 }],
+  ['a record made by hand names', 'manual', {}],
+]) {
+  test(`runFixes: an issue whose fix PR ${name} is skipped and logged, and the other issues still run`, async (t) => {
+    let before;
+    let otherBefore;
+    const otherFile = (root) => path.join(ledgerDirOf(root, folder), '929.json');
+    const h = await fixNight(t, {
+      before: async (root) => {
+        await otherFix(folder, options)(root);
+        before = await readFile(path.join(ledgerDirOf(root), '929.json'), 'utf8');
+        otherBefore = await readFile(otherFile(root), 'utf8');
+      },
+    });
+    assert.equal(h.result.exitCode, 0, 'a skipped issue is no failure');
+    assert.equal(h.result.reason, 'done');
+    assert.deepEqual(h.result.issues, [929, 933]);
+    assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'skipped'], [933, 'succeeded']]);
+    assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [933], 'Tirion is not called for the skipped issue');
+    assert.equal(h.fake.count('openPr'), 1);
+    assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', `fix PR #130 from ${folder} is already waiting`]]);
+    assert.equal(await readFile(path.join(ledgerDirOf(h.root), '929.json'), 'utf8'), before, 'this night\'s record is unchanged');
+    assert.equal(await readFile(otherFile(h.root), 'utf8'), otherBefore, 'so is the other night\'s');
+    assert.equal((await recordOf(h.root, 933)).gate.fix.outcome, 'opened');
+  });
+}
+
+test('runFixes: the waiting PR is the reason given when the newest record also has another verdict', async (t) => {
+  const h = await fixNight(t, {
+    records: [929], before: otherFix('night-2026-12-21', { verdict: 'could_not_reproduce', hours: 24 }),
+  });
+  assert.deepEqual(h.result.results.map((r) => r.status), ['skipped']);
+  assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', 'fix PR #130 from night-2026-12-21 is already waiting']]);
+});
+
+for (const [outcome, number] of [['gate_failed', 130], ['no_fix', null], ['refused', null], ['refused', 130]]) {
+  test(`runFixes: another night's ${outcome} fix (${number === null ? 'no PR' : 'with a PR'}) does not stop the Fixer`, async (t) => {
+    const h = await fixNight(t, { records: [929], before: otherFix('night-2026-12-19', { outcome, number }) });
+    assert.deepEqual(h.result.results.map((r) => r.status), ['succeeded']);
+    assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
+    assert.deepEqual(await skipsOf(h), []);
+  });
+}
+
+/** The runs of a still_broken record whose deciding attempt has this Sceptic answer. */
+const scepticRuns = (sceptic) => [{ kind: 'attempt', attempt: 1, proof: 'written', reason: 'fails_today', retry: false, sceptic }];
+const mistaken = (reason = 'true is the correct result.') => ({ runs: scepticRuns({ skipped: false, mistakenReport: true, veto: false, reason }) });
+
+test('runFixes: an issue whose report the Sceptic calls mistaken is skipped and logged, and the other issues still run', async (t) => {
+  let before;
+  const file = (root) => path.join(ledgerDirOf(root), '929.json');
+  const h = await fixNight(t, {
+    records: [933], extraRecords: [[929, mistaken()]], before: async (root) => { before = await readFile(file(root), 'utf8'); },
+  });
+  assert.equal(h.result.exitCode, 0, 'a skipped issue is no failure');
+  assert.equal(h.result.reason, 'done');
+  assert.deepEqual(h.result.issues, [929, 933]);
+  assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'skipped'], [933, 'succeeded']]);
+  assert.deepEqual(h.fake.calls.runTirion.map((c) => c.issue), [933], 'the Fixer is not called for the flagged issue');
+  assert.equal(h.fake.count('openPr'), 1);
+  assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', 'the Sceptic says the report is mistaken: true is the correct result.']]);
+  assert.equal(await readFile(file(h.root), 'utf8'), before, 'its record is unchanged');
+  assert.equal((await recordOf(h.root, 933)).gate.fix.outcome, 'opened');
+});
+
+test('runFixes: the mistaken report is the reason given when the other two skip rules hold too', async (t) => {
+  const h = await fixNight(t, {
+    records: [], extraRecords: [[929, mistaken()]], before: otherFix('night-2026-12-21', { verdict: 'could_not_reproduce', hours: 24 }),
+  });
+  assert.deepEqual(h.result.results.map((r) => r.status), ['skipped']);
+  assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', 'the Sceptic says the report is mistaken: true is the correct result.']]);
+});
+
+test('runFixes: the mistaken report\'s reason is logged on one line, clipped to 300 characters', async (t) => {
+  const h = await fixNight(t, { records: [], extraRecords: [[929, mistaken(`a\n  b ${'x'.repeat(400)}`)]] });
+  assert.deepEqual(await skipsOf(h), [['#929', 'fix_skip', `the Sceptic says the report is mistaken: a b ${'x'.repeat(296)}…`]]);
+});
+
+for (const [name, runs] of [
+  ['an old record without the flag', scepticRuns({ skipped: false, veto: false, reason: 'Faithful.' })],
+  ['a record with the flag false', scepticRuns({ skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.' })],
+  ['a flag on an attempt that did not decide', [
+    ...mistaken().runs, { ...scepticRuns({ skipped: false, mistakenReport: false, veto: false, reason: 'Faithful.' })[0], attempt: 2 },
+  ]],
+]) {
+  test(`runFixes: ${name} is still tried`, async (t) => {
+    const h = await fixNight(t, { records: [], extraRecords: [[929, { runs }]] });
+    assert.deepEqual(h.result.results.map((r) => r.status), ['succeeded']);
+    assert.equal((await recordOf(h.root, 929)).gate.fix.outcome, 'opened');
+    assert.deepEqual(await skipsOf(h), []);
+  });
+}
+
+test('runFixes: waitingFixPr is asked per issue with the ledger root and this night, and can be replaced', async (t) => {
+  const asked = [];
+  const h = await fixNight(t, {
+    deps: {
+      waitingFixPr: async (input) => {
+        asked.push(input);
+        return input.issue === 933 ? { nightId: 'trial-7', number: 77, url: null, outcome: 'updated' } : null;
+      },
+    },
+  });
+  const ledgerRoot = path.join(h.root, 'runs', 'ledger');
+  assert.deepEqual(asked, [929, 933].map((issue) => ({ ledgerRoot, issue, exceptNight: NIGHT })));
+  assert.deepEqual(h.result.results.map((r) => [r.issue, r.status]), [[929, 'succeeded'], [933, 'skipped']]);
+  assert.deepEqual(await skipsOf(h), [['#933', 'fix_skip', 'fix PR #77 from trial-7 is already waiting']]);
+});
+
+test('runFixes: a log line a crash left unchained is recovered, and verifyLog accepts the log and chain', async (t) => {
+  const h = await fixNight(t, { records: [929] });
+  await appendLog({ runsDir: path.join(h.root, 'runs'), nightId: `${NIGHT}-fix`, issue: 929, step: 'fixer', result: 'changed', now: () => NOW });
+  const verify = () => verifyLog({ dir: auditDirOf(h.root, `${NIGHT}-fix`), key: KEY, logFile: h.fixLog, print: () => {} });
+  assert.equal((await verify()).exitCode, 1, 'the log has a line the chain lacks');
+  const second = await runFixes({
+    nightId: NIGHT, config: fixConfig(h.root), budgetUsd: 5, auditKey: KEY, now: h.clock.now, print: () => {},
+    deps: { tools: makeFixTools().tools, run: makeRun().run, sleep: h.clock.sleep },
+  });
+  assert.equal(second.exitCode, 0);
+  assert.equal((await verify()).exitCode, 0);
+  assert.equal((await fixLines(h)).filter((l) => stepOf(l) === 'log_recovered').length, 1);
 });
 
 test('runFixes: a fix thread that fails gives exit code 1 and the next issue still runs', async (t) => {

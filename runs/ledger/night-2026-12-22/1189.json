@@ -1,0 +1,186 @@
+{
+  "issue": 1189,
+  "title": "isSame() producing strange results",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The test adds a New York DST assertion that the issue never mentions, and its first two assertions pass in the harness's UTC zone even without a fix. On top of that, the issue's outputs are correct: plain dayjs() compares days in the machine's local zone, and the reporter's zone (west of UTC, for example EDT) puts both instants on Oct 12, while tz('UTC') correctly puts them on different days.",
+  "proofFile": "runs/proofs/night-2026-12-22/1189.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.9.5",
+    "latest": "1.11.23",
+    "fix": "1.9.7"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.5",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The test adds a New York DST assertion that the issue never mentions, and its first two assertions pass in the harness's UTC zone even without a fix. On top of that, the issue's outputs are correct: plain dayjs() compares days in the machine's local zone, and the reporter's zone (west of UTC, for example EDT) puts both instants on Oct 12, while tz('UTC') correctly puts them on different days.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": true,
+        "veto": true,
+        "reason": "The test adds a New York DST assertion that the issue never mentions, and its first two assertions pass in the harness's UTC zone even without a fix. On top of that, the issue's outputs are correct: plain dayjs() compares days in the machine's local zone, and the reporter's zone (west of UTC, for example EDT) puts both instants on Oct 12, while tz('UTC') correctly puts them on different days."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "tz().isSame(..., \"day\") compares the whole day of that time zone",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\nfalse !== true\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.9.6",
+      "firstGood": "1.9.7",
+      "probes": [
+        {
+          "version": "1.11.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.5",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.10.0",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.9.7",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.9.6",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 312,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/312",
+      "headSha": "22f5da50356ca3d46784aee81b6628182dcc9b32",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.375053,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T19:59:34.502Z",
+  "updatedAt": "2026-12-22T19:59:34.502Z"
+}

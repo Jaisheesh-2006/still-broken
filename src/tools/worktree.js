@@ -28,21 +28,29 @@ export function minimalEnv(source = process.env) {
  * The real process runner used when no `run` is injected. Starts `file` with an argument array (never a shell).
  * @param {string} file     Executable, e.g. 'git', 'pwsh', 'taskkill'.
  * @param {string[]} args   Argument array.
- * @param {object} [options] Passed to child_process.execFile. Defaults added: env = minimalEnv(process.env),
+ * @param {object} [options] Passed to child_process.execFile, except `input`. Defaults added: env = minimalEnv(process.env),
  *   windowsHide true, timeout 120000 ms, maxBuffer 64 MiB.
+ * @param {string} [options.input]  Written to the child's stdin as UTF-8, which is then closed (so a program that reads stdin
+ *   to its end, such as `eslint --stdin`, gets the text and goes on). Without it, stdin is left as execFile opens it. A child
+ *   that exits before reading it all is not an error (EPIPE on stdin is ignored).
  * @returns {Promise<{ code: number|null, stdout: string, stderr: string }>}
  *   Resolves for every exit, including non-zero exits (code = the exit code) and timeouts/signals (code = null).
+ * @throws {TypeError} (rejects, starts nothing) when options.input is given and is not a string ('options.input must be a
+ *   string').
  * @throws {Error} (rejects) only when the process could not be started at all (e.g. ENOENT: executable or cwd missing).
+ * @example await defaultRun(process.execPath, ['-e', "process.stdin.pipe(process.stdout)"], { input: 'hi' })  // → { code: 0, stdout: 'hi', stderr: '' }
  * @example await defaultRun('git', ['status', '--porcelain'], { cwd: 'C:\\work\\issue-929' })  // → { code: 0, stdout: '', stderr: '' }
  * @example await defaultRun('git', ['rev-parse', 'nope'], { cwd })  // → { code: 128, stdout: 'nope\n', stderr: 'fatal: ...' }
  */
 export function defaultRun(file, args, options = {}) {
+  const { input, ...rest } = options;
+  if (input !== undefined && typeof input !== 'string') return Promise.reject(new TypeError('options.input must be a string'));
   const opts = {
     env: minimalEnv(process.env), windowsHide: true, timeout: DEFAULT_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024,
-    ...options,
+    ...rest,
   };
   return new Promise((resolve, reject) => {
-    execFileCallback(file, args, opts, (error, stdout, stderr) => {
+    const child = execFileCallback(file, args, opts, (error, stdout, stderr) => {
       const out = String(stdout ?? '');
       const err = String(stderr ?? '');
       if (!error) return resolve({ code: 0, stdout: out, stderr: err });
@@ -50,6 +58,10 @@ export function defaultRun(file, args, options = {}) {
       if (error.killed || error.signal) return resolve({ code: null, stdout: out, stderr: err || String(error.signal ?? 'killed') });
       return reject(error);
     });
+    if (input !== undefined) {
+      child.stdin?.on('error', () => {});
+      child.stdin?.end(input, 'utf8');
+    }
   });
 }
 

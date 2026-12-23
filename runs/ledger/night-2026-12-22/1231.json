@@ -1,0 +1,159 @@
+{
+  "issue": 1231,
+  "title": "badMutable not playing well with timezone",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-22/1231.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.0.0",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test runs the issue's own reproduction with badMutable (dayjs.tz on 2020-01-01 in Europe/London, re-zoned to America/Sao_Paulo, then startOf('day')). It asserts the issue's expected output, 2020-01-01 00:00:00 and 2019-12-31 00:00:00, which is correct because London midnight is 21:00 on Dec 31 in Sao Paulo (GMT-3), so the bug fails on the second assertion. The description also names `add`, but the issue gives no input or expected value for it, so testing only startOf leaves out nothing the issue actually reports."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "badMutable keeps timezone after startOf",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2019-12-31 06:00:00'\n- '2019-12-31 00:00:00'\n               ^\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "Europe/London",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/London"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "America/Sao_Paulo",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "America/Sao_Paulo"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.0.0",
+      "outcome": "crashed",
+      "reason": "load_error",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT+3"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 345,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/345",
+      "headSha": "53e48a8dd3d405b5b1a175317630ea7f5349194f",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 375,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/375"
+      },
+      "attempts": 1,
+      "costUsd": 0.089416,
+      "conditions": []
+    }
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.179573,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-22T22:34:25.627Z",
+  "updatedAt": "2026-12-23T04:50:27.422Z"
+}

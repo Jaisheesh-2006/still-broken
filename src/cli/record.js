@@ -4,7 +4,7 @@ import path from 'node:path';
 import { checkFormatPlugin, checkProofSource, checkTest } from '../tools/check_test.js';
 import { fetchIssue } from '../tools/fetch_issues.js';
 import { installVersion, npmVersions } from '../tools/install_version.js';
-import { writeRecord } from '../tools/ledger.js';
+import { MANUAL_LEDGER, nightLedgerDir, writeRecord } from '../tools/ledger.js';
 import { appendLog } from '../tools/log.js';
 import { pickCandidates } from '../tools/pick_candidates.js';
 import { runRepro } from '../tools/run_repro.js';
@@ -83,7 +83,7 @@ function runSummary(run, version) {
  *   decideVerdict, writeRecord, appendLog; missing ones are the real modules.
  * @returns {Promise<{ exitCode: 0|1|2, reason: string, verdict: string|null, record: object|null }>}
  *
- * Folders (all under root): ledger `runs/ledger`, logs `runs`, cache `.cache`, saved proofs `proofs`.
+ * Folders (all under root): ledger `runs/ledger/manual` (whatever nightId is), logs `runs`, cache `.cache`, saved proofs `proofs`.
  * Steps, in order; each one that runs appends one log line (step name in quotes):
  *   1. testFile does not exist → exitCode 2, reason 'test_file_missing' (no tool called, nothing logged).
  *   1b. checkProofSource(<the test file's text, read as UTF-8>) is not ok → exitCode 2, reason
@@ -200,7 +200,7 @@ export async function recordIssue(input) {
   if (path.resolve(proofPath) !== testPath) await copyFile(testPath, proofPath);
 
   const record = await tools.writeRecord({
-    dir: ledgerDir,
+    dir: nightLedgerDir(ledgerDir, MANUAL_LEDGER),
     now,
     record: {
       issue, title, verdict, reason, proofFile, tz,

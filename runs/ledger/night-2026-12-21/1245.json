@@ -1,0 +1,116 @@
+{
+  "issue": 1245,
+  "title": "Semantically invalid RFC2822 is accepted, implying the library meets those requirements",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/night-2026-12-21/1245.test.cjs",
+  "tz": "Etc/GMT-1",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's own sample ('Zue, 31 Feb 2019 09:46:50 GMT+1') and checks the outcome the reporter expects: it should be invalid like 'dog', with toISOString throwing, which the issue says happens for 'dog'. While the bug is present it fails at the first isValid assertion, and nothing in it depends on the time zone or clock."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "RFC2822 string with bad weekday and Feb 31 is invalid, like \"dog\"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT-1",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "RFC2822 string with bad weekday and Feb 31 is invalid, like \"dog\"",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\ntrue !== false\n"
+        }
+      ],
+      "zone": "Etc/GMT-1"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 201,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/201",
+      "headSha": "2c512863d025ff72addf24365380510d0a21ff2c",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open",
+    "fix": {
+      "outcome": "opened",
+      "reason": null,
+      "pr": {
+        "number": 253,
+        "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/253"
+      },
+      "attempts": 2,
+      "costUsd": 0.15694
+    }
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.199979,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-20",
+  "decidedAt": "2026-12-21T22:42:23.422Z",
+  "updatedAt": "2026-12-22T09:17:18.202Z"
+}

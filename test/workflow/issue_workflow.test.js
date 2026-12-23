@@ -12,7 +12,7 @@ import {
   issueWorkflowCeiling,
 } from '../../src/workflow/issue_workflow.js';
 import { STEP_IDS } from '../../src/workflow/steps.js';
-import { readRecord } from '../../src/tools/ledger.js';
+import { mistakenReportReason, readRecord } from '../../src/tools/ledger.js';
 import { compareVersions } from '../../src/tools/versions.js';
 import { describeRetryReason } from '../../src/agents/reproducer.js';
 import {
@@ -27,7 +27,7 @@ async function setup(t, scenario = {}) {
   const dbFile = path.join(root, 'runs', 'state', 'workflow.sqlite');
   const runner = await openRunner(t, dbFile);
   const fake = makeTools(scenario);
-  const record = (issue = 929) => readRecord({ dir: path.join(root, 'runs', 'ledger'), issue });
+  const record = (issue = 929) => readRecord({ dir: path.join(root, 'runs', 'ledger', NIGHT_ID), issue });
   return { root, dbFile, runner, record, ...fake };
 }
 
@@ -241,6 +241,40 @@ test('a weak test then a good one: one retry, the reason passed to attempt 2, th
   const attempts = record.runs.filter((r) => r.kind === 'attempt');
   assert.deepEqual(attempts.map((a) => a.attempt), [1, 2]);
   assert.ok(Math.abs(record.costUsd - 0.45) < 1e-9, String(record.costUsd));
+});
+
+test('a test that crashes, then a good one: the second Reproducer prompt holds the error message', async (t) => {
+  const message = 'dayjs(...).utc(...).toObject is not a function';
+  const env = await setup(t, { reproducer: [{ kind: 'crash' }, { kind: 'good' }], crashMessage: message });
+  const c = collector();
+  const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent });
+  assert.equal(output.status, 'succeeded');
+  const [judge1, judge2] = c.of('judge');
+  assert.equal(judge1.retry, true);
+  assert.match(judge1.reason, /^weak_test:crashed_latest:/);
+  assert.deepEqual(judge1.crashErrors, [message]);
+  assert.deepEqual(judge2.crashErrors, []);
+  const [first, second, ...rest] = env.calls['runTirion:reproducer'].map((call) => call.prompt);
+  assert.equal(rest.length, 0);
+  assert.ok(!first.includes('Crash error:'));
+  const block = second.slice(second.indexOf('<retry_reason>\n'), second.indexOf('\n</retry_reason>'));
+  assert.ok(block.endsWith(`\nCrash error: ${message}`), block);
+  assert.ok(second.includes('- Your last test crashed.'));
+  assert.equal((await env.record()).verdict, 'still_broken');
+});
+
+test('the Sceptic\'s mistakenReport flag reaches the ledger record; the verdict stays still_broken', async (t) => {
+  const reason = 'Faithful, but true is the correct result.';
+  const env = await setup(t, { sceptic: [{ mistakenReport: true, veto: false, reason }] });
+  const output = await env.runner.run({ root: env.root, tools: env.tools });
+  assert.equal(output.status, 'succeeded');
+  assert.equal(env.count('runTirion:reproducer'), 1, 'the flag is no reason to retry');
+  const record = await env.record();
+  assert.equal(record.verdict, 'still_broken');
+  assert.equal(record.reason, 'fails_today');
+  const attempts = record.runs.filter((r) => r.kind === 'attempt');
+  assert.deepEqual(attempts.map((a) => a.sceptic), [{ skipped: false, mistakenReport: true, veto: false, reason }]);
+  assert.equal(mistakenReportReason(record), reason);
 });
 
 test('veto then veto → could_not_reproduce', async (t) => {
@@ -625,14 +659,29 @@ test('gate on: SonarQube rejects both tests → could_not_reproduce and the PR i
   assert.equal(record.gate.publish, 'closed');
 });
 
-test('gate on: a gate that times out is a rejection too', async (t) => {
+test('gate on: a gate that times out sends the test back as sonar_timeout, not as a rejection', async (t) => {
   const env = await setup(t, { gate: [{ outcome: 'timeout' }, { outcome: 'passed' }] });
   const c = collector();
   const output = await env.runner.run({ root: env.root, tools: env.tools, onEvent: c.onEvent, config: GATE_CONFIG });
   assert.equal(output.status, 'succeeded');
-  assert.equal(c.of('judge')[0].reason, 'sonar_rejected:gate_timeout');
+  assert.equal(c.of('judge')[0].reason, 'sonar_timeout');
   assert.equal(c.of('judge')[0].retry, true);
   assert.equal(c.of('judge')[1].final, true);
+});
+
+test('a recheck: the earlier lesson goes from the Scout to the prompt on both attempts, and the record names its night', async (t) => {
+  const env = await setup(t, {
+    reproducer: [{ kind: 'weak' }, { kind: 'good' }],
+    recallLesson: async () => ({ nightId: 'night-2026-12-19', reason: 'passes_on_both', attempts: ['passes_on_both'], proofFile: null }),
+  });
+  const output = await env.runner.run({ root: env.root, tools: env.tools });
+  assert.equal(output.status, 'succeeded');
+  const prompts = env.calls['runTirion:reproducer'].map((call) => call.prompt);
+  assert.equal(prompts.length, 2);
+  for (const prompt of prompts) {
+    assert.ok(prompt.includes(`<earlier_attempts>\nAttempt 1: ${describeRetryReason('passes_on_both')}\n</earlier_attempts>`), prompt);
+  }
+  assert.equal((await env.record()).recheckOf, 'night-2026-12-19');
 });
 
 test('gate on: a PR that is refused skips the gate and goes to the judge as pr_failed', async (t) => {

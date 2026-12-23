@@ -1,0 +1,218 @@
+{
+  "issue": 1623,
+  "title": "Adding duration object to dayjs object leads to Invalid date.",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue reports only that `day.add(dayjs.duration({ days: 1 }))` should add one day instead of giving an Invalid Date, but the test also asserts a one-month duration result and a calendar-day result across the DST change. The issue reports neither of those, and either could fail because of how a fixed version adds durations (as calendar units or as milliseconds) rather than because of the reported Invalid Date bug.",
+  "proofFile": "runs/proofs/night-2026-12-21/1623.test.cjs",
+  "tz": "Europe/Berlin",
+  "versions": {
+    "reported": "1.10.6",
+    "latest": "1.11.23",
+    "fix": "1.11.10"
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "passes_on_both",
+      "retry": true,
+      "sceptic": {
+        "skipped": true,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "not_needed:passes_on_both"
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.6",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Etc/GMT-2",
+      "tzOffsetMinutes": -120,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Etc/GMT-2"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue reports only that `day.add(dayjs.duration({ days: 1 }))` should add one day instead of giving an Invalid Date, but the test also asserts a one-month duration result and a calendar-day result across the DST change. The issue reports neither of those, and either could fail because of how a fixed version adds durations (as calendar units or as milliseconds) rather than because of the reported Invalid Date bug.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue reports only that `day.add(dayjs.duration({ days: 1 }))` should add one day instead of giving an Invalid Date, but the test also asserts a one-month duration result and a calendar-day result across the DST change. The issue reports neither of those, and either could fail because of how a fixed version adds durations (as calendar units or as milliseconds) rather than because of the reported Invalid Date bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "adding a duration object to a dayjs object adds calendar units",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '2021-03-28 13:00:00'\n- '2021-03-28 12:00:00'\n               ^\n"
+        }
+      ],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "passed",
+      "reason": "all_passed",
+      "tz": "Europe/Berlin",
+      "tzOffsetMinutes": -60,
+      "tests": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failures": [],
+      "zone": "Europe/Berlin"
+    },
+    {
+      "kind": "fix_search",
+      "attempt": 2,
+      "outcome": "found",
+      "lastBad": "1.11.9",
+      "firstGood": "1.11.10",
+      "probes": [
+        {
+          "version": "1.11.10",
+          "outcome": "passed",
+          "saved": false
+        },
+        {
+          "version": "1.11.3",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.6",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.8",
+          "outcome": "failed_assertion",
+          "saved": false
+        },
+        {
+          "version": "1.11.9",
+          "outcome": "failed_assertion",
+          "saved": false
+        }
+      ]
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 173,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/173",
+      "headSha": "4443cf11ead0df4d03c768f36213376363d59945",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-21",
+  "costUsd": 0.270286,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T20:47:07.813Z",
+  "updatedAt": "2026-12-21T20:47:07.813Z"
+}

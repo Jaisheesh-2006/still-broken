@@ -685,7 +685,7 @@ test('recordIssue: the ledger record has the contracted shape', async (t) => {
   const reportedRun = makeRun(REPORTED, 'failed_assertion', { tz: 'Europe/London' });
   const latestRun = makeRun(LATEST, 'failed_assertion', { tz: 'Europe/London' });
 
-  assert.equal(writeArgs.dir, path.join(env.root, 'runs', 'ledger'));
+  assert.equal(writeArgs.dir, path.join(env.root, 'runs', 'ledger', 'manual'));
   assert.equal(writeArgs.now, env.now);
   assert.deepEqual(writeArgs.record, {
     issue: 929,
@@ -702,6 +702,12 @@ test('recordIssue: the ledger record has the contracted shape', async (t) => {
     ...writeArgs.record,
     savedAt: '2026-12-19T01:02:03.000Z',
   });
+});
+
+test('recordIssue: the ledger folder is manual whatever nightId is', async (t) => {
+  const env = await setup(t, { inputOverrides: { nightId: 'night-2026-12-21' } });
+  await recordIssue(env.input);
+  assert.deepEqual(env.callsOf('writeRecord').map((a) => a.dir), [path.join(env.root, 'runs', 'ledger', 'manual')]);
 });
 
 test('recordIssue: copies the test file to proofs/<issue>.test.cjs and overwrites an old copy', async (t) => {

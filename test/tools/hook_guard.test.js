@@ -161,6 +161,56 @@ test('checkHookPayload fails closed on unreadable payloads', () => {
   }
 });
 
+for (const [name, tool_name, tool_input] of [
+  ['a Write without content', 'Write', {}],
+  ['a Write whose content is not a string', 'Write', { content: 5 }],
+  ['a Write with only new_string', 'Write', { new_string: 'x' }],
+  ['a write_file without content', 'write_file', {}],
+  ['an Edit without new_string', 'Edit', { old_string: 'a' }],
+  ['an Edit whose new_string is null', 'Edit', { new_string: null }],
+  ['an apply_patch without text', 'apply_patch', {}],
+]) {
+  test(`checkHookPayload denies ${name}: there is no text to check`, () => {
+    const r = check({ payload: { tool_name, tool_input: { file_path: inWt('src', 'a.js'), ...tool_input } } });
+    assert.deepEqual(r, {
+      decision: 'deny',
+      tool: tool_name,
+      path: 'src/a.js',
+      rules: ['unreadable_payload'],
+      reason: `${PREFIX}unreadable_payload (src/a.js)`,
+    });
+  });
+}
+
+test('checkHookPayload: an empty text is a text (an Edit that removes lines is allowed)', () => {
+  assert.equal(check({ payload: edit(inWt('src', 'a.js'), { new_string: '' }) }).decision, 'allow');
+  const write = { tool_name: 'Write', tool_input: { file_path: inWt('src', 'a.js'), content: '' } };
+  assert.equal(check({ payload: write }).decision, 'allow');
+});
+
+test('checkHookPayload applies the chained-skip rule, and allows a method called fit', () => {
+  const denied = check({ payload: edit(inWt('src', 'a.js'), { new_string: 'ok()\n' + 'it' + '.skip.each([1])' }) });
+  assert.equal(denied.decision, 'deny');
+  assert.deepEqual(denied.rules, ['skipped_test']);
+  assert.equal(check({ payload: edit(inWt('src', 'a.js'), { new_string: 'box.fit(1)' }) }).decision, 'allow');
+});
+
+test('checkHookPayload denies a package.json in any folder', () => {
+  assert.deepEqual(check({ payload: edit(inWt('src', 'package.json')) }).rules, ['config_file']);
+});
+
+test('runHookGuard refuses and logs an edit without text', async () => {
+  const calls = [];
+  const r = await runHookGuard({
+    argv: argvFor(),
+    stdinText: stdinFor(inWt('src', 'a.js'), { new_string: undefined }),
+    now: () => 0,
+    appendText: async (f, t) => calls.push(t),
+  });
+  assert.deepEqual(r, { exitCode: 2, stderr: `${PREFIX}unreadable_payload (src/a.js)` });
+  assert.deepEqual(JSON.parse(calls[0]).rules, ['unreadable_payload']);
+});
+
 // Tirion's real PreToolUse payloads (captured 2026-12-20); <worktree> is replaced by the test worktree.
 const livePayload = (name) => {
   const text = readFileSync(fileURLToPath(new URL(`../fixtures/hook/${name}.json`, import.meta.url)), 'utf8');

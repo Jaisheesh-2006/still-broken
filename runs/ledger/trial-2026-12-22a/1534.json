@@ -1,0 +1,91 @@
+{
+  "issue": 1534,
+  "title": "Multiple calls to `utcOffset` cause formatted time to drift when time is across Daylight Savings Time boundary",
+  "verdict": "still_broken",
+  "reason": "fails_today",
+  "proofFile": "runs/proofs/trial-2026-12-22a/1534.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.5",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": false,
+        "reason": "The test uses the issue's exact six inputs and utcOffset call chains and asserts the issue's stated expectation of \"12:00 PM\" for all of them, including the broken '13th 2xUTC offset' case. The inputs are fixed instants with explicit offsets, so in UTC the result does not depend on the clock or machine, and a failure would come from the reported repeated-utcOffset drift."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "skipped",
+      "reason": "gate_off",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.5",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) keeps the formatted time at 12:00 PM",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    '13th 1xUTC offset': '12:00 PM',\n+   '13th 2xUTC offset': '4:00 PM',\n-   '13th 2xUTC offset': '12:00 PM',\n    '13th Change UTC offset': '12:00 PM',\n    '14th 1xUTC offset': '12:00 PM',\n+   '14th 2xUTC offset': '4:00 PM',\n-   '14th 2xUTC offset': '12:00 PM',\n    '14th Change UTC offset': '12:00 PM'\n  }\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "repeated utcOffset(-4) keeps the formatted time at 12:00 PM",
+          "kind": "assertion",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    '13th 1xUTC offset': '12:00 PM',\n+   '13th 2xUTC offset': '4:00 PM',\n-   '13th 2xUTC offset': '12:00 PM',\n    '13th Change UTC offset': '12:00 PM',\n    '14th 1xUTC offset': '12:00 PM',\n+   '14th 2xUTC offset': '4:00 PM',\n-   '14th 2xUTC offset': '12:00 PM',\n    '14th Change UTC offset': '12:00 PM'\n  }\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "skipped"
+  },
+  "nightId": "trial-2026-12-22a",
+  "costUsd": 0.204491,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T19:26:17.083Z",
+  "updatedAt": "2026-12-21T19:26:17.083Z"
+}

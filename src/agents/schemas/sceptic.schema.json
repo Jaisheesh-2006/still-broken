@@ -1,9 +1,10 @@
 {
   "type": "object",
   "properties": {
-    "veto": { "type": "boolean" },
-    "reason": { "type": "string" }
+    "reason": { "type": "string" },
+    "mistakenReport": { "type": "boolean" },
+    "veto": { "type": "boolean" }
   },
-  "required": ["veto", "reason"],
+  "required": ["reason", "mistakenReport", "veto"],
   "additionalProperties": false
 }

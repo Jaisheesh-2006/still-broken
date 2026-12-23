@@ -80,6 +80,33 @@ test('parseUnifiedDiff treats a rename as modify of the new path', () => {
   const r = parseUnifiedDiff(text);
   assert.equal(r[0].path, 'new.js');
   assert.equal(r[0].kind, 'modify');
+  assert.equal(r[0].from, 'old.js');
+  assert.deepEqual(r[0].added, [line(1, 'b')]);
+});
+
+test('parseUnifiedDiff reads a rename without content changes, and from is left out for other files', () => {
+  const text = [
+    'diff --git a/test/a.test.js b/src/b.js',
+    'similarity index 100%',
+    'rename from test/a.test.js',
+    'rename to src/b.js',
+    'diff --git a/src/c.js b/src/c.js',
+    '--- a/src/c.js',
+    '+++ b/src/c.js',
+    '@@ -1 +1 @@',
+    '-a',
+    '+b',
+    '',
+  ].join('\n');
+  const r = parseUnifiedDiff(text);
+  assert.deepEqual(r, [
+    { path: 'src/b.js', kind: 'modify', added: [], from: 'test/a.test.js' },
+    { path: 'src/c.js', kind: 'modify', added: [line(1, 'b')] },
+  ]);
+  assert.equal('from' in r[1], false);
+  assert.deepEqual(guardDiff({ role: 'fixer', changes: r }).violations, [
+    { path: 'test/a.test.js', rule: 'other_test', line: null, text: '' },
+  ]);
 });
 
 test('parseUnifiedDiff of empty text is an empty list', () => {
@@ -142,6 +169,16 @@ for (const p of [
   'package-lock.json',
   'build/index.js',
   '.gitignore',
+  'src/package.json',
+  'src/plugin/utc/package.json',
+  'src/plugin/package-lock.json',
+  'test/package.json',
+  '.babelrc',
+  'babel.config.js',
+  'jest.config.js',
+  'karma.sauce.conf.js',
+  'tsconfig.json',
+  '.npmrc',
 ]) {
   test(`guardDiff flags config_file for ${p}`, () => {
     const r = guardDiff({ role: 'fixer', allowed: [p], changes: [change(p)] });
@@ -198,6 +235,9 @@ test('guardDiff detects every suppression marker, any case', () => {
     '@ts-' + 'expect-error',
     'istanbul ' + 'ignore',
     'c8 ' + 'ignore',
+    'v8 ' + 'ignore',
+    'node:coverage ' + 'ignore',
+    'node:coverage ' + 'disable',
     'jshint ' + 'ignore',
     'prettier-' + 'ignore',
     'jscs:' + 'disable',
@@ -296,6 +336,129 @@ test('guardDiff throws TypeError for bad input', () => {
   assert.throws(() => guardDiff({ role: 'fixer', changes: [{ path: 'a', kind: 'modify', added: 'x' }] }), TypeError);
   assert.throws(() => guardDiff({ role: 'fixer', changes: [], allowed: 'a' }), TypeError);
   assert.throws(() => guardDiff({ role: 'fixer', changes: [], allowed: [1] }), TypeError);
+});
+
+// ---------- chained skips, focused tests, larger types, renames ----------
+
+const inFile = (file, text) => guardDiff({ role: 'fixer', changes: [change(file, [line(4, text)])] });
+
+for (const text of [
+  'test' + '.skip(\'a\', f)',
+  'it' + '.skip.each([1])(\'a\', f)',
+  'test' + '.concurrent.only(\'a\', f)',
+  'describe' + '.only.each([1])(\'a\', f)',
+  'f' + 'it(\'a\', f)',
+  'f' + 'test(\'a\', f)',
+  'f' + 'describe(\'a\', f)',
+  'f' + 'describe.each([1])(\'a\', f)',
+  'x' + 'it.each([1])(\'a\', f)',
+  '{ ' + 'only: true }',
+]) {
+  test(`guardDiff skipped_test: ${text}`, () => {
+    assert.deepEqual(inFile('src/a.js', text), {
+      ok: false,
+      violations: [{ path: 'src/a.js', rule: 'skipped_test', line: 4, text }],
+    });
+  });
+}
+
+for (const text of [
+  'box.fit(width)',
+  'this.box.fit(width)',
+  'benefit(1)',
+  'outfit(1)',
+  'const fit = 1;',
+  "test('a', f)",
+  "test.each([1])('a', f)",
+  "test.concurrent('a', f)",
+  '{ skip: false }',
+]) {
+  test(`guardDiff allows: ${text}`, () => {
+    assert.deepEqual(inFile('src/a.js', text), { ok: true, violations: [] });
+  });
+}
+
+const ANY = 'an' + 'y';
+
+for (const text of [
+  `let a: Record<string, ${ANY}> = {}`,
+  `let a: ${ANY}[] = []`,
+  `type A = string | ${ANY}`,
+  `type F = () => ${ANY}`,
+]) {
+  test(`guardDiff any_type in TypeScript, inside a larger type: ${text}`, () => {
+    assert.deepEqual(rulesOf(inFile('src/a.ts', text)), ['any_type']);
+  });
+}
+
+for (const text of [
+  ` * @param {Array<${ANY}>} list`,
+  ` * @returns {Record<string, ${ANY}>}`,
+  ' * @param {Array<' + '*>} list',
+  ` * @type {string|${ANY}}`,
+]) {
+  test(`guardDiff any_type in JSDoc, inside a larger type: ${text.trim()}`, () => {
+    assert.deepEqual(rulesOf(inFile('src/a.js', text)), ['any_type']);
+  });
+}
+
+for (const [file, text] of [
+  ['src/a.js', ' * @param {Company} company'],
+  ['src/a.js', ' * @param {Array<Company>} companies'],
+  ['src/a.js', ` * @param {string} text  Works for ${ANY} input.`],
+  ['src/a.js', ` * @returns {boolean} true when ${ANY} value matches`],
+  ['src/a.ts', 'let a: Company = make()'],
+  ['src/a.ts', 'let a: Record<string, Company> = {}'],
+  ['src/a.ts', 'let anything: string = x'],
+]) {
+  test(`guardDiff any_type allows in ${file}: ${text.trim()}`, () => {
+    assert.deepEqual(inFile(file, text), { ok: true, violations: [] });
+  });
+}
+
+const renamed = (from, path, added = []) => ({ path, from, kind: 'modify', added });
+
+test('guardDiff example: a test renamed into src/ is other_test for its old path', () => {
+  assert.deepEqual(guardDiff({ role: 'fixer', changes: [renamed('test/a.test.js', 'src/b.js')] }), {
+    ok: false,
+    violations: [{ path: 'test/a.test.js', rule: 'other_test', line: null, text: '' }],
+  });
+});
+
+for (const [from, rule] of [
+  ['package.json', 'config_file'],
+  ['.github/workflows/ci.yml', 'config_file'],
+  ['docs/readme.md', 'path_not_allowed'],
+  ['src/a.js', 'deleted_file'],
+]) {
+  test(`guardDiff: renaming ${from} away is ${rule}`, () => {
+    const r = guardDiff({ role: 'fixer', changes: [renamed(from, 'src/b.js')] });
+    assert.deepEqual(r.violations, [{ path: from, rule, line: null, text: '' }]);
+  });
+}
+
+test('guardDiff: renaming an allowed test away is deleted_file', () => {
+  const allowed = ['test/a.test.js', 'test/b.test.js'];
+  const r = guardDiff({ role: 'reproducer', allowed, changes: [renamed('test/a.test.js', 'test/b.test.js')] });
+  assert.deepEqual(r.violations, [{ path: 'test/a.test.js', rule: 'deleted_file', line: null, text: '' }]);
+});
+
+test('guardDiff: the old path of a rename comes before the new path and its lines', () => {
+  const text = '// ' + 'NO' + 'SONAR';
+  const r = guardDiff({ role: 'fixer', changes: [renamed('src/a.js', 'test/b.test.js', [line(2, text)])] });
+  assert.deepEqual(
+    r.violations.map((v) => [v.path, v.rule, v.line]),
+    [
+      ['src/a.js', 'deleted_file', null],
+      ['test/b.test.js', 'other_test', null],
+      ['test/b.test.js', 'suppression', 2],
+    ],
+  );
+});
+
+test('guardDiff: from equal to path is no rename; a from that is not a string is a TypeError', () => {
+  assert.equal(guardDiff({ role: 'fixer', changes: [renamed('src/a.js', 'src/a.js')] }).ok, true);
+  assert.throws(() => guardDiff({ role: 'fixer', changes: [renamed(5, 'src/a.js')] }), TypeError);
 });
 
 test('guardDiff with no changes is ok', () => {

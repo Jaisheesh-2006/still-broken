@@ -1,0 +1,170 @@
+{
+  "issue": 1415,
+  "title": "Strange behaviour on pre 1911 dates and Portuguese calendar",
+  "verdict": "could_not_reproduce",
+  "reason": "sceptic_veto:The issue reports core `dayjs(string).format()` on a machine whose local zone is Lisbon, where the offset prints as -00:30 and each re-parse loses about 7 minutes. The test uses the utc/timezone plugins (`dayjs.tz`, `.tz()`) instead, which is a different API and code path. Its failing assertions compare against plugin output such as \"1910-10-25T00:00:00-00:36.75\", not the issue's expected '1910-10-25T00:00:00-00:30', so it could fail or pass for reasons unrelated to the reported bug.",
+  "proofFile": "runs/proofs/night-2026-12-22/1415.test.cjs",
+  "tz": "UTC",
+  "versions": {
+    "reported": "1.10.4",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue is about core dayjs in a machine whose local zone is Lisbon: `utcOffset()` rounds the LMT offset (-00:36:45) to 15 minutes, printing -00:30, so re-parsing loses about 7 minutes each time. The test instead uses the utc/timezone plugins (`dayjs.tz` and `.tz()`) in a UTC harness, which round offsets in a different way, so it tests a different API and code path and could fail or pass for reasons unrelated to the reported bug.",
+      "retry": true,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue is about core dayjs in a machine whose local zone is Lisbon: `utcOffset()` rounds the LMT offset (-00:36:45) to 15 minutes, printing -00:30, so re-parsing loses about 7 minutes each time. The test instead uses the utc/timezone plugins (`dayjs.tz` and `.tz()`) in a UTC harness, which round offsets in a different way, so it tests a different API and code path and could fail or pass for reasons unrelated to the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 1,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "re-parsing a formatted 1910-10-25 Lisbon date keeps 1910-10-25T00:00:00",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '1910-10-25T00:00:00'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "re-parsing a formatted 1910-10-25 Lisbon date keeps 1910-10-25T00:00:00",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '1910-10-25T00:00:00'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "sceptic_veto:The issue reports core `dayjs(string).format()` on a machine whose local zone is Lisbon, where the offset prints as -00:30 and each re-parse loses about 7 minutes. The test uses the utc/timezone plugins (`dayjs.tz`, `.tz()`) instead, which is a different API and code path. Its failing assertions compare against plugin output such as \"1910-10-25T00:00:00-00:36.75\", not the issue's expected '1910-10-25T00:00:00-00:30', so it could fail or pass for reasons unrelated to the reported bug.",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "mistakenReport": false,
+        "veto": true,
+        "reason": "The issue reports core `dayjs(string).format()` on a machine whose local zone is Lisbon, where the offset prints as -00:30 and each re-parse loses about 7 minutes. The test uses the utc/timezone plugins (`dayjs.tz`, `.tz()`) instead, which is a different API and code path. Its failing assertions compare against plugin output such as \"1910-10-25T00:00:00-00:36.75\", not the issue's expected '1910-10-25T00:00:00-00:30', so it could fail or pass for reasons unrelated to the reported bug."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.10.4",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "re-parsing the formatted 1910-10-25 in Europe/Lisbon does not lose minutes",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '1910-10-25T00:00:00-00:36.75'\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "re-parsing the formatted 1910-10-25 in Europe/Lisbon does not lose minutes",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Invalid Date'\n- '1910-10-25T00:00:00-00:36.75'\n"
+        }
+      ],
+      "zone": "UTC"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": null,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 321,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/321",
+      "headSha": "71edbbf40deef58d728a4bb98130e40eac2c8c88",
+      "outcome": "updated"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "closed"
+  },
+  "nightId": "night-2026-12-22",
+  "costUsd": 0.471829,
+  "sameFixAs": null,
+  "recheckOf": "night-2026-12-21",
+  "decidedAt": "2026-12-22T20:49:51.425Z",
+  "updatedAt": "2026-12-22T20:49:51.425Z"
+}

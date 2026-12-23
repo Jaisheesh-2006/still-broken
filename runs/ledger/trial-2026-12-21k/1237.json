@@ -1,0 +1,142 @@
+{
+  "issue": 1237,
+  "title": "DayJS parses wrong year value for the date \"0001-01-01\"",
+  "verdict": "duplicate",
+  "reason": "same_bug",
+  "proofFile": "runs/proofs/trial-2026-12-21k/1237.test.cjs",
+  "tz": "Etc/GMT+3",
+  "versions": {
+    "reported": "1.9.6",
+    "latest": "1.11.23",
+    "fix": null
+  },
+  "runs": [
+    {
+      "kind": "attempt",
+      "attempt": 1,
+      "proof": "written",
+      "reason": "weak_test:missing_plugin:customParseFormat",
+      "retry": true,
+      "sceptic": null
+    },
+    {
+      "kind": "repro",
+      "attempt": 1,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "UTC",
+      "tzOffsetMinutes": 0,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 without shifting them to 1900 and 1901",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "UTC"
+    },
+    {
+      "kind": "attempt",
+      "attempt": 2,
+      "proof": "written",
+      "reason": "fails_today",
+      "retry": false,
+      "sceptic": {
+        "skipped": false,
+        "veto": false,
+        "reason": "The test parses the two dates the issue lists as broken (\"0001-01-01\" and \"0000-01-01\") with the same format string and asserts the years the issue expects (1 and 0), plus the January 1 already in the input. In Etc/GMT+3 it fails on the year assertion while 1901 is returned, passes once years are parsed correctly, and does not depend on the clock, machine or network."
+      }
+    },
+    {
+      "kind": "gate",
+      "attempt": 2,
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": []
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.9.6",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 without shifting them to 1900 and 1901",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "repro",
+      "attempt": 2,
+      "version": "1.11.23",
+      "outcome": "failed_assertion",
+      "reason": "assertion_failed",
+      "tz": "Etc/GMT+3",
+      "tzOffsetMinutes": 180,
+      "tests": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failures": [
+        {
+          "name": "dayjs parses years 0000 and 0001 without shifting them to 1900 and 1901",
+          "kind": "assertion",
+          "message": "Expected values to be strictly equal:\n\n1901 !== 1\n"
+        }
+      ],
+      "zone": "Etc/GMT+3"
+    },
+    {
+      "kind": "duplicate_check",
+      "with": 596,
+      "same": true,
+      "reason": "#596 fails because core parseDate in src/index.js passes the parsed year to new Date(year, month, ...), which maps years 0-99 to 1900-1999; #1237's snippet never extends customParseFormat, so its format argument is ignored and \"0001-01-01\" becomes 1901 on that same line, meaning one change there fixes both reported cases. The #1237 test does load customParseFormat, whose own separate new Date(y, ...) call has the same flaw and would need its own fix, but that plugin path is not what the report shows.",
+      "latest": "1.11.23"
+    }
+  ],
+  "commit": null,
+  "failingLine": null,
+  "duplicateOf": 596,
+  "gate": {
+    "mode": "sonar",
+    "testPr": {
+      "number": 140,
+      "url": "https://github.com/Jaisheesh-2006/dayjs-nightshift/pull/140",
+      "headSha": "d5222e9a7cf493e61cfea5f1fc594127dad23026",
+      "outcome": "opened"
+    },
+    "sonar": {
+      "outcome": "passed",
+      "reason": "ok",
+      "rules": [],
+      "issueCount": 0
+    },
+    "merge": null,
+    "coverage": null,
+    "publish": "left_open"
+  },
+  "nightId": "trial-2026-12-21k",
+  "costUsd": 0.437687,
+  "sameFixAs": null,
+  "recheckOf": null,
+  "decidedAt": "2026-12-21T17:39:04.817Z",
+  "updatedAt": "2026-12-21T18:24:33.446Z"
+}
