@@ -70,7 +70,7 @@
     <path class="ln" d="M680,317 H690" marker-end="url(#a)"/>
     <path class="ln" d="M794,317 H804" marker-end="url(#a)"/>
   </g>
-  <text x="630" y="366" text-anchor="middle" class="s">Sceptic veto or bad test → judge sends it back to the reproducer (max 2 retries)</text>
+  <text x="630" y="366" text-anchor="middle" class="s">Sceptic veto or bad test → judge sends it back to the reproducer (max 1 retry)</text>
   <text x="350" y="396" class="s"><tspan fill="#7c5cd6" font-weight="600">purple</tspan> = Tirion call (time + cost cap) · <tspan fill="#e0782f" font-weight="600">orange</tspan> = SonarQube · white = deterministic code</text>
 
   <rect x="350" y="412" width="272" height="80" rx="10" fill="#fff" stroke="#8a8f98" stroke-width="1.5"/>
